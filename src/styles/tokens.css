@@ -1,0 +1,174 @@
+/* ==========================================================================
+   AMIR'S ROOM — Design Tokens, Frankfurt Time Palettes & Multilingual Type
+   Zero neon slop · Warm analog paper, plaster, honey oak, velvet & tungsten
+   ========================================================================== */
+
+:root {
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --font-fa-serif: 'Parastoo', 'Amiri', 'Vazirmatn', Georgia, serif;
+  --font-fa-sans: 'Vazirmatn', 'Amiri', sans-serif;
+
+  /* Base surfaces (Afternoon default, overridden per time phase) */
+  --stage-bg: #EFE9DD;
+  --stage-bg-edge: #E3D9C7;
+  --ink: #2E2722;
+  --ink-soft: #63574D;
+  --ink-faint: #8C7F73;
+  --paper: #F6F0E4;
+  --paper-warm: #EDE3D0;
+  --paper-border: rgba(68, 53, 40, 0.16);
+  --paper-shadow: rgba(42, 30, 20, 0.18);
+  --accent-rust: #9E523B;
+  --accent-ochre: #B9833C;
+  --accent-velvet: #364B3D;
+  --accent-slate: #435772;
+  --pill-bg: rgba(247, 241, 230, 0.9);
+  --pill-ink: #2F2721;
+  --pill-border: rgba(62, 47, 35, 0.16);
+
+  /* Room dynamic lighting tokens */
+  --lamp-opacity: 0.25;
+  --sunbeam-opacity: 0.34;
+  --ambient-tint: rgba(255, 245, 226, 0.04);
+  --ambient-blend: multiply;
+
+  /* Smooth transitions */
+  --ease-cozy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+[data-time='morning'] {
+  --stage-bg: #EDEAE1;
+  --stage-bg-edge: #DFDBD0;
+  --ink: #2A2E33;
+  --ink-soft: #596068;
+  --paper: #F8F3E9;
+  --paper-warm: #EFE8D9;
+  --pill-bg: rgba(248, 243, 233, 0.92);
+  --pill-ink: #2B2F34;
+  --pill-border: rgba(64, 72, 82, 0.15);
+  --lamp-opacity: 0.18;
+  --sunbeam-opacity: 0.48;
+  --ambient-tint: rgba(245, 232, 204, 0.08);
+}
+
+[data-time='afternoon'] {
+  --stage-bg: #EFE9DD;
+  --stage-bg-edge: #E3D9C7;
+  --ink: #2E2722;
+  --ink-soft: #61554A;
+  --paper: #F6F0E4;
+  --paper-warm: #ECE2CE;
+  --pill-bg: rgba(246, 240, 228, 0.92);
+  --pill-ink: #2E2722;
+  --pill-border: rgba(68, 53, 40, 0.16);
+  --lamp-opacity: 0.26;
+  --sunbeam-opacity: 0.36;
+  --ambient-tint: rgba(255, 246, 228, 0.04);
+}
+
+[data-time='twilight'] {
+  --stage-bg: #26252B;
+  --stage-bg-edge: #1B1B21;
+  --ink: #EFE6D7;
+  --ink-soft: #BEB2A2;
+  --paper: #F0E6D4;
+  --paper-warm: #E4D6BE;
+  --pill-bg: rgba(39, 36, 42, 0.88);
+  --pill-ink: #F1E7D6;
+  --pill-border: rgba(240, 214, 174, 0.18);
+  --lamp-opacity: 0.88;
+  --sunbeam-opacity: 0.22;
+  --ambient-tint: rgba(38, 44, 68, 0.34);
+}
+
+[data-time='midnight'] {
+  --stage-bg: #161515;
+  --stage-bg-edge: #0E0E10;
+  --ink: #ECE2D1;
+  --ink-soft: #B2A593;
+  --paper: #EAE0CC;
+  --paper-warm: #DDD0B7;
+  --pill-bg: rgba(28, 25, 24, 0.9);
+  --pill-ink: #EFE4D1;
+  --pill-border: rgba(235, 193, 134, 0.18);
+  --lamp-opacity: 1;
+  --sunbeam-opacity: 0.16;
+  --ambient-tint: rgba(16, 20, 32, 0.54);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, var(--stage-bg) 0%, var(--stage-bg-edge) 100%);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 1.2s var(--ease-cozy), color 0.8s var(--ease-cozy);
+}
+
+/* Multilingual optical parity: Persian RTL vs German/English LTR */
+:lang(fa) {
+  font-family: var(--font-fa-serif);
+  direction: rtl;
+  unicode-bidi: plaintext;
+}
+
+.fa-ui,
+:lang(fa).ui-text {
+  font-family: var(--font-fa-sans);
+}
+
+.diary-prose:lang(fa) {
+  font-family: var(--font-fa-serif);
+  font-size: 1.17rem;
+  line-height: 2.05;
+  letter-spacing: 0;
+  text-align: start;
+}
+
+.diary-prose:lang(de),
+.diary-prose:lang(en) {
+  font-family: var(--font-serif);
+  font-size: 1.07rem;
+  line-height: 1.72;
+  text-align: start;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+button:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-ochre);
+  outline-offset: 3px;
+}
+
+/* Subtle warm analog paper/film grain overlay */
+.analog-grain {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}

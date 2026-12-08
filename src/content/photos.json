@@ -1,0 +1,80 @@
+[
+  {
+    "id": "mainufer-dusk",
+    "title": "Mainufer at Blaue Stunde",
+    "location": "Frankfurt am Main",
+    "date": "Oct 2025",
+    "caption": "Skyline glowing warm copper behind the trees.",
+    "backNote": "Walked all the way from Eiserner Steg to Osthafen with cold hands and a pocket camera. Best light of the entire autumn.",
+    "format": "polaroid",
+    "rotation": -2.6,
+    "tape": "top-left",
+    "scene": "mainufer",
+    "imageUrl": ""
+  },
+  {
+    "id": "tehran-rooftop",
+    "title": "Alborz before sunrise",
+    "location": "Tehran",
+    "date": "Mar 2025",
+    "caption": "Pale pink mountains & the smell of fresh sangak.",
+    "backNote": "Nowruz morning on my cousin's roof. Still keep this print pinned closest to the window so it catches the first morning sun.",
+    "format": "35mm",
+    "rotation": 1.8,
+    "tape": "pin",
+    "scene": "alborz",
+    "imageUrl": ""
+  },
+  {
+    "id": "lili-sunbeam",
+    "title": "Lili claiming the oak sunbeam",
+    "location": "My Room · Nordend",
+    "date": "May 2026",
+    "caption": "Zero rent paid, 100% owner of the warm square.",
+    "backNote": "Every day at 14:15 the sun hits the exact same corner of the rug, and every day she teleports there without fail.",
+    "format": "polaroid",
+    "rotation": 2.9,
+    "tape": "top-right",
+    "scene": "lili-nap",
+    "imageUrl": ""
+  },
+  {
+    "id": "heidelberg-bridge",
+    "title": "Rainy Sunday on the Neckar",
+    "location": "Heidelberg",
+    "date": "Nov 2025",
+    "caption": "Mist hanging low over the red sandstone arches.",
+    "backNote": "Spontaneous regional train trip with friends. Ended up staying three hours in a tiny bookstore drying our coats.",
+    "format": "35mm",
+    "rotation": -1.5,
+    "tape": "masking",
+    "scene": "bridge",
+    "imageUrl": ""
+  },
+  {
+    "id": "vinyl-flea-market",
+    "title": "Saturday morning Flohmarkt",
+    "location": "Schaumainkai, Frankfurt",
+    "date": "Sep 2026",
+    "caption": "Three dusty sleeves and a brass candle holder.",
+    "backNote": "Found an old 1970s pressing in a cardboard crate for 6€. The seller insisted on wrapping it in newspaper.",
+    "format": "polaroid",
+    "rotation": -2.1,
+    "tape": "pin",
+    "scene": "flohmarkt",
+    "imageUrl": ""
+  },
+  {
+    "id": "december-snow",
+    "title": "First December snow on the sill",
+    "location": "Frankfurt · 3rd Floor",
+    "date": "Dec 2026",
+    "caption": "Candles lit inside, silent roofs across the street.",
+    "backNote": "The opposite Altbau windows looked like little advent calendar doors turning on one by one.",
+    "format": "35mm",
+    "rotation": 2.2,
+    "tape": "top-left",
+    "scene": "winter-roofs",
+    "imageUrl": ""
+  }
+]

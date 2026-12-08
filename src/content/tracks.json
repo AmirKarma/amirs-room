@@ -1,0 +1,58 @@
+[
+  {
+    "id": "shab-e-barani",
+    "title": "Baran-e Shab (Midnight Rain)",
+    "artist": "Kayhan Kalhor & Erdal Erzincan — inspired motif",
+    "year": "2006",
+    "rpm": "33⅓ RPM",
+    "duration": "03:42",
+    "sleeveBg": "#8D4B37",
+    "sleeveAccent": "#E9CE9B",
+    "labelColor": "#C97A57",
+    "preset": "persian-santoor",
+    "audioUrl": "",
+    "story": "I always put this on when Frankfurt goes quiet after eleven. The sparse plucked notes feel like walking home through damp autumn alleys—halfway between Tehran and the Nordend."
+  },
+  {
+    "id": "altbau-waltz",
+    "title": "Spätnachmittag am Main",
+    "artist": "Nils Frahm / Warm Felt Piano — inspired motif",
+    "year": "2018",
+    "rpm": "33⅓ RPM",
+    "duration": "04:15",
+    "sleeveBg": "#334639",
+    "sleeveAccent": "#DFC79A",
+    "labelColor": "#6C7A66",
+    "preset": "felt-piano",
+    "audioUrl": "",
+    "story": "Felt-muted keys, tiny mechanical creaks of the hammers, and no rush to resolve. This is my Sunday morning soundtrack while light slowly climbs across the oak floorboards."
+  },
+  {
+    "id": "vinyl-tea",
+    "title": "In the Mood for Slowness",
+    "artist": "Shigeru Umebayashi / Late Cinema — inspired motif",
+    "year": "2000",
+    "rpm": "45 RPM",
+    "duration": "02:58",
+    "sleeveBg": "#364663",
+    "sleeveAccent": "#E8B978",
+    "labelColor": "#4D6387",
+    "preset": "cinema-strings",
+    "audioUrl": "",
+    "story": "Discovered this on a rainy Tuesday night after watching Wong Kar-wai for the third time. One warm chord progression and suddenly a fifteen-square-meter room feels like a 1960s film still."
+  },
+  {
+    "id": "winter-window",
+    "title": "Coffee, Dust & Winter Sun",
+    "artist": "Acoustic Nylon & Rhodes — inspired motif",
+    "year": "2023",
+    "rpm": "33⅓ RPM",
+    "duration": "03:26",
+    "sleeveBg": "#9B6D49",
+    "sleeveAccent": "#F3E5CA",
+    "labelColor": "#B4803D",
+    "preset": "warm-rhodes",
+    "audioUrl": "",
+    "story": "The record I leave spinning in the background while writing diary notes or making Persian tea. Warm enough to keep the December chill outside the window glass."
+  }
+]

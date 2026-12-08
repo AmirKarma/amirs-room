@@ -1,0 +1,57 @@
+[
+  {
+    "id": "close-up",
+    "title": "Close-Up (نمایشِ نزدیک)",
+    "director": "Abbas Kiarostami",
+    "year": 1990,
+    "country": "Iran",
+    "spineColor": "#8D4B37",
+    "screenTone": ["#2D211B", "#8C593A", "#DFB37B"],
+    "quote": "“I suffer, and art is the only way I know how to speak.”",
+    "note": "No film blurs the boundary between life, performance, and empathy like Kiarostami does here. Every time I watch Hossein Sabzian's face in that courtroom, I remember why acting matters."
+  },
+  {
+    "id": "wings-of-desire",
+    "title": "Der Himmel über Berlin",
+    "director": "Wim Wenders",
+    "year": 1987,
+    "country": "Germany",
+    "spineColor": "#364663",
+    "screenTone": ["#1E2532", "#4E5F78", "#C8D0DC"],
+    "quote": "“Als das Kind Kind war, ging es mit hängenden Armen…”",
+    "note": "Black-and-white German streets turning into warm color the moment an angel chooses to feel coffee, cold wind, and human touch. Pure poetry for grey European afternoons."
+  },
+  {
+    "id": "in-the-mood",
+    "title": "In the Mood for Love",
+    "director": "Wong Kar-wai",
+    "year": 2000,
+    "country": "Hong Kong",
+    "spineColor": "#6F3230",
+    "screenTone": ["#291516", "#7D3028", "#E3A663"],
+    "quote": "“He remembers those vanished years. As though looking through a dusty window pane.”",
+    "note": "A masterclass in restraint: a glance in a narrow corridor, steam rising over noodles, rain under a streetlight. Every frame feels like a painted memory."
+  },
+  {
+    "id": "whisper-of-the-heart",
+    "title": "Whisper of the Heart",
+    "director": "Yoshifumi Kondō (Ghibli)",
+    "year": 1995,
+    "country": "Japan",
+    "spineColor": "#455E4E",
+    "screenTone": ["#1F2E27", "#53755E", "#E7CFA0"],
+    "quote": "“I wanted to test myself and see what I could polish inside.”",
+    "note": "The ultimate cozy film about small apartments, antique shops, a stubborn cat on a train, and discovering your creative voice without rushing."
+  },
+  {
+    "id": "perfect-days",
+    "title": "Perfect Days",
+    "director": "Wim Wenders",
+    "year": 2023,
+    "country": "Japan / Germany",
+    "spineColor": "#9B6D49",
+    "screenTone": ["#25201B", "#6F5943", "#E9D6B0"],
+    "quote": "“Next time is next time. Now is now.”",
+    "note": "Cassette tapes, paperback books before sleep, komorebi (sunlight through leaves), and finding quiet wonder in the exact same small room every morning."
+  }
+]

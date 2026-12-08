@@ -1,0 +1,68 @@
+[
+  {
+    "id": "dark",
+    "title": "Dark",
+    "year": 2017,
+    "rating": 5,
+    "status": "favorite",
+    "progress": "S03 · Completed",
+    "watchedDate": "Rewatched Nov 2026",
+    "accentColor": "#364663",
+    "note": "Still the tightest German storytelling ever put on television. Rainy woods, ticking clocks, and a puzzle where every tiny detail pays off."
+  },
+  {
+    "id": "severance",
+    "title": "Severance",
+    "year": 2022,
+    "rating": 4.5,
+    "status": "recent",
+    "progress": "S02 · E07",
+    "watchedDate": "Dec 2026",
+    "accentColor": "#3B5242",
+    "note": "Eerie architectural symmetry and razor-sharp acting. Watching one episode late at night with tea feels like stepping into another dimension."
+  },
+  {
+    "id": "better-call-saul",
+    "title": "Better Call Saul",
+    "year": 2015,
+    "rating": 5,
+    "status": "favorite",
+    "progress": "S06 · Completed",
+    "watchedDate": "All-time Top",
+    "accentColor": "#9E523B",
+    "note": "A masterclass in patience, character, and framing. Every quiet montage says more than ten pages of dialogue."
+  },
+  {
+    "id": "the-bear",
+    "title": "The Bear",
+    "year": 2022,
+    "rating": 4.5,
+    "status": "recent",
+    "progress": "S03 · E09",
+    "watchedDate": "Nov 2026",
+    "accentColor": "#B4803D",
+    "note": "Chaotic kitchens, unbearable warmth, and incredible needle drops. Makes you want to cook something slow right after."
+  },
+  {
+    "id": "arcane",
+    "title": "Arcane",
+    "year": 2021,
+    "rating": 5,
+    "status": "favorite",
+    "progress": "S02 · Completed",
+    "watchedDate": "Oct 2026",
+    "accentColor": "#6A4256",
+    "note": "Every single frame looks like a hand-painted gouache concept piece come to life. Pure visual craft."
+  },
+  {
+    "id": "shogun",
+    "title": "Shōgun",
+    "year": 2024,
+    "rating": 4.5,
+    "status": "recent",
+    "progress": "S01 · E10",
+    "watchedDate": "Oct 2026",
+    "accentColor": "#7B4E38",
+    "note": "Quiet tension, fog over cedar roofs, and performances carried entirely in glances and silence."
+  }
+]

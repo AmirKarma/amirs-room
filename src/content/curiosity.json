@@ -1,0 +1,57 @@
+[
+  {
+    "id": "orion-nebula",
+    "name": "Orion Nebula (M42)",
+    "catalog": "1,344 light-years · Winter Sky",
+    "x": 34,
+    "y": 42,
+    "size": 1.35,
+    "color": "#F3D9B1",
+    "question": "What does it mean to watch light that left its star during the seventh century?",
+    "reflection": "In December, Orion climbs right above the opposite Frankfurt rooftops. That tiny fuzzy smudge below his belt isn't a star—it's a nursery forging hundreds of new suns right now, silently, while trams rumble below."
+  },
+  {
+    "id": "jupiter",
+    "name": "Jupiter & the Galilean Moons",
+    "catalog": "5.2 AU · Four tiny pinpricks in a line",
+    "x": 68,
+    "y": 30,
+    "size": 1.5,
+    "color": "#F4C98B",
+    "question": "How did Galileo feel the night those four faint dots moved?",
+    "reflection": "Even through a modest bedroom telescope, seeing Io and Europa lined up like beads beside Jupiter instantly shrinks every earthly worry down to pocket size."
+  },
+  {
+    "id": "andromeda",
+    "name": "Andromeda Galaxy (M31)",
+    "catalog": "2.5 million light-years · Trillion stars",
+    "x": 22,
+    "y": 24,
+    "size": 1.2,
+    "color": "#D4DFEE",
+    "question": "Is someone on a small blue world over there looking back at the Milky Way tonight?",
+    "reflection": "The farthest object your bare eye can ever touch. Two and a half million years of quiet travel across darkness—just to land on your retina through a Frankfurt Altbau window."
+  },
+  {
+    "id": "pleiades",
+    "name": "The Pleiades (پروین / Siebengestirn)",
+    "catalog": "444 light-years · Open Cluster",
+    "x": 54,
+    "y": 64,
+    "size": 1.15,
+    "color": "#CBE0F5",
+    "question": "Why did Persian poets and German farmers both fall in love with the exact same seven blue stars?",
+    "reflection": "In Persian poetry it is Parvin—a necklace of pearls scattered across velvet. Looking at it through binoculars or a telescope turns those seven dots into dozens of glittering sapphires."
+  },
+  {
+    "id": "pale-blue-dot",
+    "name": "The Question of Consciousness",
+    "catalog": "50.1109° N, 8.6821° E · Inside the room",
+    "x": 76,
+    "y": 68,
+    "size": 1.0,
+    "color": "#EAB57A",
+    "question": "How did carbon forged inside ancient stars learn to brew tea, write Persian poetry, and pet a cat?",
+    "reflection": "We point telescopes outward to understand the cosmos, yet the strangest phenomenon in the known universe might be happening right behind the eyepiece."
+  }
+]
