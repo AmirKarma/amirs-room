@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { giphyKey, searchTapeGif } from '../../lib/giphyTapeSearch';
+import { giphyKey, searchTapeGif, type TapePreviewHistory } from '../../lib/giphyTapeSearch';
 import { usePageVisible } from '../../lib/motionPrefs';
 import { FavoriteTapePreview, type FavoriteTape, type TapeClip } from './FavoriteTapes';
 
@@ -10,11 +10,11 @@ const statusText = {
   failed: 'GIF unavailable',
 };
 
-export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
+export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
   tape: FavoriteTape;
   clip?: TapeClip;
   reducedMotion: boolean;
-  lastIds: RefObject<Map<string, string>>;
+  history: RefObject<Map<string, TapePreviewHistory>>;
 }) {
   const pageVisible = usePageVisible();
   const searchEnabled = Boolean(giphyKey && !reducedMotion);
@@ -39,7 +39,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
   useEffect(() => {
     if (!searchEnabled) return;
     const controller = new AbortController();
-    const previousId = lastIds.current.get(tape.id);
+    const recent = history.current.get(tape.id);
     let timeout: number | undefined;
     const start = window.setTimeout(() => {
       timeout = window.setTimeout(() => {
@@ -47,7 +47,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
         setResult({ status: 'failed' });
       }, 5000);
 
-      searchTapeGif(tape, previousId, controller.signal).then(result => {
+      searchTapeGif(tape, recent, controller.signal).then(result => {
         if (!controller.signal.aborted) setResult(result);
       }).catch(() => {
         if (!controller.signal.aborted) setResult({ status: 'failed' });
@@ -59,7 +59,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
       window.clearTimeout(start);
       window.clearTimeout(timeout);
     };
-  }, [lastIds, searchEnabled, tape]);
+  }, [history, searchEnabled, tape]);
 
   useEffect(() => {
     if (!gif || loaded || !pageVisible) return;
@@ -72,14 +72,22 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
 
   function showGif(id: string) {
     setLoaded(true);
-    lastIds.current.set(tape.id, id);
+    const previous = history.current.get(tape.id);
+    const recentGiphyIds = [id, ...(previous?.recentGiphyIds ?? []).filter(seen => seen !== id)].slice(0, 16);
+    history.current.set(tape.id, { ...previous, recentGiphyIds, lastGiphyId: id });
+  }
+
+  function showLocalClip(src: string) {
+    const recentGiphyIds = history.current.get(tape.id)?.recentGiphyIds ?? [];
+    history.current.set(tape.id, { recentGiphyIds, lastLocalSrc: src });
   }
 
   const status = !result || (gif && !loaded) ? 'loading' : result.status;
   return (
     <div className="tv-gif-preview">
       {(!searchEnabled || !gif || !loaded || !pageVisible) &&
-        <FavoriteTapePreview tape={tape} clip={reducedMotion || status === 'loading' && searchEnabled ? undefined : clip} />}
+        <FavoriteTapePreview tape={tape} onClipShown={showLocalClip}
+          clip={reducedMotion || (status === 'loading' && searchEnabled) ? undefined : clip} />}
       {searchEnabled && gif && pageVisible && (
         <div className="tv-gif-media" style={{ visibility: loaded ? undefined : 'hidden' }}>
           {mp4
@@ -98,7 +106,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, lastIds }: {
           </div>
         </div>
       )}
-      {searchEnabled && status !== 'found' &&
+      {searchEnabled && status !== 'found' && status !== 'repeat' &&
         <span className="tv-gif-status" role="status">{statusText[status]}</span>}
     </div>
   );

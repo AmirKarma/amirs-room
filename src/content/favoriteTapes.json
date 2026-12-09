@@ -10,12 +10,12 @@
     "artwork": "favorite-tapes/hills.svg",
     "previews": [
       {
-        "type": "video",
-        "src": "favorite-tapes/hills-drift.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/hills-drift.gif"
       },
       {
-        "type": "video",
-        "src": "favorite-tapes/hills-light.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/hills-light.gif"
       }
     ],
     "searchTerms": "Kiarostami",

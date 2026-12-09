@@ -9,6 +9,7 @@ import watchedFilms from '../../content/letterboxdWatched.json';
 import lbMovies from '../../content/letterboxdRecent.json';
 import { FavoriteTapes, type FavoriteTape, type TapeClip } from './FavoriteTapes';
 import { GiphyTapePreview } from './GiphyTapePreview';
+import type { TapePreviewHistory } from '../../lib/giphyTapeSearch';
 import mediaProfiles from '../../content/mediaProfiles.json';
 import './cinemaHousing.css';
 
@@ -36,8 +37,7 @@ interface CinemaOverlayProps {
   reducedMotion: boolean;
   onHandoffComplete: () => void;
   onTogglePower: () => void;
-  lastTapeClips: React.RefObject<Map<string, string>>;
-  lastGiphyIds: React.RefObject<Map<string, string>>;
+  tapePreviewHistory: React.RefObject<Map<string, TapePreviewHistory>>;
   music: {
     playing: boolean;
     title: string;
@@ -93,7 +93,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
   onChangeChannel,
   onClose,
   powered, visit, screenRef, reducedMotion, onHandoffComplete,
-  onTogglePower, lastTapeClips, lastGiphyIds,
+  onTogglePower, tapePreviewHistory,
   music,
 }) => {
   const [activeTab, setActiveTab] = useState<TvTab>('live');
@@ -102,11 +102,10 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
 
   function selectTape(tape: FavoriteTape) {
     const clips = tape.previews ?? [];
-    const previous = lastTapeClips.current.get(tape.id);
+    const previous = tapePreviewHistory.current.get(tape.id)?.lastLocalSrc;
     const alternatives = clips.filter(clip => clip.src !== previous);
     const choices = alternatives.length ? alternatives : clips;
     const clip = choices[Math.floor(Math.random() * choices.length)];
-    if (clip) lastTapeClips.current.set(tape.id, clip.src);
     setSelection({ tape, clip, revision: ++revision.current });
   }
 
@@ -506,7 +505,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
           {powered && (activeTab === 'live' || visit === 'conceal') &&
             (visit === 'open' && selection
               ? <GiphyTapePreview key={`${selection.revision}:${reducedMotion}`} tape={selection.tape} clip={selection.clip}
-                  reducedMotion={reducedMotion} lastIds={lastGiphyIds} />
+                  reducedMotion={reducedMotion} history={tapePreviewHistory} />
               : <TvCartoon channel={tvChannel} reducedMotion={reducedMotion} />)}
         </div>
     </section>

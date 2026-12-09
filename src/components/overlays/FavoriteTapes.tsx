@@ -60,7 +60,11 @@ function TapeSpine({ tape, active, onSelect }: {
   );
 }
 
-export function FavoriteTapePreview({ tape, clip }: { tape: FavoriteTape; clip?: TapeClip }) {
+export function FavoriteTapePreview({ tape, clip, onClipShown }: {
+  tape: FavoriteTape;
+  clip?: TapeClip;
+  onClipShown: (src: string) => void;
+}) {
   const pageVisible = usePageVisible();
   const [failedClip, setFailedClip] = useState(false);
   const [failedPoster, setFailedPoster] = useState(false);
@@ -84,11 +88,12 @@ export function FavoriteTapePreview({ tape, clip }: { tape: FavoriteTape; clip?:
       <img src={mediaPath(!failedPoster && tape.poster ? tape.poster : tape.artwork)} alt=""
         onError={() => setFailedPoster(true)} />
       {activeClip?.type === 'gif' && (
-        <img src={mediaPath(activeClip.src)} alt="" onError={() => setFailedClip(true)} />
+        <img src={mediaPath(activeClip.src)} alt=""
+          onLoad={() => onClipShown(activeClip.src)} onError={() => setFailedClip(true)} />
       )}
       {activeClip?.type === 'video' && (
         <video ref={videoRef} autoPlay muted loop playsInline
-          onPlaying={() => setLoaded(true)} className={loaded ? 'is-playing' : undefined}
+          onPlaying={() => { setLoaded(true); onClipShown(activeClip.src); }} className={loaded ? 'is-playing' : undefined}
           onError={() => setFailedClip(true)} />
       )}
     </div>

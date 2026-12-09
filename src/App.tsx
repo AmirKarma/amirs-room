@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TapePreviewHistory } from './lib/giphyTapeSearch';
 import catalog from './content/musicCatalog.json';
 import musicConfig from './content/musicConfig.json';
 import tracksData from './content/tracks.json';
@@ -137,8 +138,7 @@ export function App() {
   });
   const [playerRecord, setPlayerRecord] = useState<YT.VideoData>();
   const [tvPowered, setTvPowered] = useState(true);
-  const lastTvTapeClips = useRef(new Map<string, string>());
-  const lastTvGiphyIds = useRef(new Map<string, string>());
+  const tapePreviewHistory = useRef(new Map<string, TapePreviewHistory>());
   const toggleTvPower = useCallback(() => setTvPowered(value => !value), []);
   const selectedTrackRef = useRef(activeTrack);
   const [musicDocked, setMusicDocked] = useState(false);
@@ -576,8 +576,7 @@ export function App() {
                   reducedMotion={reducedMotion}
                   onHandoffComplete={tvVisit === 'conceal' ? finishTvReturn : () => setTvVisit('open')}
                   onTogglePower={toggleTvPower}
-                  lastTapeClips={lastTvTapeClips}
-                  lastGiphyIds={lastTvGiphyIds}
+                  tapePreviewHistory={tapePreviewHistory}
                   music={{
                     playing: isPlayingMusic,
                     title: playerRecord?.title || activeTrack.title,
