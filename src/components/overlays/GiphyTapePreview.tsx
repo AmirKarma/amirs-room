@@ -21,6 +21,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
   const [result, setResult] = useState<Awaited<ReturnType<typeof searchTapeGif>>>();
   const [loaded, setLoaded] = useState(false);
   const [useGif, setUseGif] = useState(false);
+  const [localClipShown, setLocalClipShown] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const gif = result?.status === 'found' ? result.gif : undefined;
   const mp4 = searchEnabled && pageVisible && !useGif ? gif?.mp4 : undefined;
@@ -78,6 +79,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
   }
 
   function showLocalClip(src: string) {
+    setLocalClipShown(true);
     const recentGiphyIds = history.current.get(tape.id)?.recentGiphyIds ?? [];
     history.current.set(tape.id, { recentGiphyIds, lastLocalSrc: src });
   }
@@ -106,7 +108,7 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
           </div>
         </div>
       )}
-      {searchEnabled && status !== 'found' && status !== 'repeat' &&
+      {searchEnabled && !localClipShown && status !== 'found' && status !== 'repeat' &&
         <span className="tv-gif-status" role="status">{statusText[status]}</span>}
     </div>
   );

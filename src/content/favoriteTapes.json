@@ -32,12 +32,12 @@
     "artwork": "favorite-tapes/twilight.svg",
     "previews": [
       {
-        "type": "video",
-        "src": "favorite-tapes/twilight-drift.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/twilight-drift.gif"
       },
       {
-        "type": "video",
-        "src": "favorite-tapes/twilight-light.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/twilight-light.gif"
       }
     ],
     "searchTerms": "dance"
@@ -53,12 +53,12 @@
     "artwork": "favorite-tapes/city.svg",
     "previews": [
       {
-        "type": "video",
-        "src": "favorite-tapes/city-drift.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/city-drift.gif"
       },
       {
-        "type": "video",
-        "src": "favorite-tapes/city-light.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/city-light.gif"
       }
     ],
     "searchTerms": "Andrew Garfield",
@@ -75,12 +75,12 @@
     "artwork": "favorite-tapes/meadow.svg",
     "previews": [
       {
-        "type": "video",
-        "src": "favorite-tapes/meadow-drift.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/meadow-drift.gif"
       },
       {
-        "type": "video",
-        "src": "favorite-tapes/meadow-light.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/meadow-light.gif"
       }
     ],
     "searchTerms": "Ghibli",
@@ -97,12 +97,12 @@
     "artwork": "favorite-tapes/tokyo.svg",
     "previews": [
       {
-        "type": "video",
-        "src": "favorite-tapes/tokyo-drift.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/tokyo-drift.gif"
       },
       {
-        "type": "video",
-        "src": "favorite-tapes/tokyo-light.mp4"
+        "type": "gif",
+        "src": "favorite-tapes/tokyo-light.gif"
       }
     ],
     "searchTerms": "Wim Wenders",
