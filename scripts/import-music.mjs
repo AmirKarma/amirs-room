@@ -11,8 +11,11 @@ async function fetchResource(resource, params) {
   if (!response.ok) throw Error('YouTube '+resource+' returned '+response.status);
   return response.json();
 }
+const catalogPath = 'src/content/musicCatalog.json';
+const saved = JSON.parse(await readFile(catalogPath, 'utf8'));
 const tracks = [];
 for (const collection of collections) {
+  const start = tracks.length;
   let pageToken = '';
   do {
     const page = await fetchResource('playlistItems',{playlistId:collection.playlistId,part:'snippet,contentDetails',maxResults:'50',pageToken});
@@ -32,5 +35,10 @@ for (const collection of collections) {
     }
     pageToken = page.nextPageToken || '';
   } while (pageToken);
+  if (tracks.length === start) {
+    const fallback = saved.filter(track => new URL(track.musicUrl).searchParams.get('list') === collection.playlistId);
+    tracks.push(...fallback);
+    console.log(`Playlist returned no API items. Using ${fallback.length} saved tracks.`);
+  }
 }
-await writeFile('src/content/musicCatalog.json',JSON.stringify(tracks,null,2)+'\n');
+await writeFile(catalogPath,JSON.stringify(tracks,null,2)+'\n');
