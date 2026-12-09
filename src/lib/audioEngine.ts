@@ -248,6 +248,31 @@ class AnalogAudioEngine {
     this.stopCrackle();
   }
 
+  public playNeedleDrop() {
+    try {
+      const ctx = this.ensureContext();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(76, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+      filter.type = 'lowpass';
+      filter.frequency.value = 180;
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.14, now + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(this.masterGain!);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch {
+      // ignore if AudioContext is locked
+    }
+  }
+
   public playDoorKnock() {
     try {
       const ctx = this.ensureContext();

@@ -1,4 +1,16 @@
 {
-  "collections": [{"title":"2026 Recap","playlistId":"LRYROBBbIRanlbEenraWqjCCVZFmGWPw-YCNA"}],
+  "collections": [
+    {
+      "id": "recap-2026",
+      "title": "2026 Recap",
+      "subtitle": "Public YouTube Music playlist",
+      "playlistId": "LRYROBBbIRanlbEenraWqjCCVZFmGWPw-YCNA",
+      "palette": {
+        "sleeveBg": "#795744",
+        "sleeveAccent": "#DFC29B",
+        "labelColor": "#A77854"
+      }
+    }
+  ],
   "records": {}
 }

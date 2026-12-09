@@ -26,13 +26,46 @@ import { CinemaOverlay, type FilmItem } from './components/overlays/CinemaOverla
 import { type CuriosityStar, TelescopeOverlay } from './components/overlays/TelescopeOverlay';
 import { GuestbookDoorOverlay } from './components/overlays/GuestbookDoorOverlay';
 
-const playlistSleeves: TrackItem[] = musicConfig.collections.map(({title,playlistId}) => ({
-  id:playlistId, playlistId, title, artist:'YouTube Music', collection:title,
-  musicUrl:'https://music.youtube.com/playlist?list='+playlistId, story:'',year:'',rpm:'',duration:'',
-  sleeveBg:'#795744',sleeveAccent:'#dfc29b',labelColor:'#a77854',
+const recordOverrides = (musicConfig.records ?? {}) as Record<
+  string,
+  { title?: string; artist?: string; note?: string; cover?: string; featured?: boolean; year?: string; rpm?: string }
+>;
+
+const playlistSleeves: TrackItem[] = (musicConfig.collections ?? []).map((col) => ({
+  id: col.playlistId,
+  playlistId: col.playlistId,
+  collectionId: col.id || col.playlistId,
+  title: col.title,
+  artist: 'YouTube Music',
+  collection: col.title,
+  musicUrl: 'https://music.youtube.com/playlist?list=' + col.playlistId,
+  story: '',
+  year: '',
+  rpm: '',
+  duration: '',
+  sleeveBg: col.palette?.sleeveBg || '#795744',
+  sleeveAccent: col.palette?.sleeveAccent || '#dfc29b',
+  labelColor: col.palette?.labelColor || '#a77854',
 }));
-const TRACKS: TrackItem[] = catalog.length ? catalog : playlistSleeves.length ? playlistSleeves :
-  tracksData.map(track => ({...track, story: '', collection: 'Room demos'})) as TrackItem[];
+
+const TRACKS: TrackItem[] = catalog.length
+  ? (catalog as TrackItem[]).map((track) => {
+      const ov = track.videoId ? recordOverrides[track.videoId] : undefined;
+      if (!ov) return track;
+      return {
+        ...track,
+        title: ov.title || track.title,
+        artist: ov.artist || track.artist,
+        story: ov.note ?? track.story,
+        artwork: ov.cover || track.artwork,
+        featured: Boolean(ov.featured ?? track.featured),
+        year: ov.year ?? track.year,
+        rpm: ov.rpm ?? track.rpm,
+      };
+    })
+  : playlistSleeves.length
+    ? playlistSleeves
+    : (tracksData.map((track) => ({ ...track, story: '', collection: 'Room demos' })) as TrackItem[]);
 const PHOTOS = photosData as PhotoMemory[];
 const FILMS = filmsData as FilmItem[];
 const DEFAULT_SERIES = seriesData as SeriesItem[];
