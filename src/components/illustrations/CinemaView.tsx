@@ -21,12 +21,17 @@ import {
 import { TIME_PHASES, type TimePhase } from '../../lib/frankfurtTime';
 import type { HotspotId, LiliSpot } from './SanctuaryView';
 import { type LiliAction, LiliCat } from './LiliCat';
+import { TvCartoon } from '../TvCartoon';
 import type { TvChannel } from '../../lib/tvCartoonCanvas';
 
 interface CinemaViewProps {
   timePhase: TimePhase;
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
+  tvPowered: boolean;
+  onToggleTvPower: () => void;
+  reducedMotion: boolean;
+  tvScreenCovered: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
   spideySwinging: boolean;
@@ -42,6 +47,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
   timePhase,
   isPlayingMusic,
   tvChannel,
+  tvPowered, onToggleTvPower, reducedMotion, tvScreenCovered,
   liliSpot,
   liliAction,
   spideySwinging,
@@ -115,6 +121,8 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
   const tvTL = p(3.97, 1.56, 5.99);
   const tvTR = p(2.57, 1.56, 5.99);
   const tvBL = p(3.97, 0.76, 5.99);
+  const tvPower = p(3.27, .738, 5.99);
+  const tvHousing = ptsStr([p(4.02, .72, 6), p(2.52, .72, 6), p(2.52, 1.6, 6), p(4.02, 1.6, 6)]);
   const tvScreenMatrix = `matrix(${((tvTR.x - tvTL.x) / 160).toFixed(4)} ${((tvTR.y - tvTL.y) / 160).toFixed(4)} ${((tvBL.x - tvTL.x) / 90).toFixed(4)} ${((tvBL.y - tvTL.y) / 90).toFixed(4)} ${tvTL.x} ${tvTL.y})`;
   const turntableCenter = p(2.26, 0.68, 5.86);
   const spideyPos = p(2.64, 2.2, 6.02);
@@ -352,8 +360,10 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
             {...hotspotA11y('tv', 'TV — Live Cartoon, Letterboxd Movies & Bingers Series', () => onSelect('tv'))}
           >
             <polygon points={ptsStr([p(3.48, 0.63, 5.96), p(3.04, 0.63, 5.96), p(3.1, 0.74, 6.02), p(3.42, 0.74, 6.02)])} fill="#2A2725" stroke={INK} strokeWidth="1.4" />
+            {tvPowered && <polygon points={tvHousing} fill="none" stroke="#e8aa74" strokeWidth="8"
+              opacity=".18" strokeLinejoin="round" data-tv-ambilight />}
             <polygon
-              points={ptsStr([p(4.02, 0.72, 6.0), p(2.52, 0.72, 6.0), p(2.52, 1.6, 6.0), p(4.02, 1.6, 6.0)])}
+              points={tvHousing}
               fill="#262321"
               stroke={INK}
               strokeWidth="2"
@@ -361,86 +371,24 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
             />
             <g clipPath="url(#tvScreenClip2D)">
               <g transform={tvScreenMatrix}>
-                {tvChannel === 'cat-mouse' ? (
-                  <>
-                    {/* Vintage striped living-room cartoon backdrop in true 24° isometric TV perspective */}
-                    <rect x="0" y="0" width="160" height="63" fill="#EAE0C8" />
-                    {[0, 16, 32, 48, 64, 80, 96, 112, 128, 144].map((sx) => (
-                      <rect key={sx} x={sx} y="0" width="8" height="63" fill="rgba(195,168,125,0.22)" />
-                    ))}
-                    <rect x="0" y="59" width="160" height="4" fill="#D5C29E" />
-                    <rect x="0" y="63" width="160" height="27" fill="#9E6E44" />
-                    <line x1="0" y1="74" x2="160" y2="74" stroke="rgba(68,42,20,0.22)" strokeWidth="1" />
-                    {/* Red throw cushion */}
-                    <ellipse cx="52" cy="74" rx="13" ry="4.5" fill="#B94B39" stroke="#361E16" strokeWidth="1" />
-                    {/* Arched mousehole on right baseboard */}
-                    <path d="M 131 63 L 131 53 A 7 7 0 0 1 145 53 L 145 63 Z" fill="#2A1B12" stroke="#6B4A2D" strokeWidth="1.2" />
-                    {/* Animated dashing brown mouse with cheese + chasing slate-blue cat */}
-                    <g transform="translate(80, 68)">
-                      <g className="tv2d-chase-mover">
-                        {/* Chasing slate-blue cartoon cat */}
-                        <path d="M -42 -4 Q -52 -10 -47 -17" fill="none" stroke="#5B738A" strokeWidth="2.6" strokeLinecap="round" />
-                        <ellipse cx="-26" cy="-4" rx="14" ry="7.5" fill="#5B738A" stroke="#221914" strokeWidth="1.3" />
-                        <ellipse cx="-24" cy="-2" rx="8" ry="4.2" fill="#E8E4DC" />
-                        <circle cx="-13" cy="-11" r="6.8" fill="#5B738A" stroke="#221914" strokeWidth="1.3" />
-                        <polygon points="-18,-15 -16,-23 -11,-17" fill="#5B738A" stroke="#221914" strokeWidth="1" />
-                        <polygon points="-12,-16 -8,-23 -6,-15" fill="#5B738A" stroke="#221914" strokeWidth="1" />
-                        <circle cx="-10.5" cy="-12" r="1.9" fill="#FDF3BE" />
-                        <circle cx="-10" cy="-12" r="0.8" fill="#1D1714" />
-                        {/* Little brown mouse leaping ahead with golden cheese */}
-                        <ellipse cx="18" cy="-1" rx="7" ry="4.2" fill="#B87646" stroke="#221914" strokeWidth="1.2" />
-                        <circle cx="22" cy="-6" r="3.6" fill="#B87646" stroke="#221914" strokeWidth="1.1" />
-                        <circle cx="19" cy="-9.5" r="2.6" fill="#B87646" stroke="#221914" strokeWidth="1" />
-                        <polygon points="24,-3 34,-8 33,1" fill="#F6C74D" stroke="#7A5218" strokeWidth="1" />
-                      </g>
-                    </g>
-                    {/* Crisp retro CH 01 badge */}
-                    <rect x="131" y="5" width="24" height="10" rx="2.5" fill="rgba(24,18,14,0.72)" />
-                    <text x="143" y="12.2" textAnchor="middle" fill="#F5E9D4" fontSize="6" fontFamily="monospace" fontWeight="700">CH 01</text>
-                  </>
-                ) : (
-                  <>
-                    {/* Warm dusk skyline + animated swinging Spider-Man in true 24° isometric TV perspective */}
-                    <rect x="0" y="0" width="160" height="90" fill="url(#tvDuskSky2D)" />
-                    {/* Crescent moon */}
-                    <circle cx="28" cy="20" r="8" fill="#F9E5B8" />
-                    <circle cx="31.5" cy="18.5" r="7.2" fill="#2A324E" />
-                    {/* Silhouette city skyline + glowing golden apartment windows */}
-                    {[
-                      [4, 48, 22, 42],
-                      [28, 56, 20, 34],
-                      [50, 44, 24, 46],
-                      [76, 52, 22, 38],
-                      [100, 40, 26, 50],
-                      [128, 50, 28, 40],
-                    ].map(([bx, by, bw, bh], bi) => (
-                      <g key={bi}>
-                        <rect x={bx} y={by} width={bw} height={bh} fill="#1A2134" />
-                        <rect x={bx + 4} y={by + 6} width="4" height="5" fill="#F6CA72" opacity="0.9" />
-                        <rect x={bx + 12} y={by + 6} width="4" height="5" fill="#F6CA72" opacity="0.7" />
-                        <rect x={bx + 4} y={by + 16} width="4" height="5" fill="#F6CA72" opacity="0.75" />
-                        <rect x={bx + 12} y={by + 24} width="4" height="5" fill="#F6CA72" opacity="0.85" />
-                      </g>
-                    ))}
-                    {/* Pendulum web-swinging Spider-Man */}
-                    <g transform="translate(88, 0)">
-                      <g className="tv2d-spidey-pendulum">
-                        <line x1="0" y1="0" x2="0" y2="38" stroke="#F7F1E5" strokeWidth="1.6" />
-                        <path d="M -5 44 Q -10 52 -3 55 M 5 44 Q 10 52 3 55" fill="none" stroke="#28456E" strokeWidth="2.8" strokeLinecap="round" />
-                        <ellipse cx="0" cy="44" rx="5.5" ry="6.5" fill="#C93632" stroke="#1E1816" strokeWidth="1.2" />
-                        <circle cx="0" cy="36" r="5.2" fill="#C93632" stroke="#1E1816" strokeWidth="1.2" />
-                        <ellipse cx="-2" cy="35.5" rx="1.6" ry="1.1" fill="#FFFDF8" />
-                        <ellipse cx="2" cy="35.5" rx="1.6" ry="1.1" fill="#FFFDF8" />
-                      </g>
-                    </g>
-                    {/* Crisp retro CH 02 badge */}
-                    <rect x="131" y="5" width="24" height="10" rx="2.5" fill="rgba(24,18,14,0.72)" />
-                    <text x="143" y="12.2" textAnchor="middle" fill="#F5E9D4" fontSize="6" fontFamily="monospace" fontWeight="700">CH 02</text>
-                  </>
-                )}
+                <rect data-tv-screen width="160" height="90" fill="none" pointerEvents="none" />
+                <rect width="160" height="90" fill="#101013" />
+                {tvPowered && <foreignObject width="160" height="90" pointerEvents="none">
+                  <TvCartoon channel={tvChannel} reducedMotion={reducedMotion} paused={tvScreenCovered} />
+                </foreignObject>}
               </g>
             </g>
-            <circle cx={p(3.92, 0.74, 5.98).x} cy={p(3.92, 0.74, 5.98).y} r="2.4" fill="#D25A43" />
+          </g>
+          <g role="button" tabIndex={0} aria-label={tvPowered ? 'Power off TV' : 'Power on TV'}
+            className="tv-illustrated-power" onClick={onToggleTvPower} onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onToggleTvPower();
+              }
+            }}>
+            <circle cx={tvPower.x} cy={tvPower.y + 3} r="6" fill="transparent" />
+            <circle cx={tvPower.x} cy={tvPower.y} r="1.6" fill={tvPowered ? '#f5cb91' : '#64605c'}
+              stroke="#161411" strokeWidth=".7" />
           </g>
 
           {/* Turntable + Leaning Vinyl Sleeves */}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -39,7 +39,13 @@ export interface TrackItem {
 }
 
 interface TurntableOverlayProps {
-  positions: Map<string, number>;
+  selectedCollection: string;
+  onCollectionChange: (collection: string) => void;
+  onPlayerRecord: (record: YT.VideoData | undefined) => void;
+  docked: boolean;
+  transport: React.Ref<{ pause: () => void; next: () => void }>;
+  onDismissMonitor: () => void;
+  onOpenDeck: () => void;
   onPlaying: (playing: boolean) => void;
   tracks: TrackItem[];
   activeTrack: TrackItem;
@@ -55,7 +61,10 @@ const SLEEVES_PER_PAGE = 12;
 
 export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
   tracks,
-  positions,
+  selectedCollection,
+  onCollectionChange,
+  onPlayerRecord,
+  docked, transport, onDismissMonitor, onOpenDeck,
   onPlaying,
   activeTrack,
   isPlaying,
@@ -65,10 +74,8 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
   onVolumeChange,
   onClose,
 }) => {
-  const [autoPlayNext, setAutoPlayNext] = useState(false);
-  const [selectedCollection, setSelectedCollection] = useState<string>(
-    activeTrack.collection || tracks[0]?.collection || 'My Soundtrack'
-  );
+  const [playRequest, setPlayRequest] = useState<string>();
+  const pendingTrack = useRef(activeTrack);
   const [notesOnly, setNotesOnly] = useState(false);
   const [cratePage, setCratePage] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -106,65 +113,61 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
     return crateTracks.slice(start, start + SLEEVES_PER_PAGE);
   }, [crateTracks, safePage]);
 
-  // Keep crate page synced if activeTrack jumps to another page
   useEffect(() => {
-    if (activeTrack.collection && activeTrack.collection !== 'Preview') {
-      const exists = collections.some((c) => c.name === activeTrack.collection);
-      if (exists && activeTrack.collection !== selectedCollection) {
-        setSelectedCollection(activeTrack.collection);
+    pendingTrack.current = activeTrack;
+    const index = crateTracks.findIndex(track => track.id === activeTrack.id);
+    if (index >= 0) setCratePage(Math.floor(index / SLEEVES_PER_PAGE));
+  }, [activeTrack, crateTracks]);
+
+  function selectWithPlay(track: TrackItem) {
+    if (pendingTrack.current.id === track.id) {
+      if (!isPlaying && !player.buffering) {
+        if (remote) player.toggle();
+        else onTogglePlay();
       }
+      return;
     }
-  }, [activeTrack.collection, collections, selectedCollection]);
+    pendingTrack.current = track;
+    setPlayRequest(track.id);
+    onSelectTrack(track);
+  }
 
-  const activeIdxInCrate = useMemo(
-    () => crateTracks.findIndex((t) => t.id === activeTrack.id),
-    [crateTracks, activeTrack.id]
-  );
+  function stepTrack(delta: number) {
+    if (!crateTracks.length) return;
+    const index = crateTracks.findIndex(track => track.id === pendingTrack.current.id);
+    const base = index < 0 && delta < 0 ? 0 : index;
+    selectWithPlay(crateTracks[(base + delta + crateTracks.length) % crateTracks.length]);
+  }
 
-  const selectWithPlay = useCallback(
-    (track: TrackItem) => {
-      setAutoPlayNext(true);
-      onSelectTrack(track);
-      const idx = crateTracks.findIndex((t) => t.id === track.id);
-      if (idx >= 0) {
-        setCratePage(Math.floor(idx / SLEEVES_PER_PAGE));
-      }
-    },
-    [crateTracks, onSelectTrack]
-  );
-
-  const stepTrack = useCallback(
-    (delta: number) => {
-      if (crateTracks.length === 0) return;
-      const base = activeIdxInCrate >= 0 ? activeIdxInCrate : 0;
-      const nextIdx = (base + delta + crateTracks.length) % crateTracks.length;
-      const next = crateTracks[nextIdx];
-      if (next) selectWithPlay(next);
-    },
-    [crateTracks, activeIdxInCrate, selectWithPlay]
-  );
-
-  const handleTrackEnded = useCallback(() => {
-    if (crateTracks.length <= 1 || activeIdxInCrate < 0) return;
-    const nextIdx = activeIdxInCrate + 1;
-    if (nextIdx < crateTracks.length) {
-      const next = crateTracks[nextIdx];
-      if (next && next.available !== false) {
-        selectWithPlay(next);
-      }
+  function handleTrackEnded() {
+    if (pendingTrack.current.id !== activeTrack.id) return;
+    const queue = tracks.filter(track => track.collection === activeTrack.collection);
+    const index = queue.findIndex(track => track.id === activeTrack.id);
+    const next = index >= 0 && queue.slice(index + 1).find(track => track.available !== false);
+    if (next) {
+      onCollectionChange(next.collection || 'My Soundtrack');
+      selectWithPlay(next);
     }
-  }, [crateTracks, activeIdxInCrate, selectWithPlay]);
+  }
 
   const remote = Boolean(activeTrack.videoId || activeTrack.playlistId);
   const player = useRecordPlayer({
-    videoId: activeTrack.available === false ? undefined : activeTrack.videoId,
+    selectionId: activeTrack.id,
+    enabled: activeTrack.available !== false,
+    videoId: activeTrack.videoId,
     playlistId: activeTrack.playlistId,
     volume,
-    autoPlayNext,
+    autoPlay: playRequest === activeTrack.id,
     onPlaying,
     onEnded: handleTrackEnded,
-    positions,
+    onRecord: onPlayerRecord,
+    onVolume: onVolumeChange,
   });
+
+  useImperativeHandle(transport, () => ({
+    pause: player.pause,
+    next: activeTrack.playlistId && !activeTrack.videoId ? player.next : handleTrackEnded,
+  }));
 
   const title = (activeTrack.playlistId && player.record?.title) || activeTrack.title;
   const artist = (activeTrack.playlistId && player.record?.author) || activeTrack.artist;
@@ -173,7 +176,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
       ? `https://music.youtube.com/watch?v=${encodeURIComponent(player.record.video_id)}&list=${encodeURIComponent(activeTrack.playlistId)}`
       : activeTrack.musicUrl;
 
-  const tonearmEngaged = isPlaying || player.buffering;
+  const tonearmEngaged = isPlaying;
 
   function handlePreviewSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -188,7 +191,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
         throw Error();
       }
       setError('');
-      setAutoPlayNext(true);
+      setPlayRequest(list);
       onSelectTrack({
         id: list,
         playlistId: list,
@@ -212,10 +215,10 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
 
   return (
     <div
-      className="artifact-backdrop"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
+      className={docked ? 'turntable-docked' : 'artifact-backdrop'}
+      onClick={docked ? undefined : onClose}
+      role={docked ? 'region' : 'dialog'}
+      aria-modal={docked ? undefined : true}
       aria-label="My Soundtrack — Turntable & Record Collection"
     >
       <div className="turntable-workspace turntable-collection-shell" onClick={(e) => e.stopPropagation()}>
@@ -365,6 +368,10 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
             {/* Official Visible YouTube Embedded Listening Monitor (>= 200x200px, ToS-compliant) */}
             {remote && (
               <div className="yt-monitor-shell">
+                {docked && <div className="room-monitor-controls">
+                  <button type="button" className="tactile-btn" onClick={onOpenDeck}>Turntable</button>
+                  <button type="button" className="tactile-btn" onClick={onDismissMonitor} aria-label="Close music monitor"><X size={15} /></button>
+                </div>}
                 <div className="yt-monitor-head">
                   <span className="mono-stamp">YOUTUBE MUSIC · LIVE MONITOR</span>
                   {musicLink && (
@@ -386,7 +393,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
                   </div>
                 ) : (
                   <div className="yt-unavailable-box">
-                    <p>Embedding is restricted for this recording by the label.</p>
+                    <p>This recording is unavailable in the monitor.</p>
                     {musicLink && (
                       <a
                         href={musicLink}
@@ -411,9 +418,9 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
 
             <p className="liner-hint">
               {remote
-                ? 'Playback pauses when you step back into the room and resumes where you left off.'
+                ? 'Music can keep playing in the room’s visible monitor.'
                 : isPlaying
-                  ? 'Music stays playing softly even if you step back into the room.'
+                  ? 'Lift the needle to pause playback.'
                   : 'Pick a vinyl sleeve from the crate below or drop the needle.'}
             </p>
           </div>
@@ -433,7 +440,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
                     aria-selected={active}
                     className={`crate-divider-tab ${active ? 'is-active' : ''}`}
                     onClick={() => {
-                      setSelectedCollection(col.name);
+                      onCollectionChange(col.name);
                       setCratePage(0);
                     }}
                   >

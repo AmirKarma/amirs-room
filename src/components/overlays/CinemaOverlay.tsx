@@ -1,21 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Clapperboard, ExternalLink, Film, Link2, RefreshCw, Tv, Upload, X } from 'lucide-react';
-import { renderTvCartoonFrame, type TvChannel } from '../../lib/tvCartoonCanvas';
-import {
-  fetchLetterboxdFeed,
-  formatStars,
-  getCachedLetterboxdMovies,
-  getSavedLetterboxdUser,
-  type LetterboxdMovie,
-} from '../../lib/letterboxd';
-import {
-  getSavedBingersSeries,
-  getSavedBingersUser,
-  parseBingersCsv,
-  saveBingersUser,
-  type SeriesItem,
-} from '../../lib/bingers';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv, X } from 'lucide-react';
+import { screenTransform, TV_HANDOFF_MS, type ScreenQuad, type TvVisit } from '../../lib/tvApproach';
+import type { TvChannel } from '../../lib/tvCartoonCanvas';
+import { TvCartoon } from '../TvCartoon';
+import { formatStars } from '../../lib/letterboxd';
+import type { SeriesItem } from '../../lib/bingers';
+import watchedFilms from '../../content/letterboxdWatched.json';
+import lbMovies from '../../content/letterboxdRecent.json';
+import { FavoriteTapes, type FavoriteTape, type TapeClip } from './FavoriteTapes';
+import { GiphyTapePreview } from './GiphyTapePreview';
 import mediaProfiles from '../../content/mediaProfiles.json';
+import './cinemaHousing.css';
 
 export interface FilmItem {
   id: string;
@@ -35,9 +30,53 @@ interface CinemaOverlayProps {
   tvChannel: TvChannel;
   onChangeChannel: (ch: TvChannel) => void;
   onClose: () => void;
+  powered: boolean;
+  visit: TvVisit;
+  screenRef: React.RefObject<(() => ScreenQuad | null) | null>;
+  reducedMotion: boolean;
+  onHandoffComplete: () => void;
+  onTogglePower: () => void;
+  lastTapeClips: React.RefObject<Map<string, string>>;
+  lastGiphyIds: React.RefObject<Map<string, string>>;
+  music: {
+    playing: boolean;
+    title: string;
+    artist: string;
+    artwork?: string;
+    canSkip: boolean;
+    onOpen: () => void;
+    onPause: () => void;
+    onNext: () => void;
+  };
 }
 
-type TvTab = 'live' | 'letterboxd' | 'bingers' | 'connect';
+function CinemaMusicControls({ music }: { music: CinemaOverlayProps['music'] }) {
+  return (
+    <div className={`cinema-music ${music.playing ? 'is-playing' : ''}`}
+      role="group" aria-label="Now playing" inert={!music.playing}>
+      <button type="button" className="cinema-track" onClick={music.onOpen} aria-label="Open My Soundtrack">
+        <span className="cinema-track-art">
+          <Disc3 size={20} aria-hidden="true" />
+          {music.artwork && <img key={music.artwork} src={music.artwork} alt=""
+            onError={(event) => { event.currentTarget.hidden = true; }} />}
+        </span>
+        <span className="cinema-track-meta">
+          <strong>{music.title}</strong>
+          <small>{music.artist}</small>
+        </span>
+      </button>
+      <button type="button" className="cinema-music-action" onClick={music.onPause} aria-label="Pause soundtrack">
+        <Pause size={15} aria-hidden="true" />
+      </button>
+      <button type="button" className="cinema-music-action" onClick={music.onNext}
+        disabled={!music.canSkip} aria-label="Next soundtrack track">
+        <SkipForward size={15} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+type TvTab = 'live' | 'letterboxd' | 'bingers';
 
 function truncateNote(text: string, max = 92): string {
   const clean = text.trim();
@@ -53,113 +92,161 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
   tvChannel,
   onChangeChannel,
   onClose,
+  powered, visit, screenRef, reducedMotion, onHandoffComplete,
+  onTogglePower, lastTapeClips, lastGiphyIds,
+  music,
 }) => {
   const [activeTab, setActiveTab] = useState<TvTab>('live');
-  const [selectedFilm, setSelectedFilm] = useState<FilmItem>(films[0]);
+  const [selection, setSelection] = useState<{ tape: FavoriteTape; clip?: TapeClip; revision: number }>();
+  const revision = useRef(0);
 
-  // Letterboxd live state
-  const [lbUsername, setLbUsername] = useState(() => getSavedLetterboxdUser(mediaProfiles.letterboxdUsername));
-  const [lbMovies, setLbMovies] = useState<LetterboxdMovie[]>(() => getCachedLetterboxdMovies() ?? []);
-  const [lbLoading, setLbLoading] = useState(false);
-  const [lbStatus, setLbStatus] = useState<string>('');
-  const [lbSubView, setLbSubView] = useState<'recent' | 'top'>('recent');
+  function selectTape(tape: FavoriteTape) {
+    const clips = tape.previews ?? [];
+    const previous = lastTapeClips.current.get(tape.id);
+    const alternatives = clips.filter(clip => clip.src !== previous);
+    const choices = alternatives.length ? alternatives : clips;
+    const clip = choices[Math.floor(Math.random() * choices.length)];
+    if (clip) lastTapeClips.current.set(tape.id, clip.src);
+    setSelection({ tape, clip, revision: ++revision.current });
+  }
 
-  // Bingers state
-  const [bingersHandle, setBingersHandle] = useState(() => getSavedBingersUser(mediaProfiles.bingersUsername));
-  const [seriesList, setSeriesList] = useState<SeriesItem[]>(() => getSavedBingersSeries() ?? defaultSeries);
-  const [bingersStatus, setBingersStatus] = useState<string>('');
+  function selectChannel(channel: TvChannel) {
+    setSelection(undefined);
+    onChangeChannel(channel);
+  }
+
+  function selectTab(tab: TvTab) {
+    if (tab !== 'live') setSelection(undefined);
+    setActiveTab(tab);
+  }
+
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const bezelPowerRef = useRef<HTMLButtonElement>(null);
+  const standbyBackRef = useRef<HTMLButtonElement>(null);
+  const chromeRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const cartoonRef = useRef<HTMLDivElement>(null);
+  const completedRef = useRef(onHandoffComplete);
+  useLayoutEffect(() => { completedRef.current = onHandoffComplete; });
+
+  useLayoutEffect(() => {
+    const surface = surfaceRef.current;
+    const chrome = chromeRef.current;
+    const cartoon = cartoonRef.current;
+    if (!surface || !chrome || !cartoon) return;
+
+    function placeSurface() {
+      const corners = screenRef.current?.();
+      if (!corners || !surface) return;
+      const [a, b, c, d] = corners;
+      const width = Math.hypot(b.x - a.x, b.y - a.y);
+      const height = Math.hypot(d.x - a.x, d.y - a.y);
+      if (width < 1 || height < 1) return;
+      surface.style.width = `${width}px`;
+      surface.style.height = `${height}px`;
+      surface.style.transform = screenTransform(corners, new DOMRect(0, 0, width, height));
+      const power = bezelPowerRef.current;
+      if (power) {
+        power.style.left = `${(c.x + d.x) / 2 + ((c.x + d.x) - (a.x + b.x)) * .014}px`;
+        power.style.top = `${(c.y + d.y) / 2 + ((c.y + d.y) - (a.y + b.y)) * .014}px`;
+      }
+      const back = standbyBackRef.current;
+      if (back) {
+        back.style.left = `${b.x}px`;
+        back.style.top = `${b.y}px`;
+      }
+    }
+
+    function measureSlot() {
+      const slot = slotRef.current?.getBoundingClientRect();
+      const bounds = surface?.getBoundingClientRect();
+      const viewport = scrollRef.current?.getBoundingClientRect();
+      if (!slot || !bounds || !viewport || !surface || !bounds.width || !bounds.height) return null;
+      const scaleX = surface.clientWidth / bounds.width;
+      const scaleY = surface.clientHeight / bounds.height;
+      const topClip = Math.max(0, viewport.top - slot.top) * scaleY;
+      const bottomClip = Math.max(0, slot.bottom - viewport.bottom) * scaleY;
+      return {
+        left: `${(slot.left - bounds.left) * scaleX}px`,
+        top: `${(slot.top - bounds.top) * scaleY}px`,
+        width: `${slot.width * scaleX}px`,
+        height: `${slot.height * scaleY}px`,
+        clipPath: `inset(${topClip}px 0 ${bottomClip}px 0 round 5px)`,
+        opacity: topClip + bottomClip >= slot.height * scaleY ? 0 : 1,
+      };
+    }
+
+    const full = { left: '0px', top: '0px', width: '100%', height: '100%', clipPath: 'inset(0 round 0px)', opacity: 1 };
+
+    function syncCartoon() {
+      if (visit !== 'open' || !cartoon) return;
+      Object.assign(cartoon.style, measureSlot() ?? { ...full, opacity: 0 });
+    }
+
+    placeSurface();
+    syncCartoon();
+
+    let frame = 0;
+    const syncSurface = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => { placeSurface(); syncCartoon(); });
+    };
+    const scroll = scrollRef.current;
+    const observer = new ResizeObserver(syncCartoon);
+    if (slotRef.current) observer.observe(slotRef.current);
+    if (scroll) observer.observe(scroll);
+    scroll?.addEventListener('scroll', syncCartoon, { passive: true });
+    window.addEventListener('resize', syncSurface);
+
+    const effects: Animation[] = [];
+    let cancelled = false;
+    if (visit === 'reveal' || visit === 'conceal') {
+      const entering = visit === 'reveal';
+      const slot = measureSlot() ?? { ...full, opacity: 0 };
+      const duration = reducedMotion ? 0 : TV_HANDOFF_MS;
+      const timing = { duration, fill: 'both' as const, easing: 'cubic-bezier(.27,.58,.24,1)' };
+      const domOpacity = getComputedStyle(chrome).opacity;
+      const midFlight = cartoon.style.left !== '' && !entering
+        ? { left: cartoon.style.left, top: cartoon.style.top, width: cartoon.style.width,
+            height: cartoon.style.height, clipPath: cartoon.style.clipPath, opacity: Number(cartoon.style.opacity) }
+        : slot;
+      effects.push(
+        chrome.animate(entering ? [{ opacity: 0 }, { opacity: 1, offset: .86 }, { opacity: 1 }] :
+          [{ opacity: domOpacity }, { opacity: 0, offset: .78 }, { opacity: 0 }], timing),
+        cartoon.animate(entering ? [full, slot] : [midFlight, full], timing),
+      );
+      Promise.all(effects.map(effect => effect.finished)).then(() => {
+        if (!cancelled) completedRef.current();
+      }, () => {});
+    }
+
+    return () => {
+      cancelled = true;
+      if (visit === 'reveal' && surface.isConnected) {
+        effects.forEach(effect => effect.commitStyles());
+      }
+      effects.forEach(effect => effect.cancel());
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      scroll?.removeEventListener('scroll', syncCartoon);
+      window.removeEventListener('resize', syncSurface);
+    };
+  }, [visit, screenRef, activeTab, powered, reducedMotion]);
+
+  const lbUsername = mediaProfiles.letterboxdUsername;
+  const [lbSubView, setLbSubView] = useState<'all' | 'recent' | 'top' | 'liked'>('all');
+  const bingersHandle = mediaProfiles.bingersUsername;
+  const seriesList = defaultSeries;
   const [seriesFilter, setSeriesFilter] = useState<'recent' | 'top'>('recent');
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  // Live retro cartoon animation loop when viewing the TV screen (throttled ~30fps, pauses when hidden or reduced-motion)
-  useEffect(() => {
-    if (activeTab !== 'live') return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReduced) {
-      renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, 0.8);
-      return;
-    }
-
-    let raf = 0;
-    const start = performance.now();
-    let lastDraw = 0;
-    const loop = (now: number) => {
-      raf = requestAnimationFrame(loop);
-      if (document.hidden) return;
-      if (now - lastDraw < 32) return;
-      lastDraw = now;
-      const t = ((now - start) / 1000) * 0.85;
-      renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, t);
-    };
-    renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, 0);
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [activeTab, tvChannel]);
-
-  // Auto-refresh Letterboxd if a default username was configured in mediaProfiles.json and not yet cached
-  useEffect(() => {
-    if (lbUsername && lbMovies.length === 0) {
-      void handleSyncLetterboxd(lbUsername);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleSyncLetterboxd = async (userToFetch = lbUsername) => {
-    if (!userToFetch.trim()) {
-      setLbStatus('Enter your Letterboxd username to pull your real recently watched & top films.');
-      return;
-    }
-    setLbLoading(true);
-    setLbStatus('');
-    try {
-      const synced = await fetchLetterboxdFeed(userToFetch);
-      setLbMovies(synced);
-      setLbStatus(`Synced ${synced.length} films live from letterboxd.com/${userToFetch.replace(/^@/, '')}`);
-    } catch (err) {
-      setLbStatus(err instanceof Error ? err.message : 'Could not sync Letterboxd feed.');
-    } finally {
-      setLbLoading(false);
-    }
-  };
-
-  const handleBingersCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = parseBingersCsv(text);
-      setSeriesList(parsed);
-      setBingersStatus(`Imported ${parsed.length} series from ${file.name}!`);
-    } catch (err) {
-      setBingersStatus(err instanceof Error ? err.message : 'Could not read CSV file.');
-    }
-  };
-
-  const handleSaveBingersProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    saveBingersUser(bingersHandle);
-    setBingersStatus(
-      bingersHandle.trim()
-        ? `Linked Bingers handle @${bingersHandle.trim().replace(/^@/, '')}. Drop a Bingers CSV export anytime to sync your full watch log.`
-        : 'Cleared Bingers handle.'
-    );
-  };
-
-  // Compute Top vs Recent Movies (from real Letterboxd feed if synced, else curated favorites)
-  const topLetterboxd = [...lbMovies]
+  const topLetterboxd = [...watchedFilms]
     .filter((m) => (m.rating ?? 0) >= 4)
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
     .slice(0, 8);
-  const displayedLbMovies = lbSubView === 'top' && topLetterboxd.length > 0 ? topLetterboxd : lbMovies.slice(0, 10);
+  const likedFilms = watchedFilms.filter(movie => movie.liked);
+  const filmsByView = { all: watchedFilms, liked: likedFilms, top: topLetterboxd, recent: lbMovies };
+  const displayedLbMovies = filmsByView[lbSubView];
 
   // Compute Top vs Recent Series
   const topSeries = [...seriesList]
@@ -168,18 +255,18 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
   const displayedSeries = seriesFilter === 'top' && topSeries.length > 0 ? topSeries : seriesList;
 
   return (
-    <div className="artifact-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="My Cinema — TV, Letterboxd & Bingers">
-      <div className="cinema-cabinet cinema-cabinet-wide" onClick={(e) => e.stopPropagation()}>
-        {/* Retro Walnut & Charcoal TV Frame */}
-        <div className="tv-bezel">
-          {/* Mechanical Channel / Input Bar */}
-          <div className="tv-input-bar" role="tablist" aria-label="TV channels and connected services">
+    <>
+    <section ref={surfaceRef} className={`tv-smart-surface modern-cinema ${powered ? 'is-powered' : 'is-standby'}`}
+      data-tv-visit={visit} aria-label="My Cinema — TV, Letterboxd & Bingers" inert={visit !== 'open'}>
+        <div ref={chromeRef} className="tv-bezel tv-smart-chrome">
+          {powered && <div className="tv-input-bar">
+            <div className="tv-tab-group" role="tablist" aria-label="TV channels and connected services">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'live'}
               className={`tv-tab-btn ${activeTab === 'live' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('live')}
+              onClick={() => selectTab('live')}
             >
               <Tv size={14} />
               <span>On Air</span>
@@ -189,104 +276,61 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               role="tab"
               aria-selected={activeTab === 'letterboxd'}
               className={`tv-tab-btn ${activeTab === 'letterboxd' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('letterboxd')}
+              onClick={() => selectTab('letterboxd')}
             >
               <Film size={14} />
               <span>Letterboxd · Movies</span>
-              {lbMovies.length > 0 && <span className="tv-live-dot" title="Live synced" />}
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'bingers'}
               className={`tv-tab-btn ${activeTab === 'bingers' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('bingers')}
+              onClick={() => selectTab('bingers')}
             >
               <Clapperboard size={14} />
               <span>Bingers · Series</span>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'connect'}
-              className={`tv-tab-btn ${activeTab === 'connect' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('connect')}
-            >
-              <Link2 size={14} />
-              <span>Connect Accounts</span>
+            </div>
+            <button type="button" className="tv-step-back" onClick={onClose}>
+              <X size={15} aria-hidden="true" />
+              <span>Step back</span>
             </button>
-            <button type="button" className="tv-power-btn" onClick={onClose} aria-label="Close TV">
-              <X size={15} />
-              <span>Power off</span>
-            </button>
-          </div>
+            <CinemaMusicControls music={music} />
+          </div>}
 
-          <div className="tv-panel-scroll">
+          {powered ? <div ref={scrollRef} className="tv-panel-scroll">
 
           {/* ============ TAB 1: LIVE CARTOON TV + FAVORITE VHS SHELF ============ */}
           {activeTab === 'live' && (
             <div className="cinema-grid">
               <div className="tv-live-column">
-                <div className="tv-cartoon-screen">
-                  <canvas ref={canvasRef} width={520} height={300} className="tv-cartoon-canvas" />
-                </div>
+                <div ref={slotRef} className="tv-cartoon-screen tv-cartoon-slot" />
 
                 {/* Mechanical Retro Channel Switcher */}
                 <div className="tv-channel-strip">
                   <div className="tv-channel-buttons">
                     <button
                       type="button"
-                      className={`ch-btn ${tvChannel === 'cat-mouse' ? 'is-active' : ''}`}
-                      onClick={() => onChangeChannel('cat-mouse')}
+                      className={`ch-btn ${!selection && tvChannel === 'cat-mouse' ? 'is-active' : ''}`}
+                      onClick={() => selectChannel('cat-mouse')}
                     >
                       CH 01 · Cat &amp; Mouse
                     </button>
                     <button
                       type="button"
-                      className={`ch-btn ${tvChannel === 'spiderman' ? 'is-active' : ''}`}
-                      onClick={() => onChangeChannel('spiderman')}
+                      className={`ch-btn ${!selection && tvChannel === 'spiderman' ? 'is-active' : ''}`}
+                      onClick={() => selectChannel('spiderman')}
                     >
                       CH 02 · Web-Slinger
                     </button>
                   </div>
-                  <span className="mono-stamp tv-sync-hint">Also playing live in the room</span>
+                  <span className="mono-stamp tv-sync-hint" aria-live="polite">{selection?.tape.title ?? "Also playing live in the room"}</span>
                 </div>
 
-                <div className="cinema-note-card">
-                  <span className="mono-stamp">
-                    FEATURED TAPE · {selectedFilm.director} ({selectedFilm.year})
-                  </span>
-                  <h3 className="cinema-mini-title">{selectedFilm.title}</h3>
-                  <p className="cinema-mini-quote">{selectedFilm.quote}</p>
-                  <p>{selectedFilm.note}</p>
-                </div>
               </div>
 
-              <aside className="vhs-shelf" aria-label="Favorite film tapes">
-                <div className="vhs-shelf-head">
-                  <Film size={15} />
-                  <span className="mono-stamp">ALL-TIME FAVORITE TAPES</span>
-                </div>
-                <div className="vhs-stack">
-                  {films.map((film) => (
-                    <button
-                      key={film.id}
-                      type="button"
-                      className={`vhs-spine ${film.id === selectedFilm.id ? 'is-active' : ''}`}
-                      style={{ '--spine': film.spineColor } as React.CSSProperties}
-                      onClick={() => setSelectedFilm(film)}
-                    >
-                      <span className="vhs-label-sticker">
-                        <strong>{film.title}</strong>
-                        <span>
-                          {film.director} · {film.year}
-                        </span>
-                      </span>
-                      <span className="vhs-notch" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </aside>
+              <FavoriteTapes selectedId={selection?.tape.id} onSelect={selectTape} />
             </div>
           )}
 
@@ -296,11 +340,18 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               <div className="media-feed-top">
                 <div>
                   <span className="mono-stamp">
-                    LETTERBOXD {lbUsername ? `· @${lbUsername.replace(/^@/, '')}` : '· CURATED PICKS (CONNECT FOR LIVE SYNC)'}
+                    LETTERBOXD · @{lbUsername}
                   </span>
                   <h3>Movies &amp; Diary</h3>
                 </div>
                 <div className="media-sub-controls">
+                  <button
+                    type="button"
+                    className={`media-filter-pill ${lbSubView === 'all' ? 'is-active' : ''}`}
+                    onClick={() => setLbSubView('all')}
+                  >
+                    All Films ({watchedFilms.length})
+                  </button>
                   <button
                     type="button"
                     className={`media-filter-pill ${lbSubView === 'recent' ? 'is-active' : ''}`}
@@ -315,29 +366,25 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
                   >
                     Top Rated
                   </button>
-                  {lbUsername ? (
-                    <button
-                      type="button"
-                      className="media-filter-pill"
-                      onClick={() => void handleSyncLetterboxd(lbUsername)}
-                      disabled={lbLoading}
-                      title="Refresh live from Letterboxd"
-                    >
-                      <RefreshCw size={12} className={lbLoading ? 'spin-slow' : ''} /> Sync
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="media-filter-pill accent"
-                      onClick={() => setActiveTab('connect')}
-                    >
-                      + Connect Letterboxd
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`media-filter-pill ${lbSubView === 'liked' ? 'is-active' : ''}`}
+                    onClick={() => setLbSubView('liked')}
+                  >
+                    Liked ({likedFilms.length})
+                  </button>
+                  <a
+                    className="media-filter-pill"
+                    href={`https://letterboxd.com/${lbUsername}/films/`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Letterboxd profile <ExternalLink size={12} />
+                  </a>
                 </div>
               </div>
 
-              {lbMovies.length > 0 ? (
+              {displayedLbMovies.length > 0 ? (
                 <div className="poster-shelf-grid">
                   {displayedLbMovies.map((movie) => (
                     <a
@@ -353,7 +400,12 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
                         ) : (
                           <div className="poster-fallback">{movie.title}</div>
                         )}
-                        <span className="poster-stars">{formatStars(movie.rating)}</span>
+                        {movie.liked && (
+                          <span className="poster-stars poster-like" role="img" aria-label="Liked on Letterboxd">
+                            <Heart size={13} fill="currentColor" aria-hidden="true" />
+                          </span>
+                        )}
+                        {movie.rating != null && <span className="poster-stars">{formatStars(movie.rating)}</span>}
                       </div>
                       <div className="poster-meta">
                         <strong>{movie.title}</strong>
@@ -367,15 +419,6 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
                 </div>
               ) : (
                 <div className="curated-fallback-list">
-                  <div className="connect-callout">
-                    <span>
-                      Showing Amir’s hand-picked favorites — connect your Letterboxd handle to pull your live
-                      posters, star ratings, and recently watched diary automatically.
-                    </span>
-                    <button type="button" className="tactile-btn" onClick={() => setActiveTab('connect')}>
-                      Connect Letterboxd
-                    </button>
-                  </div>
                   <div className="poster-shelf-grid">
                     {films.map((film) => (
                       <div key={film.id} className="media-poster-card">
@@ -431,13 +474,6 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
                   >
                     Top Series
                   </button>
-                  <button
-                    type="button"
-                    className="media-filter-pill accent"
-                    onClick={() => setActiveTab('connect')}
-                  >
-                    + Sync Bingers CSV
-                  </button>
                 </div>
               </div>
 
@@ -463,102 +499,28 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
             </div>
           )}
 
-          {/* ============ TAB 4: CONNECT LETTERBOXD & BINGERS ============ */}
-          {activeTab === 'connect' && (
-            <div className="connect-panel-grid">
-              {/* Letterboxd Live Sync Box */}
-              <div className="connect-card">
-                <div className="connect-card-head">
-                  <Film size={16} />
-                  <span className="mono-stamp">LETTERBOXD LIVE RSS SYNC</span>
-                </div>
-                <h3>Connect your Letterboxd</h3>
-                <p>
-                  Enter your public Letterboxd username. Your room pulls your real recently watched movies,
-                  posters, star ratings, and diary reviews straight from Letterboxd’s RSS feed.
-                </p>
-                <form
-                  className="connect-form-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void handleSyncLetterboxd(lbUsername);
-                  }}
-                >
-                  <input
-                    id="letterboxd-username"
-                    name="letterboxdUsername"
-                    type="text"
-                    aria-label="Letterboxd username"
-                    placeholder="e.g. your_letterboxd_name"
-                    value={lbUsername}
-                    onChange={(e) => setLbUsername(e.target.value)}
-                  />
-                  <button type="submit" className="tactile-btn" disabled={lbLoading}>
-                    <RefreshCw size={14} className={lbLoading ? 'spin-slow' : ''} />
-                    <span>{lbLoading ? 'Syncing…' : 'Sync Live'}</span>
-                  </button>
-                </form>
-                {lbStatus && <p className="connect-status">{lbStatus}</p>}
-                {lbUsername && (
-                  <a
-                    href={`https://letterboxd.com/${lbUsername.replace(/^@/, '')}/`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="connect-ext-link"
-                  >
-                    Open letterboxd.com/{lbUsername.replace(/^@/, '')} <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
+          </div> : <div className="tv-panel-scroll tv-standby-glass" role="img" aria-label="TV screen off" />}
 
-              {/* Bingers Profile & CSV Export Importer */}
-              <div className="connect-card">
-                <div className="connect-card-head">
-                  <Clapperboard size={16} />
-                  <span className="mono-stamp">BINGERS SERIES SYNC</span>
-                </div>
-                <h3>Connect your Bingers</h3>
-                <p>
-                  Bingers doesn’t expose a public RSS feed, so you can link your handle and drop your exported
-                  <code>watches.csv</code>, <code>ratings.csv</code>, or <code>library.csv</code> from the Bingers app —
-                  your Top &amp; Recently Watched series update immediately.
-                </p>
-
-                <form className="connect-form-row" onSubmit={handleSaveBingersProfile}>
-                  <input
-                    id="bingers-handle"
-                    name="bingersHandle"
-                    type="text"
-                    aria-label="Bingers handle"
-                    placeholder="@your_bingers_handle"
-                    value={bingersHandle}
-                    onChange={(e) => setBingersHandle(e.target.value)}
-                  />
-                  <button type="submit" className="tactile-btn ghost-dark">
-                    Save handle
-                  </button>
-                </form>
-
-                <label className="csv-drop-btn">
-                  <Upload size={15} />
-                  <span>Import Bingers CSV (watches.csv / ratings.csv / library.csv)</span>
-                  <input type="file" accept=".csv,text/csv" onChange={handleBingersCsvUpload} hidden />
-                </label>
-
-                {bingersStatus && <p className="connect-status">{bingersStatus}</p>}
-              </div>
-            </div>
-          )}
-          </div>
-
-          <div className="tv-chin">
-            <span className="mono-stamp">
-              MY CINEMA · {activeTab === 'live' ? (tvChannel === 'cat-mouse' ? 'CH 01 CAT & MOUSE' : 'CH 02 WEB-SLINGER') : activeTab.toUpperCase()}
-            </span>
-            <span className="tv-led-warm" />
-          </div>
         </div>
-      </div>
-    </div>
+        <div ref={cartoonRef} className="tv-cartoon-layer">
+          {powered && (activeTab === 'live' || visit === 'conceal') &&
+            (visit === 'open' && selection
+              ? <GiphyTapePreview key={`${selection.revision}:${reducedMotion}`} tape={selection.tape} clip={selection.clip}
+                  reducedMotion={reducedMotion} lastIds={lastGiphyIds} />
+              : <TvCartoon channel={tvChannel} reducedMotion={reducedMotion} />)}
+        </div>
+    </section>
+    <button ref={bezelPowerRef} type="button" className="tv-physical-power" hidden={visit !== 'open'}
+      data-powered={powered} onClick={() => { setSelection(undefined); onTogglePower(); }}
+      aria-label={powered ? 'Power off TV' : 'Power on TV'} title={powered ? 'Power off' : 'Power on'}>
+      <span><Power size={11} aria-hidden="true" /></span>
+    </button>
+    {!powered && visit === 'open' && (
+      <button ref={standbyBackRef} type="button" className="tv-standby-back tv-step-back" onClick={onClose}>
+        <X size={15} aria-hidden="true" />
+        <span>Step back</span>
+      </button>
+    )}
+    </>
   );
 };

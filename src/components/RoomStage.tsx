@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Heart, Sparkles, Utensils, X } from 'lucide-react';
 import type { TimePhase } from '../lib/frankfurtTime';
 import type { RoomViewMode } from '../lib/iso';
+import { readIllustratedScreen, tvViewingFrame, type ScreenQuad, type TvVisit } from '../lib/tvApproach';
 import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import { type HotspotId, type LiliSpot, SanctuaryView } from './illustrations/SanctuaryView';
 import { CinemaView } from './illustrations/CinemaView';
@@ -21,6 +22,11 @@ interface RoomStageProps {
   isDecember: boolean;
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
+  tvPowered: boolean;
+  onToggleTvPower: () => void;
+  tvFramingMonitor: boolean;
+  tvVisit: TvVisit;
+  tvScreenRef: React.RefObject<(() => ScreenQuad | null) | null>;
   zoomTarget: HotspotId | null;
   hasOverlay: boolean;
   reducedMotion: boolean;
@@ -71,7 +77,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   timePhase,
   isDecember,
   isPlayingMusic,
-  tvChannel,
+  tvChannel, tvPowered, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -92,6 +98,57 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   const [hasInteracted, setHasInteracted] = useState(false);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
   const [hasMounted3D, setHasMounted3D] = useState(renderMode === '3d');
+  const cameraRef = useRef<HTMLDivElement>(null);
+  const originalTvTransform = useRef('');
+  const [tvTransform, setTvTransform] = useState<string>();
+  const [steadyView, setSteadyView] = useState<RoomViewMode | null>(null);
+  const tvLocked = tvVisit !== 'idle';
+
+  useLayoutEffect(() => {
+    if (renderMode !== '2d') return;
+    const project = () => cameraRef.current && readIllustratedScreen(cameraRef.current);
+    tvScreenRef.current = project;
+    return () => { if (tvScreenRef.current === project) tvScreenRef.current = null; };
+  }, [renderMode, tvScreenRef]);
+
+  useLayoutEffect(() => {
+    const camera = cameraRef.current;
+    if (renderMode !== '2d' || !camera) return;
+    if (tvVisit === 'idle') {
+      if (originalTvTransform.current && originalTvTransform.current !== 'none') {
+        const previous = new DOMMatrixReadOnly(originalTvTransform.current);
+        setParallax({ x: previous.m41, y: previous.m42 });
+      }
+      if (steadyView !== viewMode) setSteadyView(null);
+      originalTvTransform.current = '';
+      setTvTransform(undefined);
+    } else if (tvVisit === 'approach') {
+      setSteadyView(viewMode);
+      const corners = readIllustratedScreen(camera);
+      if (!corners) return;
+      const stage = camera.parentElement?.getBoundingClientRect();
+      if (!stage) return;
+      originalTvTransform.current = getComputedStyle(camera).transform;
+      const inverse = new DOMMatrixReadOnly(originalTvTransform.current === 'none' ? undefined : originalTvTransform.current).inverse();
+      const originX = stage.left + camera.offsetLeft;
+      const originY = stage.top + camera.offsetTop;
+      const points = corners.map(point => new DOMPoint(point.x - originX, point.y - originY).matrixTransform(inverse));
+      const [topLeft, topRight, , bottomLeft] = points;
+      const rightX = topRight.x - topLeft.x, rightY = topRight.y - topLeft.y;
+      const downX = bottomLeft.x - topLeft.x, downY = bottomLeft.y - topLeft.y;
+      const determinant = rightX * downY - rightY * downX;
+      if (Math.abs(determinant) < .001) return;
+      const frame = tvViewingFrame(window.innerWidth, window.innerHeight, tvFramingMonitor);
+      const a = downY * frame.width / determinant, c = -downX * frame.width / determinant;
+      const b = -rightY * frame.height / determinant, d = rightX * frame.height / determinant;
+      const tx = frame.x - frame.width / 2 - originX - a * topLeft.x - c * topLeft.y;
+      const ty = frame.y - frame.height / 2 - originY - b * topLeft.x - d * topLeft.y;
+      setTvTransform(`matrix(${a},${b},${c},${d},${tx},${ty})`);
+    } else if (tvVisit === 'return') {
+      setTvTransform(originalTvTransform.current || undefined);
+    }
+  }, [renderMode, tvVisit, viewMode, tvFramingMonitor]);
+
   const liliPopoverRef = useRef<HTMLDivElement | null>(null);
 
   useModalFocusTrap(liliPopoverRef, liliMenuOpen, true);
@@ -133,14 +190,14 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   }, [hasMounted3D]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (renderMode === '3d' || reducedMotion || hasOverlay) return;
+    if (renderMode === '3d' || reducedMotion || hasOverlay || tvLocked) return;
     const nx = e.clientX / window.innerWidth - 0.5;
     const ny = e.clientY / window.innerHeight - 0.5;
     setParallax({ x: -nx * 11, y: -ny * 7 });
   };
 
   const handleMouseLeave = () => {
-    setParallax({ x: 0, y: 0 });
+    if (!tvLocked) setParallax({ x: 0, y: 0 });
   };
 
   const handleHover2D = (id: HotspotId | null) => {
@@ -159,7 +216,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       : zoomTarget
         ? CAMERA_ZOOM[viewMode][zoomTarget]
         : undefined;
-  const isOverlayZoom = Boolean(zoom && zoomTarget !== 'lili');
+  const isOverlayZoom = Boolean(!tvLocked && zoom && zoomTarget !== 'lili');
 
   return (
     <main
@@ -187,6 +244,11 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             isDecember={isDecember}
             isPlayingMusic={isPlayingMusic}
             tvChannel={tvChannel}
+            tvPowered={tvPowered}
+            onToggleTvPower={onToggleTvPower}
+            tvFramingMonitor={tvFramingMonitor}
+            tvVisit={tvVisit}
+            tvScreenRef={tvScreenRef}
             zoomTarget={zoomTarget}
             hasOverlay={hasOverlay}
             reducedMotion={reducedMotion}
@@ -203,17 +265,20 @@ export const RoomStage: React.FC<RoomStageProps> = ({
         /* Guided Camera & Parallax Container (2D Storybook Gouache) */
         <>
           <div
-            className={`room-camera ${isOverlayZoom ? 'is-zoomed' : ''}`}
+            ref={cameraRef}
+            className={`room-camera ${tvLocked ? 'tv-guided-camera' : ''} ${isOverlayZoom ? 'is-zoomed' : ''}`}
             style={{
-              transformOrigin: zoom?.origin ?? '50% 50%',
-              transform: reducedMotion
-                ? 'none'
-                : zoom
-                  ? `scale(${zoom.scale})`
-                  : `translate3d(${parallax.x.toFixed(1)}px, ${parallax.y.toFixed(1)}px, 0)`,
+              transformOrigin: tvLocked ? '0 0' : zoom?.origin ?? '50% 50%',
+              transform: tvLocked
+                ? tvTransform ?? `translate3d(${parallax.x}px, ${parallax.y}px, 0)`
+                : reducedMotion
+                  ? 'none'
+                  : zoom
+                    ? `scale(${zoom.scale})`
+                    : `translate3d(${parallax.x.toFixed(1)}px, ${parallax.y.toFixed(1)}px, 0)`,
             }}
           >
-            <div key={viewMode} className="room-diorama-enter">
+            <div key={viewMode} className={`room-diorama-enter ${tvLocked || steadyView === viewMode ? 'tv-view-steady' : ''}`}>
               {viewMode === 'sanctuary' ? (
                 <SanctuaryView
                   timePhase={timePhase}
@@ -234,6 +299,10 @@ export const RoomStage: React.FC<RoomStageProps> = ({
                   timePhase={timePhase}
                   isPlayingMusic={isPlayingMusic}
                   tvChannel={tvChannel}
+                  tvPowered={tvPowered}
+                  onToggleTvPower={onToggleTvPower}
+                  reducedMotion={reducedMotion}
+                  tvScreenCovered={tvVisit === 'open'}
                   liliSpot={liliSpot}
                   liliAction={liliAction}
                   spideySwinging={spideySwinging}

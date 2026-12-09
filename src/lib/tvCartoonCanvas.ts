@@ -457,13 +457,9 @@ export function renderTvCartoonFrame(
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle amber retro channel bug in top-right corner
-  ctx.fillStyle = 'rgba(24, 18, 14, 0.56)';
-  ctx.beginPath();
-  ctx.roundRect(w - 58, 10, 48, 18, 4);
-  ctx.fill();
-  ctx.fillStyle = '#F6D396';
-  ctx.font = 'bold 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(channel === 'cat-mouse' ? 'CH 01' : 'CH 02', w - 34, 22);
+}
+
+// All screen renderers use the same timeline, including after a visit or power cycle.
+export function tvCartoonClock(now: number, reducedMotion: boolean) {
+  return reducedMotion ? .8 : now * .00072;
 }

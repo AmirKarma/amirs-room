@@ -9,10 +9,12 @@ import curiosityData from './content/curiosity.json';
 import mediaProfiles from './content/mediaProfiles.json';
 import { getFrankfurtNow, PHASE_ORDER, type TimePhase } from './lib/frankfurtTime';
 import { usePageVisible, useReducedMotion } from './lib/motionPrefs';
+import { TV_APPROACH_MS, type ScreenQuad, type TvVisit } from './lib/tvApproach';
 import { useModalFocusTrap } from './lib/modalFocusTrap';
 import type { RoomViewMode } from './lib/iso';
 import type { TvChannel } from './lib/tvCartoonCanvas';
 import type { SeriesItem } from './lib/bingers';
+import { readSoundtrack, saveSoundtrack } from './lib/soundtrackStorage';
 import { audioEngine } from './lib/audioEngine';
 import { DoorEntry } from './components/DoorEntry';
 import { type RenderDimension, RoomStage } from './components/RoomStage';
@@ -97,6 +99,12 @@ export function App() {
   const [isClosingOverlay, setIsClosingOverlay] = useState(false);
   const [zoomTarget, setZoomTarget] = useState<HotspotId | null>(null);
 
+  const [tvFramingMonitor, setTvFramingMonitor] = useState(false);
+  const [tvVisit, setTvVisit] = useState<TvVisit>('idle');
+  const tvScreenRef = useRef<(() => ScreenQuad | null) | null>(null);
+  const originalTvView = useRef<RoomViewMode | null>(null);
+  const openSoundtrackAfterTv = useRef(false);
+
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisible();
 
@@ -108,13 +116,39 @@ export function App() {
   const overlayStageRef = useRef<HTMLDivElement | null>(null);
 
   // Trap keyboard Tab cycling inside any active content overlay; App's closeOverlay handles focus restore cleanly
-  useModalFocusTrap(overlayStageRef, Boolean(activeOverlay) && !isClosingOverlay, false);
+  useModalFocusTrap(overlayStageRef, Boolean(activeOverlay) && !isClosingOverlay && (activeOverlay !== 'tv' || tvVisit === 'open'), false);
 
   // Turntable audio state (persists seamlessly when leaving the overlay!)
-  const positions = useRef(new Map<string, number>());
-  const [activeTrack, setActiveTrack] = useState<TrackItem>(TRACKS[0]);
+  const [activeTrack, setActiveTrack] = useState<TrackItem>(() => {
+    const saved = readSoundtrack();
+    if (typeof saved.previewId === 'string' && /^[\w-]+$/.test(saved.previewId)) {
+      return { ...TRACKS[0], id: saved.previewId, playlistId: saved.previewId, videoId: undefined,
+        available: undefined, artwork: undefined, title: 'Public YouTube Music Playlist',
+        artist: 'YouTube Music', collection: 'Preview', story: '', duration: '', year: '', rpm: '',
+        musicUrl: 'https://music.youtube.com/playlist?list=' + saved.previewId };
+    }
+    return TRACKS.find(track => track.id === saved.trackId) ?? TRACKS[0];
+  });
+  const [collection, setCollection] = useState(() => {
+    const saved = readSoundtrack().collection;
+    return TRACKS.some(track => (track.collection || 'My Soundtrack') === saved)
+      ? saved! : activeTrack.collection === 'Preview' ? TRACKS[0].collection || 'My Soundtrack'
+        : activeTrack.collection || 'My Soundtrack';
+  });
+  const [playerRecord, setPlayerRecord] = useState<YT.VideoData>();
+  const [tvPowered, setTvPowered] = useState(true);
+  const lastTvTapeClips = useRef(new Map<string, string>());
+  const lastTvGiphyIds = useRef(new Map<string, string>());
+  const toggleTvPower = useCallback(() => setTvPowered(value => !value), []);
+  const selectedTrackRef = useRef(activeTrack);
+  const [musicDocked, setMusicDocked] = useState(false);
+  const transport = useRef<{ pause: () => void; next: () => void } | null>(null);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
-  const [volume, setVolume] = useState(audioEngine.getVolume());
+  const [volume, setVolume] = useState(() => {
+    const saved = readSoundtrack().volume;
+    return typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : audioEngine.getVolume();
+  });
+  useEffect(() => { audioEngine.setVolume(volume); }, [volume]);
 
   // Lili state
   const [liliSpot, setLiliSpot] = useState<LiliSpot>('bed');
@@ -181,13 +215,47 @@ export function App() {
     lastFocusRef.current = null;
   }, []);
 
+  const finishTvReturn = useCallback(() => {
+    setActiveOverlay(null);
+    setZoomTarget(null);
+    setTvVisit('return');
+  }, []);
+
+  useEffect(() => {
+    if (tvVisit !== 'approach' && tvVisit !== 'return') return;
+    const timeout = window.setTimeout(() => {
+      if (tvVisit === 'approach') {
+        setActiveOverlay('tv');
+        setTvVisit(reducedMotion ? 'open' : 'reveal');
+      } else {
+        if (originalTvView.current) setViewMode(originalTvView.current);
+        originalTvView.current = null;
+        setTvVisit('idle');
+        if (!openSoundtrackAfterTv.current) restoreFocus();
+      }
+    }, reducedMotion ? 0 : TV_APPROACH_MS + 16);
+    return () => window.clearTimeout(timeout);
+  }, [tvVisit, reducedMotion, restoreFocus]);
+
   const closeOverlay = useCallback(() => {
     if (openTimerRef.current) {
       window.clearTimeout(openTimerRef.current);
       openTimerRef.current = null;
     }
+    if (tvVisit !== 'idle') {
+      if (tvVisit === 'approach' || reducedMotion && tvVisit !== 'return') finishTvReturn();
+      else if (tvVisit === 'reveal' || tvVisit === 'open') setTvVisit('conceal');
+      return;
+    }
     setZoomTarget(null);
     if (!activeOverlay) return;
+    if (activeOverlay === 'turntable') {
+      setMusicDocked(Boolean((activeTrack.videoId || activeTrack.playlistId) && isPlayingMusic));
+      setActiveOverlay(null);
+      setIsClosingOverlay(false);
+      restoreFocus();
+      return;
+    }
     if (reducedMotion) {
       setActiveOverlay(null);
       setIsClosingOverlay(false);
@@ -202,7 +270,7 @@ export function App() {
       closeTimerRef.current = null;
       restoreFocus();
     }, 280);
-  }, [activeOverlay, reducedMotion, restoreFocus]);
+  }, [activeOverlay, activeTrack.videoId, activeTrack.playlistId, isPlayingMusic, reducedMotion, restoreFocus, tvVisit, finishTvReturn]);
 
   const closeLiliMenu = useCallback(() => {
     setLiliMenuOpen(false);
@@ -253,6 +321,14 @@ export function App() {
       setIsClosingOverlay(false);
     }
 
+    if (tvVisit !== 'idle') {
+      if (id === 'turntable' && tvVisit === 'open') {
+        openSoundtrackAfterTv.current = true;
+        closeOverlay();
+      }
+      return;
+    }
+
     if (id === 'window') {
       // Clicking the window shifts softly to the next Frankfurt time of day!
       setTimePhase((prev) => PHASE_ORDER[(PHASE_ORDER.indexOf(prev) + 1) % PHASE_ORDER.length]);
@@ -276,6 +352,15 @@ export function App() {
     }
     setLiliMenuOpen(false);
     setZoomTarget(id);
+    if (id === 'tv') {
+      setTvFramingMonitor(musicDocked);
+      if (renderMode === '2d' && viewMode !== 'cinema') {
+        originalTvView.current = viewMode;
+        setViewMode('cinema');
+      }
+      setTvVisit('approach');
+      return;
+    }
     const delay = reducedMotion ? 0 : 280;
     if (delay === 0) {
       setActiveOverlay(id as ActiveOverlay);
@@ -287,7 +372,18 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    if (tvVisit === 'idle' && openSoundtrackAfterTv.current) {
+      openSoundtrackAfterTv.current = false;
+      handleSelectObject('turntable');
+    }
+  });
+
   const handleNavigateFromIndex = (id: HotspotId) => {
+    if (id === 'tv') {
+      handleSelectObject(id);
+      return;
+    }
     const cinemaItems: HotspotId[] = ['turntable', 'tv', 'spiderman', 'door'];
     const targetSide: RoomViewMode = cinemaItems.includes(id) ? 'cinema' : 'sanctuary';
 
@@ -310,34 +406,39 @@ export function App() {
     }
   };
 
+  const handleCollectionChange = (name: string) => {
+    setCollection(name);
+    saveSoundtrack({ collection: name });
+  };
+
   const handleSelectTrack = (track: TrackItem) => {
+    if (selectedTrackRef.current.id === track.id) return;
+    selectedTrackRef.current = track;
+    audioEngine.stopTrack();
+    setIsPlayingMusic(false);
+    setPlayerRecord(undefined);
     setActiveTrack(track);
-    if (track.videoId || track.playlistId) {
-      audioEngine.stopTrack();
-      setIsPlayingMusic(false);
-      return;
-    }
-    setIsPlayingMusic(true);
-    audioEngine.playTrack(track.preset!, track.audioUrl);
+    saveSoundtrack({ trackId: track.id, previewId: track.collection === 'Preview' ? track.playlistId : undefined });
+    if (track.preset) audioEngine.playTrack(track.preset, track.audioUrl, setIsPlayingMusic);
   };
 
   const handleTogglePlay = () => {
-    if (activeTrack.videoId || activeTrack.playlistId) {
-      handleSelectObject('turntable');
+    if (!activeTrack.preset) {
+      if (isPlayingMusic) transport.current?.pause();
+      else handleSelectObject('turntable');
       return;
     }
     if (isPlayingMusic) {
       audioEngine.stopTrack();
       setIsPlayingMusic(false);
     } else {
-      setIsPlayingMusic(true);
-      audioEngine.playTrack(activeTrack.preset!, activeTrack.audioUrl);
+      audioEngine.playTrack(activeTrack.preset, activeTrack.audioUrl, setIsPlayingMusic);
     }
   };
 
-  const handleVolumeChange = (v: number) => {
-    setVolume(v);
-    audioEngine.setVolume(v);
+  const handleVolumeChange = (value: number) => {
+    setVolume(value);
+    saveSoundtrack({ volume: value });
   };
 
   const handleLiliAction = (action: Exclude<LiliAction, 'idle'>) => {
@@ -384,6 +485,7 @@ export function App() {
         />
       ) : (
         <>
+          <div className="room-input-scope" inert={tvVisit !== 'idle'}>
           <RoomStage
             renderMode={renderMode}
             viewMode={viewMode}
@@ -391,8 +493,13 @@ export function App() {
             isDecember={isDecember}
             isPlayingMusic={isPlayingMusic}
             tvChannel={tvChannel}
+            tvPowered={tvPowered}
+            onToggleTvPower={toggleTvPower}
+            tvFramingMonitor={tvFramingMonitor}
+            tvVisit={tvVisit}
+            tvScreenRef={tvScreenRef}
             zoomTarget={zoomTarget}
-            hasOverlay={!!activeOverlay}
+            hasOverlay={!!activeOverlay || tvVisit !== 'idle'}
             reducedMotion={reducedMotion}
             pageVisible={pageVisible}
             liliSpot={liliSpot}
@@ -415,7 +522,7 @@ export function App() {
             frankfurtClock={frankfurtClock}
             isDecember={isDecember}
             isPlayingMusic={isPlayingMusic}
-            currentTrackTitle={activeTrack.title}
+            currentTrackTitle={playerRecord?.title || activeTrack.title}
             onSelectRenderMode={(m) => {
               closeLiliMenu();
               setRenderMode(m);
@@ -431,14 +538,22 @@ export function App() {
             onNavigateObject={handleNavigateFromIndex}
           />
 
-          {activeOverlay && (
-            <div ref={overlayStageRef} className={`overlay-stage ${isClosingOverlay ? 'is-closing' : ''}`}>
+          </div>
+
+          {(activeOverlay || musicDocked) && (
+            <div ref={overlayStageRef} data-smart-tv={tvVisit !== 'idle' || undefined} className={`overlay-stage ${isClosingOverlay ? 'is-closing' : ''} ${!activeOverlay ? 'music-only' : ''}`}>
               {activeOverlay === 'diary' && <DiaryOverlay onClose={closeOverlay} />}
               {activeOverlay === 'photos' && <PhotoWallOverlay photos={PHOTOS} onClose={closeOverlay} />}
-              {activeOverlay === 'turntable' && (
+              {(activeOverlay === 'turntable' || musicDocked) && (
                 <TurntableOverlay
                   tracks={TRACKS}
-                  positions={positions.current}
+                  selectedCollection={collection}
+                  onCollectionChange={handleCollectionChange}
+                  onPlayerRecord={setPlayerRecord}
+                  docked={activeOverlay !== 'turntable'}
+                  transport={transport}
+                  onDismissMonitor={() => setMusicDocked(false)}
+                  onOpenDeck={() => handleSelectObject('turntable')}
                   onPlaying={setIsPlayingMusic}
                   activeTrack={activeTrack}
                   isPlaying={isPlayingMusic}
@@ -455,6 +570,26 @@ export function App() {
                   defaultSeries={DEFAULT_SERIES}
                   tvChannel={tvChannel}
                   onChangeChannel={setTvChannel}
+                  powered={tvPowered}
+                  visit={tvVisit}
+                  screenRef={tvScreenRef}
+                  reducedMotion={reducedMotion}
+                  onHandoffComplete={tvVisit === 'conceal' ? finishTvReturn : () => setTvVisit('open')}
+                  onTogglePower={toggleTvPower}
+                  lastTapeClips={lastTvTapeClips}
+                  lastGiphyIds={lastTvGiphyIds}
+                  music={{
+                    playing: isPlayingMusic,
+                    title: playerRecord?.title || activeTrack.title,
+                    artist: playerRecord?.author || activeTrack.artist,
+                    artwork: playerRecord ? TRACKS.find(track => track.videoId === playerRecord.video_id)?.artwork : activeTrack.artwork,
+                    canSkip: Boolean(activeTrack.playlistId) || TRACKS
+                      .slice(TRACKS.findIndex(track => track.id === activeTrack.id) + 1)
+                      .some(track => track.collection === activeTrack.collection && track.available !== false),
+                    onOpen: () => handleSelectObject('turntable'),
+                    onPause: handleTogglePlay,
+                    onNext: () => transport.current?.next(),
+                  }}
                   onClose={closeOverlay}
                 />
               )}
@@ -466,6 +601,9 @@ export function App() {
                   onClose={closeOverlay}
                   onStepOutside={() => {
                     closeOverlay();
+                    setMusicDocked(false);
+                    audioEngine.stopTrack();
+                    setIsPlayingMusic(false);
                     setHasEntered(false);
                   }}
                 />

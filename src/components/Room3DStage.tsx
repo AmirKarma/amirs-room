@@ -29,7 +29,8 @@ import {
   createRugTexture,
   createWoodTexture,
 } from '../lib/textures3d';
-import { renderTvCartoonFrame, type TvChannel } from '../lib/tvCartoonCanvas';
+import { tvViewingFrame, TV_APPROACH_MS, type ScreenQuad, type TvVisit } from '../lib/tvApproach';
+import { renderTvCartoonFrame, tvCartoonClock, type TvChannel } from '../lib/tvCartoonCanvas';
 import {
   renderFarSkylineLayer,
   renderForegroundFoliageLayer,
@@ -46,6 +47,11 @@ interface Room3DStageProps {
   isDecember: boolean;
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
+  tvPowered: boolean;
+  onToggleTvPower: () => void;
+  tvFramingMonitor: boolean;
+  tvVisit: TvVisit;
+  tvScreenRef: React.RefObject<(() => ScreenQuad | null) | null>;
   zoomTarget: HotspotId | null;
   hasOverlay: boolean;
   reducedMotion: boolean;
@@ -173,7 +179,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   timePhase,
   isDecember,
   isPlayingMusic,
-  tvChannel,
+  tvChannel, tvPowered, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -196,7 +202,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const loopControlRef = useRef<{
     start: () => void;
     stop: () => void;
-    transitionTo: (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number) => void;
+    transitionTo: (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number, television?: boolean) => void;
+    focusTv: (durationMs: number) => void;
+    projectTv: () => ScreenQuad | null;
     getCameraSnapshot: () => { pos: THREE.Vector3; target: THREE.Vector3 };
     projectHotspot: (id: HotspotId) => { x: number; y: number } | null;
   } | null>(null);
@@ -207,6 +215,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     isDecember,
     isPlayingMusic,
     tvChannel,
+    tvPowered,
+    tvFramingMonitor,
+    tvVisit,
     zoomTarget,
     hasOverlay,
     reducedMotion,
@@ -221,6 +232,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     isDecember,
     isPlayingMusic,
     tvChannel,
+    tvPowered,
+    tvFramingMonitor,
+    tvVisit,
     zoomTarget,
     hasOverlay,
     reducedMotion,
@@ -232,6 +246,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
   const onSelectRef = useRef(onSelectObject);
   onSelectRef.current = onSelectObject;
+
+  useEffect(() => {
+    if (!isActive) return;
+    const project = () => loopControlRef.current?.projectTv() ?? null;
+    tvScreenRef.current = project;
+    return () => { if (tvScreenRef.current === project) tvScreenRef.current = null; };
+  }, [isActive, tvScreenRef]);
 
   // Saved exact user camera position/target before focusing an object (restored cleanly on close!)
   const savedCamRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
@@ -261,6 +282,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (!prevZoom && !viewChanged) {
         savedCamRef.current = ctrl.getCameraSnapshot();
       }
+      if (zoomTarget === 'tv') {
+        ctrl.focusTv(TV_APPROACH_MS * durScale);
+        return;
+      }
       const preset = zoomTarget === 'lili' ? getLiliCamera(liliSpot) : OBJECT_CAMERAS[zoomTarget] || VIEW_CAMERAS[viewMode];
       const fit = getResponsivePreset(preset, w, h);
       ctrl.transitionTo(fit.pos, fit.target, 620 * durScale);
@@ -268,7 +293,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       // Restore the exact camera angle & zoom the visitor had before opening this object!
       const restored = savedCamRef.current;
       savedCamRef.current = null;
-      ctrl.transitionTo(restored.pos, restored.target, 620 * durScale);
+      ctrl.transitionTo(restored.pos, restored.target, (prevZoom === 'tv' ? TV_APPROACH_MS : 620) * durScale, prevZoom === 'tv');
     } else {
       const fit = getResponsivePreset(VIEW_CAMERAS[viewMode], w, h);
       ctrl.transitionTo(fit.pos, fit.target, 780 * durScale);
@@ -356,6 +381,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       toTarget: initFit.target.clone(),
       startMs: 0,
       durationMs: 380,
+      tvArc: 0,
+      television: false,
     };
 
     const stopGlide = () => {
@@ -375,9 +402,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     // Live Animated Cartoon CanvasTexture for the 3D TV Screen!
     const tvCanvas = document.createElement('canvas');
     tvCanvas.width = 320;
-    tvCanvas.height = 184;
+    tvCanvas.height = 180;
     const tvCtx = tvCanvas.getContext('2d')!;
-    renderTvCartoonFrame(tvCtx, 320, 184, stateRef.current.tvChannel, 0);
+    renderTvCartoonFrame(tvCtx, 320, 180, stateRef.current.tvChannel, tvCartoonClock(performance.now(), stateRef.current.reducedMotion));
     const tvTex = new THREE.CanvasTexture(tvCanvas);
     tvTex.colorSpace = THREE.SRGBColorSpace;
 
@@ -810,6 +837,18 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     tvNeck.position.set(rx(3.26), 0.71, rz(6.04));
     tvGroup.add(tvNeck);
     tagHotspot(tvGroup, 'tv');
+    const tvPowerMaterial = new THREE.MeshBasicMaterial({ color: '#f5cb91' });
+    const tvPowerButton = new THREE.Mesh(new THREE.CircleGeometry(.014, 16), tvPowerMaterial);
+    tvPowerButton.position.set(rx(3.26), .759, rz(6.004));
+    tvPowerButton.rotation.y = Math.PI;
+    tvPowerButton.userData.hotspot = 'tv-power';
+    tvGroup.add(tvPowerButton);
+    interactiveMeshes.push(tvPowerButton);
+
+    const tvAmbilight = new THREE.PointLight('#ffc194', 0, 1, 2);
+    tvAmbilight.position.set(rx(3.26), 1.21, rz(6.15));
+    tvGroup.add(tvAmbilight);
+
 
     // Wide Floating Shelf above TV + Curated Books + Pothos + Spider-Man
     wallNearGroup.add(booksGallery.tvShelfGroup);
@@ -1034,7 +1073,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lili: liliGroup,
     };
 
-    const getHitHotspot = (clientX: number, clientY: number): HotspotId | null => {
+    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | null => {
       if (stateRef.current.hasOverlay) return null;
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return null;
@@ -1054,7 +1093,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           cur = cur.parent;
         }
         if (visible && hit.object.userData.hotspot) {
-          return hit.object.userData.hotspot as HotspotId;
+          return hit.object.userData.hotspot as HotspotId | 'tv-power';
         }
       }
       return null;
@@ -1069,8 +1108,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
         return;
       }
-      const hit = getHitHotspot(e.clientX, e.clientY);
-      renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
+      const target = getHitHotspot(e.clientX, e.clientY);
+      const hit = target === 'tv-power' ? null : target;
+      renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
       hoveredIdRef.current = hit;
       if (hit) {
         setHoveredInfo({ id: hit, x: e.clientX, y: e.clientY });
@@ -1119,7 +1159,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (hit) {
         hoveredIdRef.current = null;
         setHoveredInfo(null);
-        onSelectRef.current(hit);
+        if (hit === 'tv-power') onToggleTvPower();
+        else onSelectRef.current(hit);
       }
     };
 
@@ -1147,12 +1188,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
     renderer.domElement.addEventListener('wheel', handleWheel, { passive: true });
 
-    const transitionTo = (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number) => {
+    const transitionTo = (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number, television = false) => {
+      camAnim.television = television;
+      camAnim.tvArc = television && Math.max(camera.position.z, pos.z) > tvScreen.position.z
+        ? (camera.position.x + pos.x < 0 ? -1 : 1) * 1.65 : 0;
       if (durationMs <= 16) {
         camera.position.copy(pos);
         controls.target.copy(target);
         camAnim.active = false;
-        controls.update();
+        if (stateRef.current.tvVisit === 'idle') controls.update();
+        else camera.lookAt(target);
         return;
       }
       camAnim.fromPos.copy(camera.position);
@@ -1163,6 +1208,35 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       camAnim.durationMs = durationMs;
       camAnim.active = true;
     };
+
+    function focusTv(durationMs: number) {
+      const w = container?.clientWidth || window.innerWidth;
+      const h = container?.clientHeight || window.innerHeight;
+      const frame = tvViewingFrame(w, h, stateRef.current.tvFramingMonitor);
+      const distance = .76 * h / (2 * frame.height * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const target = tvScreen.position.clone();
+      target.x += (frame.x - w / 2) * 1.35 / frame.width;
+      target.y += (frame.y - h / 2) * .76 / frame.height;
+      transitionTo(new THREE.Vector3(target.x, target.y, target.z - distance), target, durationMs, true);
+    }
+
+    const screenCorners = [
+      new THREE.Vector3(-.675, .38, 0), new THREE.Vector3(.675, .38, 0),
+      new THREE.Vector3(.675, -.38, 0), new THREE.Vector3(-.675, -.38, 0),
+    ];
+    function projectTv(): ScreenQuad | null {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      tvScreen.updateWorldMatrix(true, false);
+      camera.updateMatrixWorld();
+      // The mesh is rotated by π to face into the room.
+      const project = (point: THREE.Vector3) => {
+        const projected = tvScreen.localToWorld(point.clone()).project(camera);
+        return new DOMPoint(rect.left + (projected.x / 2 + .5) * rect.width,
+          rect.top + (.5 - projected.y / 2) * rect.height);
+      };
+      return [project(screenCorners[0]), project(screenCorners[1]), project(screenCorners[2]), project(screenCorners[3])];
+    }
 
     const getCameraSnapshot = () => ({
       pos: camera.position.clone(),
@@ -1192,10 +1266,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       camera.updateProjectionMatrix();
       controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
       controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
-      if (!savedCamRef.current && !stateRef.current.zoomTarget) {
+      if (stateRef.current.tvVisit === 'idle' && !savedCamRef.current && !stateRef.current.zoomTarget) {
         const fit = getResponsivePreset(VIEW_CAMERAS[stateRef.current.viewMode], w, h);
         transitionTo(fit.pos, fit.target, 0);
       }
+      if (stateRef.current.zoomTarget === 'tv' && !camAnim.active) focusTv(0);
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
@@ -1207,6 +1282,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     let needsImmediateSnap = true;
     let lastTvDraw = -1;
     let lastWallMask = -1;
+    let lastTvPowered: boolean | undefined;
+    let lastTvChannel: TvChannel | undefined;
     let lastLiliSpot: LiliSpot | null = null;
     let lastPhaseRendered: TimePhase | null = null;
     let lastFrameMs = performance.now();
@@ -1239,15 +1316,33 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           camAnim.active = false;
         } else {
           const raw = (nowMs - camAnim.startMs) / camAnim.durationMs;
-          const eased = easeOutCubic(raw);
+          const eased = camAnim.television ? raw * raw * (3 - 2 * raw) : easeOutCubic(raw);
           camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, eased);
+          if (camAnim.tvArc) camera.position.x += Math.sin(Math.PI * eased) * camAnim.tvArc;
           controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, eased);
           if (raw >= 1) {
             camAnim.active = false;
           }
         }
       }
-      controls.update();
+      const tvLocked = st.tvVisit !== 'idle';
+      if (tvLocked) {
+        if (controls.enabled) {
+          // Flush pending orbit damping without changing the saved camera.
+          const position = camera.position.clone();
+          const target = controls.target.clone();
+          controls.enableDamping = false;
+          controls.update();
+          controls.enableDamping = true;
+          camera.position.copy(position);
+          controls.target.copy(target);
+        }
+        controls.enabled = false;
+        camera.lookAt(controls.target);
+      } else {
+        controls.enabled = true;
+        controls.update();
+      }
 
       camOffset.copy(camera.position).sub(controls.target);
       wallFarGroup.visible = camOffset.z > -0.6;
@@ -1257,8 +1352,20 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       // Live animated cartoon right on the 3D TV screen (adaptive cadence, calm pacing, only when TV wall is visible!)
       const tvInterval = qualityMonitor.getProfile().tvIntervalSec;
-      if (wallNearGroup.visible && (immediate || (!reduced && t - lastTvDraw > tvInterval))) {
-        renderTvCartoonFrame(tvCtx, 320, 184, st.tvChannel, reduced ? 0.8 : t * 0.72);
+      if (st.tvPowered !== lastTvPowered) {
+        tvScreen.material.emissiveIntensity = st.tvPowered ? .78 : 0;
+        tvAmbilight.intensity = st.tvPowered ? .23 : 0;
+        tvPowerMaterial.color.set(st.tvPowered ? '#f5cb91' : '#64605c');
+      }
+      if (wallNearGroup.visible && (st.tvPowered !== lastTvPowered || st.tvChannel !== lastTvChannel || immediate || (st.tvPowered && st.tvVisit !== 'open' && !reduced && t - lastTvDraw > tvInterval))) {
+        if (st.tvPowered) {
+          renderTvCartoonFrame(tvCtx, 320, 180, st.tvChannel, tvCartoonClock(nowMs, reduced));
+        } else {
+          tvCtx.fillStyle = '#101013';
+          tvCtx.fillRect(0, 0, 320, 180);
+        }
+        lastTvPowered = st.tvPowered;
+        lastTvChannel = st.tvChannel;
         tvTex.needsUpdate = true;
         lastTvDraw = t;
       }
@@ -1437,6 +1544,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       transitionTo,
       getCameraSnapshot,
       projectHotspot,
+      focusTv,
+      projectTv,
     };
 
     // Set initial cutaway wall visibility BEFORE compileAsync so hidden back-wall shaders don't delay first paint!
@@ -1500,7 +1609,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [onToggleTvPower]);
 
   const handleKeyboardFocus3D = (id: HotspotId) => {
     setFocusedId(id);
@@ -1528,6 +1637,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       {/* Keyboard-only accessible focus layer for 3D objects (invisible until Tabbed!) */}
       {isActive && isReady && !hasOverlay && (
         <div className="room-3d-a11y-layer" role="region" aria-label="Interactive objects in 3D room">
+          <button type="button" className="room-3d-a11y-btn" onClick={onToggleTvPower}>
+            {tvPowered ? 'Power off TV' : 'Power on TV'}
+          </button>
           {ALL_HOTSPOTS.map((id) => {
             const pt = focusedId === id ? hoveredInfo : null;
             return (

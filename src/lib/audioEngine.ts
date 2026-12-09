@@ -18,6 +18,8 @@ class AnalogAudioEngine {
   private volume = 0.55;
   private playing = false;
   private step = 0;
+  private playbackRequest = 0;
+  private soundtrackGain: GainNode | null = null;
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
@@ -28,7 +30,7 @@ class AnalogAudioEngine {
       this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -119,33 +121,48 @@ class AnalogAudioEngine {
 
     osc.connect(filter);
     filter.connect(g);
-    g.connect(this.masterGain);
+    g.connect(this.soundtrackGain ?? this.masterGain);
     osc.start(now);
     osc.stop(now + duration + 0.04);
   }
 
-  public playTrack(preset: MotifPreset, audioUrl?: string) {
+  public playTrack(preset: MotifPreset, audioUrl?: string, onPlaying?: (playing: boolean) => void) {
     this.stopTrack();
-    const ctx = this.ensureContext();
-    this.playing = true;
-    this.step = 0;
-    this.startCrackle(ctx);
-
-    // Subtle needle drop thump
-    this.playTone(72, 0.14, 'sine', 0.14, 0.005, 160);
-
-    if (audioUrl) {
-      this.htmlAudio = new Audio(audioUrl);
-      this.htmlAudio.loop = true;
-      this.htmlAudio.volume = this.volume;
-      void this.htmlAudio.play().catch(() => {
-        // Fallback to synth motif if custom file fails
+    const request = this.playbackRequest;
+    const startMotif = async () => {
+      try {
+        const ctx = this.ensureContext();
+        if (ctx.state !== 'running') await ctx.resume();
+        if (request !== this.playbackRequest) return;
+        this.soundtrackGain = ctx.createGain();
+        this.soundtrackGain.connect(this.masterGain!);
+        this.playing = true;
+        this.startCrackle(ctx);
+        this.playTone(72, 0.14, 'sine', 0.14, 0.005, 160);
         this.startMotifLoop(preset);
-      });
+        onPlaying?.(true);
+      } catch {
+        if (request === this.playbackRequest) onPlaying?.(false);
+      }
+    };
+    if (!audioUrl) {
+      void startMotif();
       return;
     }
-
-    this.startMotifLoop(preset);
+    const audio = new Audio(audioUrl);
+    this.htmlAudio = audio;
+    audio.loop = true;
+    audio.volume = this.volume;
+    audio.onplaying = () => { if (this.htmlAudio === audio) onPlaying?.(true); };
+    audio.onpause = audio.onwaiting = () => { if (this.htmlAudio === audio) onPlaying?.(false); };
+    const fallback = () => {
+      if (this.htmlAudio !== audio) return;
+      this.htmlAudio = null;
+      audio.pause();
+      void startMotif();
+    };
+    audio.onerror = fallback;
+    void audio.play().catch(fallback);
   }
 
   private startMotifLoop(preset: MotifPreset) {
@@ -236,6 +253,9 @@ class AnalogAudioEngine {
   }
 
   public stopTrack() {
+    this.playbackRequest++;
+    this.soundtrackGain?.disconnect();
+    this.soundtrackGain = null;
     this.playing = false;
     if (this.timer !== null) {
       clearInterval(this.timer);

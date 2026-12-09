@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160">
+ <defs><linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#201e3f"/><stop offset=".58" stop-color="#604773"/><stop offset="1" stop-color="#d68c87"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".58" numOctaves="3" seed="7"/><feColorMatrix type="saturate" values="0"/></filter><radialGradient id="glow"><stop stop-color="#ffd59b" stop-opacity=".85"/><stop offset="1" stop-color="#ffd59b" stop-opacity="0"/></radialGradient></defs>
+ <path fill="url(#sky)" d="M0 0h360v160H0z"/>
+ <g fill="#f3cbab" opacity=".8"><circle cx="75" cy="22" r="1.1"/><circle cx="128" cy="32" r="1.5"/><circle cx="155" cy="13" r="1"/><circle cx="208" cy="42" r="1.4"/><circle cx="225" cy="18" r="1.2"/><circle cx="260" cy="37" r="1"/><circle cx="311" cy="21" r="1.6"/><path d="M279 10v12m-6-6h12M98 37v8m-4-4h8" stroke="#f3cbab"/></g>
+ <path fill="#35283f" d="M0 128h21v-9h19v12h17v-6h26v-12h11v18h14v-7h14v-20h10v22h19v-7h14v12h18v-14h18v11h19v-15h11v8h24v-17h11v16h28v-11h13v-9h11v15h27v-11h15v46H0z"/>
+ <path d="M0 151q140-19 360-10v19H0z" fill="#241f32"/>
+ <circle cx="300" cy="57" r="30" fill="url(#glow)"/>
+ <path d="M300 140V62m-6-7 6-8 6 8-2 8h-8z" stroke="#dfae81" stroke-width="2" fill="#ffe4aa"/>
+ <g stroke-linecap="round" stroke-linejoin="round">
+  <path d="M186 92l-13-5-18-17m30 23 12 3 14-5" fill="none" stroke="#e9b291" stroke-width="3"/>
+  <circle cx="186" cy="81" r="5" fill="#3b2937"/>
+  <path d="M182 88l8 1 4 12 12 18q-17 11-35-3l11-15z" fill="#e9b06d"/>
+  <path d="m184 123-3 18-9 4m21-21 8 13 9-1" fill="none" stroke="#d4a080" stroke-width="3"/>
+  <path d="m210 93-13 4-10-4m28-1 16-1 14-11" fill="none" stroke="#d1ac94" stroke-width="3"/>
+  <circle cx="214" cy="80" r="5" fill="#3b2937"/>
+  <path d="m209 88 11-1 2 24h-16z" fill="#e7c2a0"/>
+  <path d="m208 108 11 1 7 30 7 3-10 2-9-19-4 18-8 2 4-5z" fill="#282539"/>
+ </g>
+ <path d="M0 0h360v160H0z" filter="url(#grain)" opacity=".18" style="mix-blend-mode:multiply"/>
+</svg>

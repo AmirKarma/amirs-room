@@ -1,6 +1,6 @@
 /// <reference types="youtube" />
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { audioEngine } from './audioEngine';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { readPosition, savePosition } from './soundtrackStorage';
 
 let loading: Promise<void> | undefined;
 
@@ -10,283 +10,229 @@ function loadPlayer(): Promise<void> {
     loading = new Promise<void>((resolve, reject) => {
       const script = document.createElement('script');
       const previous = window.onYouTubeIframeAPIReady;
+      const fail = () => {
+        clearTimeout(timeout);
+        window.onYouTubeIframeAPIReady = previous;
+        script.remove();
+        reject(Error('YouTube player unavailable'));
+      };
+      const timeout = window.setTimeout(fail, 12000);
       window.onYouTubeIframeAPIReady = () => {
+        clearTimeout(timeout);
+        window.onYouTubeIframeAPIReady = previous;
         resolve();
         previous?.();
       };
       script.src = 'https://www.youtube.com/iframe_api';
-      script.onerror = () => {
-        loading = undefined;
-        script.remove();
-        reject(Error('YouTube player unavailable'));
-      };
+      script.onerror = fail;
       document.head.appendChild(script);
+    }).catch(error => {
+      loading = undefined;
+      throw error;
     });
   }
   return loading;
 }
 
-interface UseRecordPlayerOptions {
+interface Options {
+  selectionId: string;
   videoId?: string;
   playlistId?: string;
+  enabled: boolean;
+  autoPlay: boolean;
   volume: number;
-  autoPlayNext?: boolean;
   onPlaying: (playing: boolean) => void;
-  onEnded?: () => void;
-  positions: Map<string, number>;
+  onEnded: () => void;
+  onRecord: (record: YT.VideoData | undefined) => void;
+  onVolume: (volume: number) => void;
 }
 
-export function useRecordPlayer({
-  videoId,
-  playlistId,
-  volume,
-  autoPlayNext = false,
-  onPlaying,
-  onEnded,
-  positions,
-}: UseRecordPlayerOptions) {
+export function useRecordPlayer(options: Options) {
+  const { selectionId, videoId, playlistId, enabled } = options;
   const mount = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<YT.Player | null>(null);
-  const modeRef = useRef<'video' | 'playlist' | null>(null);
-  const activeIdRef = useRef<string | undefined>(undefined);
-  const latestVolumeRef = useRef(volume);
-  const onPlayingRef = useRef(onPlaying);
-  const onEndedRef = useRef(onEnded);
-  const autoPlayRef = useRef(autoPlayNext);
-
+  const player = useRef<YT.Player | null>(null);
+  const requestPlay = useRef<(() => void) | null>(null);
+  const latest = useRef(options);
   const [message, setMessage] = useState('');
   const [record, setRecord] = useState<YT.VideoData>();
   const [ready, setReady] = useState(false);
   const [buffering, setBuffering] = useState(false);
 
-  onPlayingRef.current = onPlaying;
-  onEndedRef.current = onEnded;
-  autoPlayRef.current = autoPlayNext;
-
+  useLayoutEffect(() => { latest.current = options; });
   useEffect(() => {
-    latestVolumeRef.current = volume;
-    try {
-      playerRef.current?.setVolume?.(Math.round(volume * 100));
-    } catch {
-      // ignore if player not yet ready
-    }
-  }, [volume]);
+    player.current?.setVolume?.(Math.round(options.volume * 100));
+  }, [options.volume]);
 
-  const targetMode: 'video' | 'playlist' | null = videoId
-    ? 'video'
-    : playlistId
-      ? 'playlist'
-      : null;
-
-  const saveCurrentPosition = useCallback(() => {
-    const p = playerRef.current;
-    const prevId = activeIdRef.current;
-    if (!prevId || !p) return;
-    try {
-      if (typeof p.getCurrentTime === 'function' && typeof p.getPlayerState === 'function') {
-        const state = p.getPlayerState();
-        positions.set(prevId, state === YT.PlayerState.ENDED ? 0 : p.getCurrentTime());
-      }
-    } catch {
-      // ignore
-    }
-  }, [positions]);
-
-  // Mount or switch tracks smoothly, reusing the YT.Player instance when staying in single-video mode!
-  useEffect(() => {
-    if (!targetMode || !mount.current) {
-      saveCurrentPosition();
-      try {
-        playerRef.current?.destroy();
-      } catch {
-        // ignore
-      }
-      playerRef.current = null;
-      modeRef.current = null;
-      activeIdRef.current = undefined;
-      setReady(false);
-      setBuffering(false);
-      setRecord(undefined);
-      onPlayingRef.current(false);
-      return;
-    }
-
-    // Fast path: reuse existing ready YT.Player when switching records in video mode
-    if (
-      targetMode === 'video' &&
-      modeRef.current === 'video' &&
-      playerRef.current &&
-      ready &&
-      videoId
-    ) {
-      if (activeIdRef.current === videoId) return;
-      saveCurrentPosition();
-      activeIdRef.current = videoId;
-      setRecord(undefined);
-      setMessage('');
-      const startSeconds = Math.floor(positions.get(videoId) || 0);
-      try {
-        if (autoPlayRef.current) {
-          setBuffering(true);
-          setMessage('Cueing record…');
-          audioEngine.playNeedleDrop();
-          playerRef.current.loadVideoById({ videoId, startSeconds });
-        } else {
-          setBuffering(false);
-          onPlayingRef.current(false);
-          playerRef.current.cueVideoById({ videoId, startSeconds });
-        }
-      } catch {
-        setMessage('Press Play inside the monitor to start audio.');
-      }
-      return;
-    }
-
-    // Full mount path (initial load or switching between single-video and playlist-preview mode)
-    let active = true;
-    saveCurrentPosition();
-    try {
-      playerRef.current?.destroy();
-    } catch {
-      // ignore
-    }
-    playerRef.current = null;
-
-    const target = document.createElement('div');
-    mount.current.replaceChildren(target);
-    modeRef.current = targetMode;
-    activeIdRef.current = videoId;
-    setRecord(undefined);
+  // YouTube events have no request ID. Each selection owns a single iframe so
+  // late events from a destroyed iframe cannot update the new selection.
+  useLayoutEffect(() => {
     setReady(false);
     setBuffering(false);
     setMessage('');
+    setRecord(undefined);
+    if (!enabled || (!videoId && !playlistId) || !mount.current) return;
 
-    const timeout = window.setTimeout(() => {
-      if (active) {
-        setMessage('The YouTube monitor is taking a moment. You can also open this track directly in YouTube Music.');
+    const target = document.createElement('div');
+    mount.current.replaceChildren(target);
+    const autoPlay = latest.current.autoPlay;
+    const positionKey = videoId ?? `playlist:${playlistId}`;
+    let disposed = false;
+    let hasProgress = false;
+    let ended = false;
+    let stall = 0;
+    let startPlayback = 0;
+    let lastVolume = Math.round(latest.current.volume * 100);
+    const save = () => {
+      const current = player.current;
+      if (ended || !hasProgress || !current?.getCurrentTime) return;
+      savePosition(positionKey, current.getCurrentTime());
+      if (!videoId && current.getPlaylistIndex) {
+        savePosition(`${positionKey}:index`, Math.max(0, current.getPlaylistIndex()));
       }
-    }, 12000);
+    };
+    const fail = (status: string) => {
+      clearTimeout(stall);
+      clearTimeout(startPlayback);
+      setBuffering(false);
+      latest.current.onPlaying(false);
+      setMessage(status);
+    };
+    const tryPlay = (command: () => void) => {
+      clearTimeout(startPlayback);
+      startPlayback = window.setTimeout(() => {
+        if (!disposed) fail('Press Play inside the monitor to start audio.');
+      }, 5000);
+      command();
+    };
+    requestPlay.current = () => {
+      const current = player.current;
+      if (current) tryPlay(() => current.playVideo());
+    };
+    const startTimeout = window.setTimeout(() => {
+      if (!disposed) fail('The monitor could not connect. Open this recording in YouTube Music.');
+    }, 15000);
 
-    loadPlayer()
-      .then(() => {
-        if (!active) return;
-        const startSeconds = videoId ? Math.floor(positions.get(videoId) || 0) : 0;
-        playerRef.current = new YT.Player(target, {
-          width: '100%',
-          height: '100%',
-          videoId: videoId || 'videoseries',
-          playerVars: {
-            origin: location.origin,
-            playsinline: 1,
-            controls: 1,
-            rel: 0,
-            ...(targetMode === 'playlist' && playlistId
-              ? { list: playlistId, listType: 'playlist' }
-              : {}),
-            start: startSeconds,
+    loadPlayer().then(() => {
+      if (disposed) return;
+      const startSeconds = Math.floor(readPosition(positionKey));
+      player.current = new YT.Player(target, {
+        width: '100%',
+        height: '100%',
+        videoId: videoId || 'videoseries',
+        playerVars: {
+          origin: location.origin, playsinline: 1, controls: 1, rel: 0,
+          ...(playlistId && !videoId ? { list: playlistId, listType: 'playlist' } : {}),
+          start: startSeconds,
+        },
+        events: {
+          onReady: ({ target: current }) => {
+            if (disposed) return;
+            clearTimeout(startTimeout);
+            setMessage('');
+            setReady(true);
+            lastVolume = Math.round(latest.current.volume * 100);
+            current.setVolume(lastVolume);
+            if (!videoId && playlistId && (startSeconds || readPosition(`${positionKey}:index`))) {
+              const selection: YT.IPlaylistSettings = {
+                list: playlistId, listType: 'playlist', index: readPosition(`${positionKey}:index`), startSeconds,
+              };
+              if (autoPlay) tryPlay(() => current.loadPlaylist(selection));
+              else current.cuePlaylist(selection);
+            } else if (autoPlay) requestPlay.current?.();
           },
-          events: {
-            onReady: (e) => {
-              if (!active) return;
-              clearTimeout(timeout);
+          onStateChange: ({ target: current, data }) => {
+            if (disposed) return;
+            clearTimeout(stall);
+            const playing = data === YT.PlayerState.PLAYING;
+            latest.current.onPlaying(playing);
+            const isBuffering = data === YT.PlayerState.BUFFERING;
+            setBuffering(isBuffering);
+            if (isBuffering || playing || data === YT.PlayerState.PAUSED || data === YT.PlayerState.ENDED) {
+              clearTimeout(startPlayback);
+            }
+            if (isBuffering) {
+              setMessage('Cueing record…');
+              stall = window.setTimeout(() => fail('Playback stalled. Try Play again or open YouTube Music.'), 15000);
+            } else if (playing) {
+              hasProgress = true;
+              ended = false;
               setMessage('');
-              setReady(true);
-              try {
-                e.target.setVolume(Math.round(latestVolumeRef.current * 100));
-              } catch {
-                // ignore
+              if (!videoId) {
+                const info = current.getVideoData?.();
+                setRecord(info);
+                latest.current.onRecord(info);
               }
-            },
-            onStateChange: (e) => {
-              if (!active) return;
-              if (e.data === YT.PlayerState.BUFFERING) {
-                setBuffering(true);
-                setMessage('Cueing record…');
-                return;
-              }
-              setBuffering(false);
-              try {
-                setRecord(e.target.getVideoData());
-              } catch {
-                // ignore
-              }
-              if (e.data === YT.PlayerState.PLAYING) {
-                setMessage('');
-                onPlayingRef.current(true);
-              } else if (e.data === YT.PlayerState.ENDED) {
-                if (activeIdRef.current) positions.set(activeIdRef.current, 0);
-                onPlayingRef.current(false);
-                onEndedRef.current?.();
-              } else {
-                onPlayingRef.current(false);
-              }
-            },
-            onAutoplayBlocked: () => {
-              if (!active) return;
-              setBuffering(false);
-              onPlayingRef.current(false);
-              setMessage('Press Play inside the monitor to start audio.');
-            },
-            onError: () => {
-              if (!active) return;
-              clearTimeout(timeout);
-              setBuffering(false);
-              onPlayingRef.current(false);
-              setMessage('Embedding is restricted for this recording. Open it in YouTube Music.');
-            },
+            } else if (data === YT.PlayerState.PAUSED) {
+              setMessage('');
+              save();
+            } else if (data === YT.PlayerState.ENDED) {
+              setMessage('');
+              ended = true;
+              savePosition(positionKey, 0);
+              if (videoId) latest.current.onEnded();
+            }
           },
-        });
-      })
-      .catch(() => {
-        if (active) {
-          clearTimeout(timeout);
-          setMessage('YouTube could not load. Open this recording in YouTube Music.');
-        }
+          onAutoplayBlocked: () => {
+            if (!disposed) fail('Press Play inside the monitor to start audio.');
+          },
+          onError: ({ data }) => {
+            if (disposed) return;
+            clearTimeout(startTimeout);
+            fail([100, 101, 150].includes(data)
+              ? 'This recording is unavailable in the monitor. Open it in YouTube Music.'
+              : 'YouTube could not play this recording. Try again or open YouTube Music.');
+          },
+        },
       });
+    }).catch(() => {
+      clearTimeout(startTimeout);
+      if (!disposed) fail('YouTube could not load. Open this recording in YouTube Music.');
+    });
 
-    return () => {
-      active = false;
-      clearTimeout(timeout);
-    };
-    // Only re-run full mount when targetMode or playlistId changes; videoId switches hit the fast path above!
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetMode, playlistId, videoId]);
-
-  // Guaranteed cleanup on unmount (pauses YouTube playback cleanly & saves resume timestamp)
-  useEffect(() => {
-    return () => {
-      saveCurrentPosition();
-      try {
-        playerRef.current?.destroy();
-      } catch {
-        // ignore
+    const checkpoint = window.setInterval(() => {
+      save();
+      const nativeVolume = player.current?.getVolume?.();
+      const requested = Math.round(latest.current.volume * 100);
+      if (typeof nativeVolume === 'number' && nativeVolume !== lastVolume && nativeVolume !== requested) {
+        latest.current.onVolume(nativeVolume / 100);
       }
-      playerRef.current = null;
-      modeRef.current = null;
-      onPlayingRef.current(false);
+      lastVolume = typeof nativeVolume === 'number' ? nativeVolume : requested;
+    }, 1000);
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', save);
+    return () => {
+      disposed = true;
+      save();
+      clearTimeout(startTimeout);
+      clearTimeout(stall);
+      clearInterval(checkpoint);
+      clearTimeout(startPlayback);
+      requestPlay.current = null;
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', save);
+      player.current?.destroy();
+      player.current = null;
+      latest.current.onPlaying(false);
     };
-  }, [saveCurrentPosition]);
+  }, [selectionId, videoId, playlistId, enabled]);
 
-  const toggle = useCallback(() => {
-    const p = playerRef.current;
-    if (!ready || !p) return;
-    try {
-      if (p.getPlayerState() === YT.PlayerState.PLAYING) {
-        p.pauseVideo();
-      } else {
-        audioEngine.playNeedleDrop();
-        p.playVideo();
-      }
-    } catch {
-      setMessage('Press Play inside the monitor to start audio.');
+  function toggle() {
+    const current = player.current;
+    if (!ready || !current) return;
+    if ([YT.PlayerState.PLAYING, YT.PlayerState.BUFFERING].includes(current.getPlayerState())) {
+      current.pauseVideo();
+    } else {
+      requestPlay.current?.();
     }
-  }, [ready]);
+  }
 
-  return { mount, ready, buffering, message, record, toggle };
+  return {
+    mount, message, record, ready, buffering, toggle,
+    pause: () => player.current?.pauseVideo?.(),
+    next: () => player.current?.nextVideo?.(),
+  };
 }
 
 declare global {
-  interface Window {
-    onYouTubeIframeAPIReady?: () => void;
-  }
+  interface Window { onYouTubeIframeAPIReady?: () => void; }
 }

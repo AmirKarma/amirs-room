@@ -2860,6 +2860,16 @@
   letter-spacing: 0.05em;
 }
 
+.poster-like {
+  left: auto;
+  right: 6px;
+  color: #ff9a88;
+}
+
+.poster-like svg {
+  display: block;
+}
+
 .poster-meta {
   padding: 0.68rem 0.75rem;
   display: flex;
@@ -3914,8 +3924,8 @@
   }
 
   .yt-monitor-frame {
-    min-width: 200px;
-    min-height: 200px;
+    min-width: 205px;
+    min-height: 205px;
   }
 }
 
@@ -4151,4 +4161,46 @@
   .spidey-swing-pendulum {
     animation: fadeIn 0.2s ease both !important;
   }
+}
+
+.overlay-stage.music-only {
+  pointer-events: none;
+}
+
+.turntable-docked,
+.turntable-docked .turntable-workspace,
+.turntable-docked .turntable-grid,
+.turntable-docked .liner-notes-card {
+  display: contents;
+}
+
+.turntable-docked .turntable-workspace > :not(.turntable-grid),
+.turntable-docked .turntable-grid > :not(.liner-notes-card),
+.turntable-docked .liner-notes-card > :not(.yt-monitor-shell) {
+  display: none;
+}
+
+.turntable-docked .yt-monitor-shell {
+  position: fixed;
+  z-index: 61;
+  right: max(0.75rem, var(--safe-right));
+  bottom: max(5rem, calc(var(--safe-bottom) + 4.5rem));
+  width: min(250px, calc(100vw - 1.5rem));
+  background: var(--paper);
+  color: #2B221B;
+  border-radius: 12px;
+  padding: 8px;
+  box-shadow: 0 8px 24px #211a1450;
+  pointer-events: auto;
+}
+
+.room-monitor-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.turntable-docked .yt-monitor-frame {
+  height: 206px;
+  min-width: 206px;
 }

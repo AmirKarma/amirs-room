@@ -1,0 +1,110 @@
+[
+  {
+    "id": "taste-of-cherry",
+    "title": "Taste of Cherry",
+    "director": "Abbas Kiarostami",
+    "year": 1997,
+    "caseColor": "#875344",
+    "paperColor": "#e6ce9f",
+    "art": "hills",
+    "artwork": "favorite-tapes/hills.svg",
+    "previews": [
+      {
+        "type": "video",
+        "src": "favorite-tapes/hills-drift.mp4"
+      },
+      {
+        "type": "video",
+        "src": "favorite-tapes/hills-light.mp4"
+      }
+    ],
+    "searchTerms": "Kiarostami"
+  },
+  {
+    "id": "la-la-land",
+    "title": "La La Land",
+    "director": "Damien Chazelle",
+    "year": 2016,
+    "caseColor": "#5c4b77",
+    "paperColor": "#e4d7ed",
+    "art": "twilight",
+    "artwork": "favorite-tapes/twilight.svg",
+    "previews": [
+      {
+        "type": "video",
+        "src": "favorite-tapes/twilight-drift.mp4"
+      },
+      {
+        "type": "video",
+        "src": "favorite-tapes/twilight-light.mp4"
+      }
+    ],
+    "searchTerms": "dance"
+  },
+  {
+    "id": "amazing-spider-man",
+    "title": "The Amazing Spider-Man",
+    "director": "Marc Webb",
+    "year": 2012,
+    "caseColor": "#74382f",
+    "paperColor": "#ead5bf",
+    "art": "city",
+    "artwork": "favorite-tapes/city.svg",
+    "previews": [
+      {
+        "type": "video",
+        "src": "favorite-tapes/city-drift.mp4"
+      },
+      {
+        "type": "video",
+        "src": "favorite-tapes/city-light.mp4"
+      }
+    ],
+    "searchTerms": "Andrew Garfield",
+    "fallbackSearch": "Amazing Spider-Man Andrew Garfield"
+  },
+  {
+    "id": "howls-moving-castle",
+    "title": "Howl’s Moving Castle",
+    "director": "Hayao Miyazaki",
+    "year": 2004,
+    "caseColor": "#526450",
+    "paperColor": "#ebdfb8",
+    "art": "meadow",
+    "artwork": "favorite-tapes/meadow.svg",
+    "previews": [
+      {
+        "type": "video",
+        "src": "favorite-tapes/meadow-drift.mp4"
+      },
+      {
+        "type": "video",
+        "src": "favorite-tapes/meadow-light.mp4"
+      }
+    ],
+    "searchTerms": "Ghibli",
+    "fallbackSearch": "Howl’s Moving Castle"
+  },
+  {
+    "id": "perfect-days",
+    "title": "Perfect Days",
+    "director": "Wim Wenders",
+    "year": 2023,
+    "caseColor": "#46636a",
+    "paperColor": "#e0d9ae",
+    "art": "tokyo",
+    "artwork": "favorite-tapes/tokyo.svg",
+    "previews": [
+      {
+        "type": "video",
+        "src": "favorite-tapes/tokyo-drift.mp4"
+      },
+      {
+        "type": "video",
+        "src": "favorite-tapes/tokyo-light.mp4"
+      }
+    ],
+    "searchTerms": "Wim Wenders",
+    "fallbackSearch": "Perfect Days Wim Wenders"
+  }
+]
