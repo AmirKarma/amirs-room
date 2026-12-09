@@ -1,3 +1,4 @@
+import { LoungeSeating } from './LoungeSeating';
 import React from 'react';
 import {
   CHAMFER_Z,
@@ -748,31 +749,7 @@ export const SanctuaryView: React.FC<SanctuaryViewProps> = ({
           strokeDasharray="5 4"
         />
 
-        {/* ============ 11. PLUMP VELVET ARMCHAIR & KNITTED RUST POUF ============ */}
-        <g transform={`translate(${p(3.56, 0.16, 3.74).x}, ${p(3.56, 0.16, 3.74).y})`}>
-          <ellipse cx="0" cy="14" rx="29" ry="13.5" fill="rgba(42,28,18,0.22)" />
-          <path d="M -27 -2 C -27 17, 27 17, 27 -2 C 27 -17, -27 -17, -27 -2 Z" fill="#9E513C" stroke={INK} strokeWidth="1.8" />
-          <ellipse cx="0" cy="-4" rx="26" ry="12.5" fill="#B2614A" stroke={INK} strokeWidth="1.5" />
-          <path d="M -17 -3 Q 0 3 17 -3 M -19 5 Q 0 11 19 5" fill="none" stroke="#7A3A29" strokeWidth="1.3" strokeDasharray="4 4" />
-        </g>
-
-        <g transform={`translate(${p(2.15, 0.36, 4.22).x}, ${p(2.15, 0.36, 4.22).y})`}>
-          <ellipse cx="0" cy="37" rx="46" ry="21" fill="rgba(42,28,18,0.22)" />
-          <line x1="-27" y1="16" x2="-31" y2="35" stroke="#5B3D29" strokeWidth="4" strokeLinecap="round" />
-          <line x1="25" y1="16" x2="29" y2="35" stroke="#5B3D29" strokeWidth="4" strokeLinecap="round" />
-          <line x1="-4" y1="24" x2="-4" y2="43" stroke="#5B3D29" strokeWidth="4" strokeLinecap="round" />
-          <path
-            d="M -38 4 C -42 -19, -23 -38, 8 -36 C 34 -34, 44 -12, 36 12 C 25 29, -25 29, -38 4 Z"
-            fill="#344B3C"
-            stroke={INK}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <ellipse cx="-2" cy="8" rx="27" ry="13.5" fill="#E6DAC5" stroke={INK} strokeWidth="1.5" />
-          <path d="M -40 2 C -44 -10, -29 -14, -19 -4 C -14 4, -25 18, -36 12 Z" fill="#3E5847" stroke={INK} strokeWidth="1.7" />
-          <path d="M 17 14 C 25 2, 40 -2, 40 10 C 40 21, 23 27, 17 14 Z" fill="#2D4234" stroke={INK} strokeWidth="1.7" />
-          <path d="M 6 -29 C 25 -27, 38 -14, 36 2 C 27 6, 19 0, 14 -12 Z" fill="#C98F42" stroke={INK} strokeWidth="1.5" />
-        </g>
+        <LoungeSeating />
 
         {/* ============ 12. FOREGROUND GLIMPSE OF TURNTABLE ============ */}
         <g

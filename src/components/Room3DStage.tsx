@@ -1,3 +1,4 @@
+import { createLoungeSeating } from '../lib/loungeSeating';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -325,6 +326,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     addWallPart(windowGroup, 1.9, 0.91, -0.22, 4.06, 0.97, 0.16, mOak);
 
     const skyMat = new THREE.MeshBasicMaterial({ color: '#A8C4DC' });
+    // The opposite façade covers the lower part of the sky plane.
+    // Place the warm end of the ramp at its roofline so it shows through the panes.
+    const skyStrip = document.createElement('canvas');
+    skyStrip.width = 1;
+    skyStrip.height = 256;
+    const skyContext = skyStrip.getContext('2d')!;
+    const rooflineFraction = (2.66 - 2.04) / 1.72;
+    const dusk = skyContext.createLinearGradient(0, 0, 0, skyStrip.height * rooflineFraction);
+    dusk.addColorStop(0, TIME_PHASES.twilight.skyTop);
+    dusk.addColorStop(1, TIME_PHASES.twilight.skyBottom);
+    skyContext.fillStyle = dusk;
+    skyContext.fillRect(0, 0, skyStrip.width, skyStrip.height);
+    const twilightTexture = new THREE.CanvasTexture(skyStrip);
+    twilightTexture.colorSpace = THREE.SRGBColorSpace;
+    const twilightSky = new THREE.MeshBasicMaterial({ map: twilightTexture, toneMapped: false });
     const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.94, 1.72), skyMat);
     skyPlane.position.set(rx(2.98), 1.8, rz(-0.24));
     windowGroup.add(skyPlane);
@@ -773,36 +789,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     rugMesh.position.set(rx(2.9), 0.018, rz(3.85));
     roomRoot.add(rugMesh);
 
-    const pouf = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.35, 0.34, 24), mRust));
-    pouf.scale.set(1, 0.95, 1);
-    pouf.position.set(rx(3.56), 0.19, rz(3.74));
-    roomRoot.add(pouf);
-
-    const armGroup = new THREE.Group();
-    armGroup.position.set(rx(2.15), 0, rz(4.22));
-    armGroup.rotation.y = 0.48;
-    const armSeat = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.25, 0.88, 4, 0.095), mVelvet));
-    armSeat.position.y = 0.35;
-    const armCush = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.74, 0.15, 0.74, 4, 0.07), mDuvet));
-    armCush.position.set(0, 0.51, 0.04);
-    const armBack = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.58, 0.25, 4, 0.105), mVelvet));
-    armBack.position.set(0, 0.7, -0.32);
-    armBack.rotation.x = -0.14;
-    const armL = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.19, 0.34, 0.84, 4, 0.085), mVelvet));
-    armL.position.set(-0.4, 0.54, 0);
-    const armR = armL.clone();
-    armR.position.x = 0.4;
-    const armThrow = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.34, 0.34, 3, 0.065), mOchre));
-    armThrow.position.set(0.31, 0.74, -0.24);
-    [
-      [-0.35, -0.33], [0.35, -0.33], [-0.35, 0.33], [0.35, 0.33],
-    ].forEach(([lx, lz]) => {
-      const l = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.019, 0.25, 10), mWalnut));
-      l.position.set(lx, 0.125, lz);
-      armGroup.add(l);
-    });
-    armGroup.add(armSeat, armCush, armBack, armL, armR, armThrow);
-    roomRoot.add(armGroup);
+    const lounge = createLoungeSeating();
+    lounge.chair.position.set(rx(2.15), 0, rz(4.22));
+    lounge.chair.rotation.y = 0.48;
+    lounge.stool.position.set(rx(3.56), 0, rz(3.74));
+    roomRoot.add(lounge.chair, lounge.stool);
 
     const plantGroup = new THREE.Group();
     plantGroup.position.set(rx(4.56), 0, rz(2.9));
@@ -1039,6 +1030,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       wallLeftGroup.visible = camOffset.x > -0.6;
       wallRightGroup.visible = camOffset.x < 0.6;
 
+      skyPlane.material = st.timePhase === 'twilight' ? twilightSky : skyMat;
       skyMat.color.set(phase.skyTop);
       facadeMat.color.set(phase.facadeColor);
       oppWinMats.forEach((wm, idx) => {
@@ -1126,6 +1118,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('resize', handleResize);
+      lounge.dispose();
+      twilightTexture.dispose();
+      twilightSky.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);

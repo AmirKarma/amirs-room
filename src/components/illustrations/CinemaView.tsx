@@ -1,3 +1,4 @@
+import { LoungeSeating } from './LoungeSeating';
 import React from 'react';
 import {
   CHAMFER_Z,
@@ -597,26 +598,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           </g>
         </g>
 
-        <g transform={`translate(${p(3.56, 0.16, 3.74).x}, ${p(3.56, 0.16, 3.74).y})`}>
-          <ellipse cx="0" cy="14" rx="29" ry="13.5" fill="rgba(42,28,18,0.22)" />
-          <path d="M -27 -2 C -27 17, 27 17, 27 -2 C 27 -17, -27 -17, -27 -2 Z" fill="#9E513C" stroke={INK} strokeWidth="1.8" />
-          <ellipse cx="0" cy="-4" rx="26" ry="12.5" fill="#B2614A" stroke={INK} strokeWidth="1.5" />
-        </g>
-
-        <g transform={`translate(${p(2.15, 0.36, 4.22).x}, ${p(2.15, 0.36, 4.22).y})`}>
-          <ellipse cx="0" cy="37" rx="46" ry="21" fill="rgba(42,28,18,0.22)" />
-          <line x1="-27" y1="16" x2="-31" y2="35" stroke="#5B3D29" strokeWidth="4" strokeLinecap="round" />
-          <line x1="25" y1="16" x2="29" y2="35" stroke="#5B3D29" strokeWidth="4" strokeLinecap="round" />
-          <path
-            d="M -38 4 C -42 -19, -23 -38, 8 -36 C 34 -34, 44 -12, 36 12 C 25 29, -25 29, -38 4 Z"
-            fill="#344B3C"
-            stroke={INK}
-            strokeWidth="2"
-          />
-          <ellipse cx="2" cy="8" rx="27" ry="13.5" fill="#E6DAC5" stroke={INK} strokeWidth="1.5" />
-          <path d="M -36 10 C -38 -4, -23 -10, -14 0 C -10 10, -25 23, -36 10 Z" fill="#3E5847" stroke={INK} strokeWidth="1.7" />
-          <path d="M -19 -27 C -6 -31, 14 -25, 25 -10 C 16 2, 4 0, -8 -12 Z" fill="#C98F42" stroke={INK} strokeWidth="1.5" />
-        </g>
+        <LoungeSeating reverse />
 
         {/* Foreground Cozy 3D Bed Foot Peek */}
         <g
