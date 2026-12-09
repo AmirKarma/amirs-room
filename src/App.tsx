@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import catalog from './content/musicCatalog.json';
+import musicConfig from './content/musicConfig.json';
 import tracksData from './content/tracks.json';
 import photosData from './content/photos.json';
 import filmsData from './content/films.json';
@@ -22,7 +24,13 @@ import { CinemaOverlay, type FilmItem } from './components/overlays/CinemaOverla
 import { type CuriosityStar, TelescopeOverlay } from './components/overlays/TelescopeOverlay';
 import { GuestbookDoorOverlay } from './components/overlays/GuestbookDoorOverlay';
 
-const TRACKS = tracksData as TrackItem[];
+const playlistSleeves: TrackItem[] = musicConfig.collections.map(({title,playlistId}) => ({
+  id:playlistId, playlistId, title, artist:'YouTube Music', collection:title,
+  musicUrl:'https://music.youtube.com/playlist?list='+playlistId, story:'',year:'',rpm:'',duration:'',
+  sleeveBg:'#795744',sleeveAccent:'#dfc29b',labelColor:'#a77854',
+}));
+const TRACKS: TrackItem[] = catalog.length ? catalog : playlistSleeves.length ? playlistSleeves :
+  tracksData.map(track => ({...track, story: '', collection: 'Room demos'})) as TrackItem[];
 const PHOTOS = photosData as PhotoMemory[];
 const FILMS = filmsData as FilmItem[];
 const DEFAULT_SERIES = seriesData as SeriesItem[];
@@ -54,6 +62,7 @@ export function App() {
   const [zoomTarget, setZoomTarget] = useState<HotspotId | null>(null);
 
   // Turntable audio state (persists seamlessly when leaving the overlay!)
+  const positions = useRef(new Map<string, number>());
   const [activeTrack, setActiveTrack] = useState<TrackItem>(TRACKS[0]);
   const [isPlayingMusic, setIsPlayingMusic] = useState(false);
   const [volume, setVolume] = useState(audioEngine.getVolume());
@@ -179,17 +188,26 @@ export function App() {
 
   const handleSelectTrack = (track: TrackItem) => {
     setActiveTrack(track);
+    if (track.videoId || track.playlistId) {
+      audioEngine.stopTrack();
+      setIsPlayingMusic(false);
+      return;
+    }
     setIsPlayingMusic(true);
-    audioEngine.playTrack(track.preset, track.audioUrl);
+    audioEngine.playTrack(track.preset!, track.audioUrl);
   };
 
   const handleTogglePlay = () => {
+    if (activeTrack.videoId || activeTrack.playlistId) {
+      handleSelectObject('turntable');
+      return;
+    }
     if (isPlayingMusic) {
       audioEngine.stopTrack();
       setIsPlayingMusic(false);
     } else {
       setIsPlayingMusic(true);
-      audioEngine.playTrack(activeTrack.preset, activeTrack.audioUrl);
+      audioEngine.playTrack(activeTrack.preset!, activeTrack.audioUrl);
     }
   };
 
@@ -285,6 +303,8 @@ export function App() {
           {activeOverlay === 'turntable' && (
             <TurntableOverlay
               tracks={TRACKS}
+              positions={positions.current}
+              onPlaying={setIsPlayingMusic}
               activeTrack={activeTrack}
               isPlaying={isPlayingMusic}
               volume={volume}

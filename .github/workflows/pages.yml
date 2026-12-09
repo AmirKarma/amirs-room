@@ -26,6 +26,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Import public record collections
+        run: |
+          if [ -n "$YOUTUBE_API_KEY" ]; then node scripts/import-music.mjs; fi
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_PLAYLIST_ID: ${{ vars.YOUTUBE_PLAYLIST_ID }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
