@@ -72,7 +72,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Live retro cartoon animation loop when viewing the TV screen
+  // Live retro cartoon animation loop when viewing the TV screen (throttled ~30fps, pauses when hidden or reduced-motion)
   useEffect(() => {
     if (activeTab !== 'live') return;
     const canvas = canvasRef.current;
@@ -80,14 +80,28 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, 0.8);
+      return;
+    }
+
     let raf = 0;
     const start = performance.now();
-    const loop = () => {
+    let lastDraw = 0;
+    const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      const t = (performance.now() - start) / 1000;
+      if (document.hidden) return;
+      if (now - lastDraw < 32) return;
+      lastDraw = now;
+      const t = ((now - start) / 1000) * 0.85;
       renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, t);
     };
-    loop();
+    renderTvCartoonFrame(ctx, canvas.width, canvas.height, tvChannel, 0);
+    raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [activeTab, tvChannel]);
 

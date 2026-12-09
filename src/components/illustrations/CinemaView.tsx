@@ -1,4 +1,9 @@
 import { LoungeSeating } from './LoungeSeating';
+import { CozyBed } from './CozyBed';
+import { FloorBotanicalPlant, ShelfPothosPlant } from './IndoorPlants';
+import { AkariPendantLamp, BookcaseAccentLamp, FloorFabricLamp } from './LightingFixtures';
+import { TallBookcase2D, TvFloatingShelf2D } from './BooksAndGallery';
+import { CinemaAtmosphere2D, CinemaContactShadows2D } from './RoomAtmosphere2D';
 import React from 'react';
 import {
   CHAMFER_Z,
@@ -85,19 +90,22 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
     { x: p(0, 0, CHZ).x, y: p(0, 0, CHZ).y + drop },
     { x: p(CW, 0, CZ).x, y: p(CW, 0, CZ).y + drop },
   ];
+  const slabDoorEdge = [
+    p(0, 0, CHZ),
+    p(0, 0, D),
+    { x: p(0, 0, D).x, y: p(0, 0, D).y + drop },
+    { x: p(0, 0, CHZ).x, y: p(0, 0, CHZ).y + drop },
+  ];
 
-  // Back walls facing viewer
+  // Back walls facing viewer (foreground doorway wall at x = 0 is cleanly cut away so bookcase sits solidly on oak floor!)
   const rightWall = [p(W, 0, DUCT_Z), p(W, 0, 0), p(W, H, 0), p(W, H, DUCT_Z)];
   const ductFront = [p(W, 0, DUCT_Z), p(DUCT_X, 0, DUCT_Z), p(DUCT_X, H, DUCT_Z), p(W, H, DUCT_Z)];
   const ductSide = [p(DUCT_X, 0, DUCT_Z), p(DUCT_X, 0, D), p(DUCT_X, H, D), p(DUCT_X, H, DUCT_Z)];
   const nearWall = [p(DUCT_X, 0, D), p(0, 0, D), p(0, H, D), p(DUCT_X, H, D)];
-  const doorReturn = [p(0, 0, D), p(0, 0, CHZ), p(0, H, CHZ), p(0, H, D)];
 
   // Wide, well-spaced Cinema & Turntable furniture
   const wardrobe = isoBoxFaces(p, 5.0, 0.02, 2.95, 5.64, 3.06, 5.65, true);
   const consoleBox = isoBoxFaces(p, 1.9, 0.14, 5.68, 4.35, 0.62, 6.14, true);
-  const bookcase = isoBoxFaces(p, 0.52, 0.02, 5.82, 1.4, 2.12, 6.18, true);
-  const floatShelf = isoBoxFaces(p, 2.08, 2.04, 5.94, 4.2, 2.09, 6.18, true);
 
   // Focal positions
   const lanternPos = p(2.96, 2.64, 3.05);
@@ -113,11 +121,28 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
 
   const liliAnchor = liliSpot === 'armchair' ? p(2.15, 0.62, 4.22) : p(3.56, 0.38, 3.74);
 
+  const hotspotA11y = (id: HotspotId, label: string, activate: () => void) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-label': label,
+    onClick: activate,
+    onMouseEnter: () => onHover(id),
+    onMouseLeave: () => onHover(null),
+    onFocus: () => onHover(id),
+    onBlur: () => onHover(null),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activate();
+      }
+    },
+  });
+
   const labelMap: Record<HotspotId, { title: string; sub: string; anchor: { x: number; y: number } }> = {
     turntable: { title: 'My Soundtrack', sub: 'Turntable · Spin a record', anchor: { x: turntableCenter.x, y: turntableCenter.y - 34 } },
     tv: { title: 'My Cinema', sub: 'Live TV · Letterboxd & Bingers', anchor: { x: tvCenter.x, y: tvCenter.y - 56 } },
     spiderman: { title: '???', sub: 'Wait… who is on the shelf?', anchor: { x: spideyPos.x, y: spideyPos.y - 26 } },
-    door: { title: 'Room Door', sub: 'Guestbook & About Amir', anchor: p(0.05, 2.42, 5.65) },
+    door: { title: 'Room Door', sub: 'Guestbook & About Amir', anchor: p(0.24, 0.42, 5.58) },
     lili: { title: 'Lili', sub: 'Roommate · Pet, feed or play', anchor: { x: liliAnchor.x, y: liliAnchor.y - 46 } },
     window: { title: 'Frankfurt Window', sub: 'Flip room to Window & Bed →', anchor: p(3.0, 0.65, 0.7) },
     diary: { title: 'My Thoughts', sub: 'Flip room to Desk & Diary →', anchor: p(1.8, 0.7, 0.6) },
@@ -146,16 +171,6 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           <stop offset="52%" stopColor="#9E6E47" />
           <stop offset="100%" stopColor="#855837" />
         </linearGradient>
-        <radialGradient id="warmLampHaloB">
-          <stop offset="0%" stopColor="#FFE1A6" stopOpacity="0.92" />
-          <stop offset="40%" stopColor="#F1AE5E" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#F1AE5E" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="tvGlowB">
-          <stop offset="0%" stopColor="#E9B87A" stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#7A96B0" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#7A96B0" stopOpacity="0" />
-        </radialGradient>
         <radialGradient id="dioramaShadowB">
           <stop offset="0%" stopColor="#2A1E16" stopOpacity="0.24" />
           <stop offset="70%" stopColor="#2A1E16" stopOpacity="0.08" />
@@ -178,6 +193,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
         <polygon points={ptsStr(slabLeft)} fill="#7A563B" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
         <polygon points={ptsStr(slabMid)} fill="#8D6546" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
         <polygon points={ptsStr(slabChamfer)} fill="#7B563A" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+        <polygon points={ptsStr(slabDoorEdge)} fill="#6F4C32" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
 
         <polygon points={ptsStr(floorPts)} fill="url(#oakFloorGradB)" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
 
@@ -191,12 +207,14 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           })}
         </g>
 
+        {/* Soft Furniture Contact Shadows & Wall-Floor AO */}
+        <CinemaContactShadows2D />
+
         {/* ============ 2. ALTBAU WALLS ============ */}
         <polygon points={ptsStr(rightWall)} fill="url(#wallRightGradB)" stroke={INK} strokeWidth="2.1" strokeLinejoin="round" />
         <polygon points={ptsStr(ductFront)} fill="#DDD2BF" stroke={INK} strokeWidth="1.8" />
         <polygon points={ptsStr(ductSide)} fill="#CFC2AD" stroke={INK} strokeWidth="1.8" />
         <polygon points={ptsStr(nearWall)} fill="url(#wallNearGradB)" stroke={INK} strokeWidth="2.1" strokeLinejoin="round" />
-        <polygon points={ptsStr(doorReturn)} fill="#D5C8B3" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
 
         <polygon
           points={ptsStr([p(DUCT_X, H - 0.14, D), p(0, H - 0.14, D), p(0, H, D), p(DUCT_X, H, D)])}
@@ -240,122 +258,65 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           <circle cx={p(4.99, 2.66, 4.4).x} cy={p(4.99, 2.66, 4.4).y} r="3.2" fill="#C4964E" stroke={INK} strokeWidth="1.1" />
         </g>
 
-        {/* ============ 4. TALL ALTBAU ROOM DOOR ============ */}
+        {/* ============ 4. CUTAWAY DOORWAY THRESHOLD & WOVEN ENTRY MAT ============ */}
         <g
           className={`interactive-hotspot ${hovered === 'door' ? 'is-hovered' : ''}`}
-          onClick={() => onSelect('door')}
-          onMouseEnter={() => onHover('door')}
-          onMouseLeave={() => onHover(null)}
-          role="button"
-          tabIndex={0}
-          aria-label="Room Door — Guestbook and About Amir"
+          {...hotspotA11y('door', 'Room Door — Guestbook and About Amir', () => onSelect('door'))}
         >
+          {/* Brass & cream Altbau doorway threshold sill along cutaway floor edge (x = 0) */}
           <polygon
-            points={ptsStr([p(0.01, 0.02, 6.1), p(0.01, 0.02, 5.18), p(0.01, 2.4, 5.18), p(0.01, 2.4, 6.1)])}
-            fill="#F5EFE3"
+            points={ptsStr([p(0, 0.012, 6.08), p(0, 0.012, 5.16), p(0.08, 0.012, 5.16), p(0.08, 0.012, 6.08)])}
+            fill="#EDE4D2"
             stroke={INK}
-            strokeWidth="1.8"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
           />
+          <line
+            x1={p(0.04, 0.016, 6.04).x}
+            y1={p(0.04, 0.016, 6.04).y}
+            x2={p(0.04, 0.016, 5.2).x}
+            y2={p(0.04, 0.016, 5.2).y}
+            stroke="#C89B4F"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          {/* Cozy woven coir welcome doormat sitting cleanly on the honey-oak floorboards */}
           <polygon
-            points={ptsStr([p(0.02, 0.04, 6.02), p(0.02, 0.04, 5.26), p(0.02, 2.3, 5.26), p(0.02, 2.3, 6.02)])}
-            fill="#E7DEC9"
+            points={ptsStr([p(0.11, 0.015, 5.96), p(0.11, 0.015, 5.24), p(0.45, 0.015, 5.24), p(0.45, 0.015, 5.96)])}
+            fill="#BD9766"
             stroke={INK}
-            strokeWidth="1.6"
+            strokeWidth="1.45"
+            strokeLinejoin="round"
           />
           <polygon
-            points={ptsStr([p(0.03, 1.24, 5.92), p(0.03, 1.24, 5.36), p(0.03, 2.12, 5.36), p(0.03, 2.12, 5.92)])}
-            fill="#DDD2BC"
-            stroke="#9B8E7B"
-            strokeWidth="1.2"
-          />
-          <polygon
-            points={ptsStr([p(0.03, 0.2, 5.92), p(0.03, 0.2, 5.36), p(0.03, 1.04, 5.36), p(0.03, 1.04, 5.92)])}
-            fill="#DDD2BC"
-            stroke="#9B8E7B"
-            strokeWidth="1.2"
-          />
-          <circle cx={p(0.04, 1.12, 5.36).x} cy={p(0.04, 1.12, 5.36).y} r="4.8" fill="#C99A4E" stroke={INK} strokeWidth="1.3" />
-          <polygon
-            points={ptsStr([p(0.04, 1.52, 5.76), p(0.04, 1.52, 5.5), p(0.04, 1.72, 5.5), p(0.04, 1.72, 5.76)])}
-            fill="#FAF3E2"
-            stroke="#7A5F49"
-            strokeWidth="1"
+            points={ptsStr([p(0.15, 0.018, 5.91), p(0.15, 0.018, 5.29), p(0.41, 0.018, 5.29), p(0.41, 0.018, 5.91)])}
+            fill="none"
+            stroke="#7A5735"
+            strokeWidth="1.1"
+            strokeDasharray="4 3"
           />
         </g>
 
-        {/* ============ 5. TALL OAK BOOKCASE ============ */}
+        {/* ============ 5. TALL SOLID-OAK BOOKCASE ============ */}
         <g>
-          <polygon points={bookcase.frontLeft} fill="#B28457" stroke={INK} strokeWidth="1.7" />
-          <polygon points={bookcase.frontRight} fill="#8D613B" stroke={INK} strokeWidth="1.7" />
-          <polygon points={bookcase.top} fill="#CFA173" stroke={INK} strokeWidth="1.7" />
-          {[0.12, 0.52, 0.92, 1.32, 1.72].map((sy, row) => {
-            const colors = ['#9A4E3B', '#3E5747', '#C89042', '#3F5572', '#B76D52', '#705848', '#DFC69B'];
-            return (
-              <g key={row}>
-                <polygon
-                  points={ptsStr([p(1.36, sy, 5.84), p(0.56, sy, 5.84), p(0.56, sy + 0.32, 5.84), p(1.36, sy + 0.32, 5.84)])}
-                  fill="#6E4B2E"
-                />
-                {[0, 1, 2, 3, 4, 5, 6, 7].map((b) => {
-                  const bx0 = 1.32 - b * 0.094;
-                  const bx1 = bx0 - 0.078;
-                  const bh = 0.21 + ((b * 3 + row) % 3) * 0.045;
-                  return (
-                    <polygon
-                      key={b}
-                      points={ptsStr([p(bx0, sy + 0.01, 5.83), p(bx1, sy + 0.01, 5.83), p(bx1, sy + bh, 5.83), p(bx0, sy + bh, 5.83)])}
-                      fill={colors[(b + row * 2) % colors.length]}
-                      stroke={INK}
-                      strokeWidth="0.9"
-                    />
-                  );
-                })}
-              </g>
-            );
-          })}
-          <g transform={`translate(${bookcaseLampPos.x}, ${bookcaseLampPos.y})`}>
-            <ellipse cx="0" cy="8" rx="8.5" ry="3.8" fill="#B58947" stroke={INK} strokeWidth="1.2" />
-            <circle cx="0" cy="0" r="10.5" fill="#FBF0D6" stroke={INK} strokeWidth="1.4" />
-          </g>
+          <TallBookcase2D />
+          <BookcaseAccentLamp
+            x={p(1.22, 2.12, 5.96).x}
+            y={p(1.22, 2.12, 5.96).y}
+            lampGlow={phase.lampGlow}
+          />
         </g>
 
-        {/* ============ 6. WIDE FLOATING SHELF ABOVE TV + SPIDER-MAN ============ */}
+        {/* ============ 6. WIDE FLOATING OAK SHELF ABOVE TV + CURATED BOOKS + SPIDER-MAN ============ */}
         <g>
-          <polygon points={floatShelf.frontLeft} fill="#A17348" stroke={INK} strokeWidth="1.5" />
-          <polygon points={floatShelf.frontRight} fill="#885E39" stroke={INK} strokeWidth="1.5" />
-          <polygon points={floatShelf.top} fill="#CFA173" stroke={INK} strokeWidth="1.6" />
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((b) => {
-            const bx = 4.04 - b * 0.115;
-            const cols = ['#445B4B', '#A8553F', '#C78F42', '#3D536F', '#B66F55', '#685042', '#445B4B', '#9A4E3B'];
-            return (
-              <polygon
-                key={b}
-                points={ptsStr([p(bx, 2.09, 5.98), p(bx - 0.09, 2.09, 5.98), p(bx - 0.09, 2.34 + (b % 2) * 0.04, 5.98), p(bx, 2.34 + (b % 2) * 0.04, 5.98)])}
-                fill={cols[b]}
-                stroke={INK}
-                strokeWidth="1.05"
-              />
-            );
-          })}
-          <g transform={`translate(${p(2.24, 2.14, 6.02).x}, ${p(2.24, 2.14, 6.02).y})`}>
-            <path d="M -7 -6 L -5 6 C -2 8, 2 8, 5 6 L 7 -6 Z" fill="#AD5F44" stroke={INK} strokeWidth="1.3" />
-            <path d="M -3 -5 Q -14 14 -8 35 M 4 -5 Q 10 18 4 39" fill="none" stroke="#53784C" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx="-11" cy="14" r="4.6" fill="#68915E" stroke={INK} strokeWidth="0.9" />
-            <circle cx="-8" cy="29" r="4.1" fill="#547B4C" stroke={INK} strokeWidth="0.9" />
-            <circle cx="8" cy="20" r="4.6" fill="#739B68" stroke={INK} strokeWidth="0.9" />
-            <circle cx="4" cy="35" r="4" fill="#5D8454" stroke={INK} strokeWidth="0.9" />
-          </g>
+          <TvFloatingShelf2D />
+          <ShelfPothosPlant x={p(2.24, 2.14, 6.02).x} y={p(2.24, 2.14, 6.02).y} />
 
           {!spideySwinging && (
             <g
               className={`interactive-hotspot spidey-perch ${hovered === 'spiderman' ? 'is-hovered' : ''}`}
               transform={`translate(${spideyPos.x}, ${spideyPos.y})`}
-              onClick={() => onSelect('spiderman')}
-              onMouseEnter={() => onHover('spiderman')}
-              onMouseLeave={() => onHover(null)}
-              role="button"
-              tabIndex={0}
-              aria-label="Hidden Spider-Man figurine — click for a surprise"
+              {...hotspotA11y('spiderman', 'Hidden Spider-Man figurine — click for a surprise', () => onSelect('spiderman'))}
             >
               <ellipse cx="0" cy="10" rx="10.5" ry="4.2" fill="rgba(40,25,18,0.22)" />
               <path d="M -7.5 8 Q -11.5 0 -4 -1 L 4 -1 Q 11.5 0 7.5 8 Z" fill="#2A446B" stroke={INK} strokeWidth="1.3" />
@@ -388,12 +349,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           {/* TV with LIVE Animated Cartoon inside the isometric screen! */}
           <g
             className={`interactive-hotspot ${hovered === 'tv' ? 'is-hovered' : ''}`}
-            onClick={() => onSelect('tv')}
-            onMouseEnter={() => onHover('tv')}
-            onMouseLeave={() => onHover(null)}
-            role="button"
-            tabIndex={0}
-            aria-label="TV — Live Cartoon, Letterboxd Movies & Bingers Series"
+            {...hotspotA11y('tv', 'TV — Live Cartoon, Letterboxd Movies & Bingers Series', () => onSelect('tv'))}
           >
             <polygon points={ptsStr([p(3.48, 0.63, 5.96), p(3.04, 0.63, 5.96), p(3.1, 0.74, 6.02), p(3.42, 0.74, 6.02)])} fill="#2A2725" stroke={INK} strokeWidth="1.4" />
             <polygon
@@ -490,12 +446,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           {/* Turntable + Leaning Vinyl Sleeves */}
           <g
             className={`interactive-hotspot ${hovered === 'turntable' ? 'is-hovered' : ''}`}
-            onClick={() => onSelect('turntable')}
-            onMouseEnter={() => onHover('turntable')}
-            onMouseLeave={() => onHover(null)}
-            role="button"
-            tabIndex={0}
-            aria-label="Turntable — My Soundtrack"
+            {...hotspotA11y('turntable', 'Turntable — My Soundtrack', () => onSelect('turntable'))}
           >
             {[
               [4.2, '#9B4F3B'],
@@ -520,18 +471,23 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
               <polygon points="-36,-2 4,-21 40,-3 0,17" fill="#2A2623" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
               <polygon points="-36,-2 0,17 0,26 -36,7" fill="#1E1B19" stroke={INK} strokeWidth="1.5" />
               <polygon points="0,17 40,-3 40,6 0,26" fill="#3B3531" stroke={INK} strokeWidth="1.5" />
-              <g className={isPlayingMusic ? 'mini-vinyl-spin' : ''}>
-                <ellipse cx="1" cy="-2" rx="20" ry="10" fill="#181615" stroke="#4D4742" strokeWidth="1" />
-                <ellipse cx="1" cy="-2" rx="13.5" ry="6.5" fill="none" stroke="#35312E" strokeWidth="0.8" />
-                <ellipse cx="1" cy="-2" rx="6.5" ry="3.2" fill="#C9734E" />
-                <circle cx="1" cy="-2" r="1.5" fill="#F4EAD6" />
+              {/* True flat isometric vinyl platter rotation */}
+              <g transform="translate(1, -2) scale(1, 0.5)">
+                <g className={isPlayingMusic ? 'mini-vinyl-spin' : ''}>
+                  <circle cx="0" cy="0" r="20" fill="#181615" stroke="#4D4742" strokeWidth="1.2" />
+                  <circle cx="0" cy="0" r="13.5" fill="none" stroke="#35312E" strokeWidth="1" />
+                  <path d="M 5 -15 A 16 16 0 0 1 15 -5" fill="none" stroke="rgba(255,244,224,0.24)" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="0" cy="0" r="6.5" fill="#C9734E" />
+                  <line x1="2.2" y1="0" x2="5.4" y2="0" stroke="#F6E6CA" strokeWidth="1.2" strokeLinecap="round" opacity="0.82" />
+                  <circle cx="0" cy="0" r="1.5" fill="#F4EAD6" />
+                </g>
               </g>
               <path
                 d={isPlayingMusic ? 'M 23 -5 L 8 -2' : 'M 23 -5 L 25 4'}
                 stroke="#D4C7B2"
                 strokeWidth="2.1"
                 strokeLinecap="round"
-                style={{ transition: 'all 0.45s ease' }}
+                style={{ transition: 'all 0.36s var(--ease-cozy)' }}
               />
               <circle cx="-19" cy="3" r="2.3" fill={isPlayingMusic ? '#F0A44D' : '#6F4938'} />
               {isPlayingMusic && (
@@ -552,12 +508,7 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           <rect x="-10" y="-7" width="12" height="7" rx="1.5" fill="#F2E7D3" stroke={INK} strokeWidth="1" />
           <circle cx="7" cy="-6" r="4" fill="#EFE4D2" stroke={INK} strokeWidth="1.1" />
         </g>
-        <g transform={`translate(${p(4.46, 0.02, 5.18).x}, ${p(4.46, 0.02, 5.18).y})`}>
-          <ellipse cx="0" cy="0" rx="16.5" ry="7.2" fill="#5D422E" stroke={INK} strokeWidth="1.5" />
-          <line x1="0" y1="-2" x2="0" y2="-138" stroke="#B68B46" strokeWidth="3.6" strokeLinecap="round" />
-          <path d="M -23 -128 L -15 -158 L 15 -158 L 23 -128 Z" fill="#FAF0D8" stroke={INK} strokeWidth="1.7" strokeLinejoin="round" />
-          <ellipse cx="0" cy="-128" rx="23" ry="7.2" fill="#F2D9A2" stroke={INK} strokeWidth="1.3" />
-        </g>
+        <FloorFabricLamp x={p(4.46, 0.02, 5.18).x} y={p(4.46, 0.02, 5.18).y} lampGlow={phase.lampGlow} />
 
         {/* ============ 9. WIDE RUG, VELVET ARMCHAIR, POUF & POTTED PLANT ============ */}
         <g>
@@ -586,52 +537,16 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           />
         </g>
 
-        <g transform={`translate(${p(4.56, 0.15, 2.9).x}, ${p(4.56, 0.15, 2.9).y})`}>
-          <ellipse cx="0" cy="15" rx="23" ry="10.5" fill="rgba(42,28,18,0.2)" />
-          <path d="M -16 -10 L -12 14 C -5 18, 5 18, 12 14 L 16 -10 Z" fill="#AD5F44" stroke={INK} strokeWidth="1.7" />
-          <ellipse cx="0" cy="-10" rx="17" ry="7" fill="#C47457" stroke={INK} strokeWidth="1.6" />
-          <g className="plant-sway">
-            <path d="M 0 -10 Q -4 -38 -23 -46 M 0 -10 Q 5 -42 25 -48 M 0 -10 Q 0 -50 -4 -68" fill="none" stroke="#4D6E48" strokeWidth="2.8" strokeLinecap="round" />
-            <ellipse cx="-25" cy="-46" rx="15" ry="8.5" transform="rotate(-24 -25 -46)" fill="#5E8254" stroke={INK} strokeWidth="1.4" />
-            <ellipse cx="25" cy="-48" rx="16" ry="9" transform="rotate(20 25 -48)" fill="#6C9260" stroke={INK} strokeWidth="1.4" />
-            <ellipse cx="-5" cy="-70" rx="12.5" ry="17" fill="#54794B" stroke={INK} strokeWidth="1.4" />
-          </g>
-        </g>
+        <FloorBotanicalPlant x={p(4.56, 0.15, 2.9).x} y={p(4.56, 0.15, 2.9).y} mirror />
 
         <LoungeSeating reverse />
 
         {/* Foreground Cozy 3D Bed Foot Peek */}
         <g
-          className="interactive-hotspot"
-          onClick={() => onFlipToSanctuary('window')}
-          onMouseEnter={() => onHover('window')}
-          onMouseLeave={() => onHover(null)}
-          role="button"
-          tabIndex={0}
-          aria-label="Flip room back to Window, Bed, and Desk"
+          className={`interactive-hotspot ${hovered === 'window' ? 'is-hovered' : ''}`}
+          {...hotspotA11y('window', 'Flip room back to Window, Bed, and Desk', () => onFlipToSanctuary('window'))}
         >
-          {(() => {
-            const bedFoot = isoBoxFaces(p, 3.98, 0.04, 0.74, 5.58, 0.44, 2.34, true);
-            return (
-              <>
-                <polygon points={bedFoot.frontLeft} fill="#9C7147" stroke={INK} strokeWidth="1.6" />
-                <polygon points={bedFoot.frontRight} fill="#855D37" stroke={INK} strokeWidth="1.6" />
-                <polygon points={bedFoot.top} fill="#E7DBC7" stroke={INK} strokeWidth="1.7" />
-                <polygon
-                  points={ptsStr([p(5.58, 0.45, 2.34), p(3.98, 0.45, 2.34), p(3.98, 0.45, 1.66), p(5.58, 0.45, 1.66)])}
-                  fill="#9C533E"
-                  stroke={INK}
-                  strokeWidth="1.6"
-                />
-                <polygon
-                  points={ptsStr([p(3.98, 0.45, 2.34), p(3.98, 0.45, 1.66), p(3.98, 0.25, 1.66), p(3.98, 0.25, 2.34)])}
-                  fill="#854330"
-                  stroke={INK}
-                  strokeWidth="1.4"
-                />
-              </>
-            );
-          })()}
+          <CozyBed reverse />
         </g>
 
         {/* ============ 10. LILI THE CAT ============ */}
@@ -640,44 +555,22 @@ export const CinemaView: React.FC<CinemaViewProps> = ({
           y={liliAnchor.y}
           scale={1.08}
           action={liliAction}
+          isHovered={hovered === 'lili'}
           onClick={() => onSelect('lili')}
+          onHover={(h) => onHover(h ? 'lili' : null)}
         />
 
-        {/* ============ 11. OVERHEAD RICE-PAPER LANTERN ============ */}
-        <g transform={`translate(${lanternPos.x}, ${lanternPos.y})`}>
-          <g className="lantern-sway">
-            <line x1="0" y1="-115" x2="0" y2="-25" stroke="#4D423A" strokeWidth="1.5" />
-            <ellipse cx="0" cy="0" rx="32" ry="28" fill="#FBF2DE" stroke={INK} strokeWidth="1.7" />
-            <path d="M -29 -8 Q 0 -2 29 -8 M -31 2 Q 0 8 31 2 M -27 13 Q 0 19 27 13" fill="none" stroke="#D5C2A3" strokeWidth="1.1" />
-            <ellipse cx="0" cy="-26" rx="8.5" ry="3.2" fill="#B58C52" stroke={INK} strokeWidth="1.1" />
-          </g>
-        </g>
+        {/* ============ 11. OVERHEAD AKARI RICE-PAPER PENDANT LANTERN ============ */}
+        <AkariPendantLamp x={lanternPos.x} y={lanternPos.y} lampGlow={phase.lampGlow} />
 
-        {/* ============ 12. AMBIENT TIME WASH & LAMPS ============ */}
-        <polygon
-          points={ptsStr([
-            p(W, H, 0),
-            p(W, H, DUCT_Z),
-            p(DUCT_X, H, DUCT_Z),
-            p(DUCT_X, H, D),
-            p(0, H, D),
-            p(0, H, CHZ),
-            p(0, 0, CHZ),
-            p(CW, 0, CZ),
-            p(CW, 0, 0),
-            p(W, 0, 0),
-          ])}
-          fill={phase.roomWash}
-          opacity={phase.roomWashOpacity}
-          style={{ pointerEvents: 'none', mixBlendMode: 'multiply', transition: 'opacity 1.1s ease, fill 1.1s ease' }}
+        {/* ============ 12. SPATIALLY COHERENT ATMOSPHERIC LIGHTING & LOCAL LAMP POOLS ============ */}
+        <CinemaAtmosphere2D
+          timePhase={timePhase}
+          lanternPos={lanternPos}
+          floorLampPos={floorLampPos}
+          bookcaseLampPos={bookcaseLampPos}
+          tvCenter={tvCenter}
         />
-
-        <g style={{ pointerEvents: 'none', mixBlendMode: 'screen', transition: 'opacity 1s ease' }} opacity={phase.lampGlow}>
-          <circle cx={lanternPos.x} cy={lanternPos.y} r="160" fill="url(#warmLampHaloB)" />
-          <circle cx={floorLampPos.x} cy={floorLampPos.y} r="128" fill="url(#warmLampHaloB)" />
-          <circle cx={bookcaseLampPos.x} cy={bookcaseLampPos.y} r="78" fill="url(#warmLampHaloB)" />
-          <circle cx={tvCenter.x} cy={tvCenter.y} r="128" fill="url(#tvGlowB)" />
-        </g>
 
         {/* ============ 13. HOVER PAPER TAG ============ */}
         {hovered && labelMap[hovered] && (

@@ -10,7 +10,7 @@
     "rotation": -2.6,
     "tape": "top-left",
     "scene": "mainufer",
-    "imageUrl": ""
+    "imageUrl": "/gallery/01-mainufer-dusk.svg"
   },
   {
     "id": "tehran-rooftop",
@@ -23,7 +23,7 @@
     "rotation": 1.8,
     "tape": "pin",
     "scene": "alborz",
-    "imageUrl": ""
+    "imageUrl": "/gallery/02-alborz-sunrise.svg"
   },
   {
     "id": "lili-sunbeam",
@@ -36,7 +36,7 @@
     "rotation": 2.9,
     "tape": "top-right",
     "scene": "lili-nap",
-    "imageUrl": ""
+    "imageUrl": "/gallery/03-lili-sunbeam.svg"
   },
   {
     "id": "heidelberg-bridge",
@@ -49,7 +49,7 @@
     "rotation": -1.5,
     "tape": "masking",
     "scene": "bridge",
-    "imageUrl": ""
+    "imageUrl": "/gallery/04-heidelberg-bridge.svg"
   },
   {
     "id": "vinyl-flea-market",
@@ -62,7 +62,7 @@
     "rotation": -2.1,
     "tape": "pin",
     "scene": "flohmarkt",
-    "imageUrl": ""
+    "imageUrl": "/gallery/05-flohmarkt-vinyls.svg"
   },
   {
     "id": "december-snow",
@@ -75,6 +75,6 @@
     "rotation": 2.2,
     "tape": "top-left",
     "scene": "winter-roofs",
-    "imageUrl": ""
+    "imageUrl": "/gallery/06-december-snow.svg"
   }
 ]

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22304C" />
+      <stop offset="38%" stop-color="#485370" />
+      <stop offset="66%" stop-color="#A86958" />
+      <stop offset="100%" stop-color="#E7B37E" />
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#364056" />
+      <stop offset="45%" stop-color="#262F42" />
+      <stop offset="100%" stop-color="#1B2130" />
+    </linearGradient>
+    <radialGradient id="sunsetGlow" cx="52%" cy="66%" r="48%">
+      <stop offset="0%" stop-color="#FFD496" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#D47E58" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#D47E58" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="400" height="480" fill="url(#sky)" />
+  <rect width="400" height="340" fill="url(#sunsetGlow)" />
+
+  <!-- Soft evening clouds -->
+  <g fill="#E9B889" opacity="0.24">
+    <ellipse cx="95" cy="112" rx="86" ry="12" />
+    <ellipse cx="290" cy="86" rx="98" ry="11" />
+    <ellipse cx="210" cy="146" rx="115" ry="10" />
+  </g>
+
+  <!-- Distant Frankfurt skyline silhouettes (Main Tower, Commerzbank spire, Messeturm, Dom) -->
+  <g fill="#2B3345" opacity="0.78">
+    <rect x="26" y="218" width="28" height="106" />
+    <rect x="64" y="182" width="32" height="142" />
+    <rect x="114" y="138" width="26" height="186" />
+    <polygon points="127,102 114,138 140,138" />
+    <rect x="150" y="176" width="36" height="148" />
+    <rect x="198" y="116" width="30" height="208" />
+    <polygon points="213,86 198,116 228,116" />
+    <line x1="213" y1="62" x2="213" y2="90" stroke="#2B3345" stroke-width="2.5" />
+    <rect x="244" y="168" width="32" height="156" />
+    <rect x="288" y="150" width="28" height="174" />
+    <rect x="330" y="204" width="42" height="120" />
+  </g>
+
+  <!-- Closer dark waterfront buildings & Kaiserdom silhouette -->
+  <g fill="#1F2636">
+    <rect x="0" y="262" width="400" height="64" />
+    <rect x="304" y="214" width="24" height="58" />
+    <path d="M 304 214 Q 316 194 328 214 Z" />
+  </g>
+
+  <!-- Warm glowing tower windows -->
+  <g fill="#FBD58D" opacity="0.86">
+    <rect x="122" y="154" width="4" height="5" /><rect x="130" y="170" width="4" height="5" />
+    <rect x="122" y="190" width="4" height="5" /><rect x="160" y="198" width="5" height="5" />
+    <rect x="172" y="214" width="5" height="5" /><rect x="206" y="132" width="5" height="5" />
+    <rect x="216" y="148" width="5" height="5" /><rect x="206" y="168" width="5" height="5" />
+    <rect x="216" y="188" width="5" height="5" /><rect x="254" y="186" width="5" height="5" />
+    <rect x="296" y="172" width="4" height="5" /><rect x="304" y="196" width="4" height="5" />
+    <rect x="74" y="204" width="4" height="5" /><rect x="82" y="226" width="4" height="5" />
+  </g>
+
+  <!-- Eiserner Steg delicate footbridge truss -->
+  <g stroke="#181D29" stroke-width="2.2" fill="none" opacity="0.88">
+    <line x1="0" y1="308" x2="400" y2="308" stroke-width="3" />
+    <path d="M 42 308 Q 112 278 182 308 Q 252 278 322 308" stroke-width="2.5" />
+    <line x1="182" y1="274" x2="182" y2="324" stroke-width="3.2" />
+    <line x1="322" y1="282" x2="322" y2="324" stroke-width="3.2" />
+  </g>
+
+  <!-- Main River & Shimmering Copper Dusk Reflections -->
+  <rect x="0" y="324" width="400" height="156" fill="url(#river)" />
+  <g stroke="#EEB77E" stroke-linecap="round" opacity="0.62">
+    <line x1="112" y1="340" x2="148" y2="340" stroke-width="3" />
+    <line x1="188" y1="348" x2="246" y2="348" stroke-width="3.4" />
+    <line x1="164" y1="364" x2="232" y2="364" stroke-width="2.6" />
+    <line x1="86" y1="378" x2="152" y2="378" stroke-width="2.2" />
+    <line x1="256" y1="362" x2="316" y2="362" stroke-width="2.4" />
+    <line x1="142" y1="396" x2="254" y2="396" stroke-width="2.6" opacity="0.65" />
+    <line x1="176" y1="418" x2="238" y2="418" stroke-width="2" opacity="0.5" />
+    <line x1="104" y1="436" x2="190" y2="436" stroke-width="1.8" opacity="0.38" />
+  </g>
+
+  <!-- Framing Autumn Mainufer Plane Trees in foreground -->
+  <g fill="#2C1D18" opacity="0.92">
+    <circle cx="14" cy="296" r="46" />
+    <circle cx="48" cy="318" r="32" fill="#4B2B1E" />
+    <circle cx="386" cy="290" r="52" />
+    <circle cx="352" cy="316" r="30" fill="#3D261C" />
+  </g>
+
+  <!-- Subtle analog film vignette -->
+  <rect width="400" height="480" fill="none" stroke="#1A1512" stroke-width="18" opacity="0.12" />
+</svg>

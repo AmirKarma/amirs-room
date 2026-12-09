@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Compass, Disc3, Layers, List, Pause, Play, Snowflake, X } from 'lucide-react';
 import { PHASE_ORDER, TIME_PHASES, type TimePhase } from '../lib/frankfurtTime';
+import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import type { RoomViewMode } from '../lib/iso';
 import type { HotspotId } from './illustrations/SanctuaryView';
 import type { RenderDimension } from './RoomStage';
@@ -49,6 +50,18 @@ export const RoomHud: React.FC<RoomHudProps> = ({
   onNavigateObject,
 }) => {
   const [indexOpen, setIndexOpen] = useState(false);
+  const indexDrawerRef = useRef<HTMLElement | null>(null);
+
+  useModalFocusTrap(indexDrawerRef, indexOpen, true);
+
+  useEffect(() => {
+    if (!indexOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIndexOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [indexOpen]);
 
   return (
     <>
@@ -65,6 +78,7 @@ export const RoomHud: React.FC<RoomHudProps> = ({
             type="button"
             className={`mode-switch-btn ${renderMode === '2d' ? 'is-active' : ''}`}
             onClick={() => onSelectRenderMode('2d')}
+            aria-pressed={renderMode === '2d'}
           >
             <Layers size={13} />
             <span>2D</span>
@@ -73,6 +87,7 @@ export const RoomHud: React.FC<RoomHudProps> = ({
             type="button"
             className={`mode-switch-btn ${renderMode === '3d' ? 'is-active' : ''}`}
             onClick={() => onSelectRenderMode('3d')}
+            aria-pressed={renderMode === '3d'}
           >
             <Box size={13} />
             <span>3D</span>
@@ -81,57 +96,63 @@ export const RoomHud: React.FC<RoomHudProps> = ({
 
         <button
           type="button"
-          className="hud-pill"
+          className="hud-pill hud-index-btn"
           onClick={() => setIndexOpen((o) => !o)}
           aria-expanded={indexOpen}
           aria-label="Open room index"
         >
           {indexOpen ? <X size={15} /> : <List size={15} />}
-          <span>Index</span>
+          <span className="hud-index-label">Index</span>
         </button>
       </div>
 
-      {/* Quiet Bottom-Left: 180-deg Dollhouse Flip + Live Frankfurt Time Dial */}
-      <div className="hud-corner hud-bottom-left">
-        <button
-          type="button"
-          className="hud-pill hud-flip-btn"
-          onClick={onToggleView}
-          aria-label="Turn around inside the room"
-        >
-          <Compass size={15} />
-          <span>{viewMode === 'sanctuary' ? 'Turn to TV & Turntable' : 'Turn to Window & Desk'}</span>
-        </button>
-
-        <div className="hud-time-dial" role="group" aria-label="Frankfurt time of day">
-          {PHASE_ORDER.map((ph) => {
-            const meta = TIME_PHASES[ph];
-            return (
-              <button
-                key={ph}
-                type="button"
-                className={`time-dot-btn ${timePhase === ph ? 'is-active' : ''}`}
-                onClick={() => onSelectTime(ph)}
-                title={`${meta.germanLabel} (${meta.clockHint})`}
-              >
-                {meta.clockHint}
-              </button>
-            );
-          })}
+      {/* Responsive Bottom Dock: Corner-split on desktop/landscape, zero-overlap 2-row dock on narrow mobile */}
+      <div className="hud-bottom-dock">
+        <div className="hud-bottom-primary">
           <button
             type="button"
-            className={`time-snow-btn ${isDecember ? 'is-active' : ''}`}
-            onClick={onToggleDecember}
-            title="Toggle December touch (snow & Adventsstern)"
-            aria-label="Toggle December atmosphere"
+            className="hud-pill hud-flip-btn"
+            onClick={onToggleView}
+            aria-label="Turn around inside the room"
           >
-            <Snowflake size={13} />
+            <Compass size={15} />
+            <span className="hud-label-full">
+              {viewMode === 'sanctuary' ? 'Turn to TV & Turntable' : 'Turn to Window & Desk'}
+            </span>
+            <span className="hud-label-short">
+              {viewMode === 'sanctuary' ? 'TV & Vinyl' : 'Window & Desk'}
+            </span>
           </button>
-        </div>
-      </div>
 
-      {/* Quiet Bottom-Right: Persistent Spinning Vinyl Indicator (only shows music status) */}
-      <div className="hud-corner hud-bottom-right">
+          <div className="hud-time-dial" role="group" aria-label="Frankfurt time of day">
+            {PHASE_ORDER.map((ph) => {
+              const meta = TIME_PHASES[ph];
+              return (
+                <button
+                  key={ph}
+                  type="button"
+                  className={`time-dot-btn ${timePhase === ph ? 'is-active' : ''}`}
+                  onClick={() => onSelectTime(ph)}
+                  aria-pressed={timePhase === ph}
+                  title={`${meta.germanLabel} (${meta.clockHint})`}
+                >
+                  {meta.clockHint}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              className={`time-snow-btn ${isDecember ? 'is-active' : ''}`}
+              onClick={onToggleDecember}
+              aria-pressed={isDecember}
+              title="Toggle December touch (snow & Adventsstern)"
+              aria-label="Toggle December atmosphere"
+            >
+              <Snowflake size={14} />
+            </button>
+          </div>
+        </div>
+
         <button
           type="button"
           className={`hud-pill hud-vinyl-pill ${isPlayingMusic ? 'is-playing' : ''}`}
@@ -150,14 +171,22 @@ export const RoomHud: React.FC<RoomHudProps> = ({
       {indexOpen && (
         <div className="index-drawer-scrim" onClick={() => setIndexOpen(false)}>
           <nav
+            ref={indexDrawerRef}
             className="index-drawer"
+            role="dialog"
+            aria-modal="true"
             aria-label="Objects in Amir's Room"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="index-drawer-head">
               <span className="mono-stamp">IN THIS 15 M² ROOM</span>
-              <button type="button" onClick={() => setIndexOpen(false)} aria-label="Close index">
-                <X size={16} />
+              <button
+                type="button"
+                className="index-close-btn"
+                onClick={() => setIndexOpen(false)}
+                aria-label="Close index"
+              >
+                <X size={18} />
               </button>
             </div>
             <ul>

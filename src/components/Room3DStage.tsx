@@ -1,4 +1,11 @@
 import { createLoungeSeating } from '../lib/loungeSeating';
+import { createCozyBed3d } from '../lib/cozyBed3d';
+import { createIndoorPlants3d } from '../lib/indoorPlants3d';
+import { createLightingFixtures3d } from '../lib/lightingFixtures3d';
+import { createWritingDesk3d } from '../lib/writingDesk3d';
+import { createBooksAndGallery3d } from '../lib/booksAndGallery3d';
+import { createRoomAtmosphere3d } from '../lib/roomAtmosphere3d';
+import { createAdaptiveQualityMonitor, getInitialQualityProfile } from '../lib/adaptiveQuality3d';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -16,25 +23,33 @@ import {
   type RoomViewMode,
 } from '../lib/iso';
 import {
-  createDiaryPagesTexture,
   createKnitTexture,
   createOakFloorTexture,
-  createPhotoPaintingTexture,
   createPlasterTexture,
   createRugTexture,
   createWoodTexture,
 } from '../lib/textures3d';
 import { renderTvCartoonFrame, type TvChannel } from '../lib/tvCartoonCanvas';
+import {
+  renderFarSkylineLayer,
+  renderForegroundFoliageLayer,
+  renderMidgroundAltbauLayer,
+  renderSkyLayer,
+} from '../lib/frankfurtExterior';
 import type { HotspotId, LiliSpot } from './illustrations/SanctuaryView';
 import type { LiliAction } from './illustrations/LiliCat';
 
 interface Room3DStageProps {
+  isActive: boolean;
   viewMode: RoomViewMode;
   timePhase: TimePhase;
   isDecember: boolean;
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
   zoomTarget: HotspotId | null;
+  hasOverlay: boolean;
+  reducedMotion: boolean;
+  pageVisible: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
   spideySwinging: boolean;
@@ -49,12 +64,24 @@ const LABELS: Record<HotspotId, { title: string; sub: string }> = {
   diary: { title: 'My Thoughts', sub: 'Diary · فارسی / DE / EN' },
   photos: { title: 'My Memories', sub: 'Photo Wall · 6 pinned prints' },
   turntable: { title: 'My Soundtrack', sub: 'Analog turntable & liner notes' },
-  tv: { title: 'My Cinema', sub: 'Favorite films & VHS shelf' },
+  tv: { title: 'My Cinema', sub: 'Live TV · Letterboxd & Bingers' },
   telescope: { title: 'My Curiosity', sub: 'Telescope · Look at the sky' },
   lili: { title: 'Lili', sub: 'Roommate · Pet, feed or play' },
   spiderman: { title: '???', sub: 'Wait… who is on the TV shelf?' },
   door: { title: 'Room Door', sub: 'Guestbook & About Amir' },
 };
+
+const ALL_HOTSPOTS: HotspotId[] = [
+  'window',
+  'diary',
+  'photos',
+  'telescope',
+  'lili',
+  'turntable',
+  'tv',
+  'spiderman',
+  'door',
+];
 
 // Snug wide framing of the spacious 5.65m x 6.20m Altbau room
 const VIEW_CAMERAS: Record<RoomViewMode, { pos: [number, number, number]; target: [number, number, number] }> = {
@@ -63,13 +90,55 @@ const VIEW_CAMERAS: Record<RoomViewMode, { pos: [number, number, number]; target
 };
 
 const OBJECT_CAMERAS: Partial<Record<HotspotId, { pos: [number, number, number]; target: [number, number, number] }>> = {
-  diary: { pos: [-0.6, 1.9, -0.9], target: [-0.75, 0.85, -2.6] },
-  photos: { pos: [0.55, 1.95, -0.8], target: [-2.02, 1.82, -1.05] },
-  telescope: { pos: [0.35, 1.75, 0.45], target: [0.34, 1.05, -1.94] },
-  turntable: { pos: [-0.45, 1.75, 0.85], target: [-0.56, 0.75, 2.76] },
-  tv: { pos: [0.55, 1.65, 0.65], target: [0.44, 1.16, 2.9] },
-  door: { pos: [-0.55, 1.85, 1.25], target: [-2.78, 1.25, 2.55] },
+  diary: { pos: [-0.55, 1.92, -0.82], target: [-0.95, 0.85, -2.65] },
+  photos: { pos: [0.65, 1.98, -0.78], target: [-1.95, 1.82, -1.05] },
+  telescope: { pos: [0.55, 1.82, 0.55], target: [0.34, 1.05, -1.94] },
+  window: { pos: [0.65, 2.25, 0.75], target: [0.16, 1.72, -3.05] },
+  turntable: { pos: [-0.35, 1.78, 0.95], target: [-0.56, 0.76, 2.76] },
+  tv: { pos: [0.6, 1.7, 0.65], target: [0.44, 1.18, 2.9] },
+  spiderman: { pos: [0.25, 2.35, 0.85], target: [-0.18, 2.22, 2.94] },
+  door: { pos: [-0.35, 1.9, 1.35], target: [-2.78, 1.25, 2.55] },
 };
+
+function getLiliCamera(spot: LiliSpot): { pos: [number, number, number]; target: [number, number, number] } {
+  if (spot === 'bed') {
+    return { pos: [3.2, 2.35, 1.75], target: [rx(4.78), 0.78, rz(1.92)] };
+  }
+  if (spot === 'armchair') {
+    return { pos: [1.55, 2.25, 3.15], target: [rx(2.15), 0.75, rz(4.22)] };
+  }
+  return { pos: [1.55, 2.35, -0.45], target: [rx(2.98), 1.15, rz(0.02)] };
+}
+
+function getHotspotWorldPos(id: HotspotId, liliSpot: LiliSpot): THREE.Vector3 {
+  switch (id) {
+    case 'window':
+      return new THREE.Vector3(rx(2.98), 1.82, rz(0));
+    case 'diary':
+      return new THREE.Vector3(rx(1.88), 0.96, rz(0.45));
+    case 'photos':
+      return new THREE.Vector3(rx(CHIMNEY_W + 0.08), 2.02, rz(1.95));
+    case 'telescope':
+      return new THREE.Vector3(rx(3.16), 1.18, rz(1.16));
+    case 'turntable':
+      return new THREE.Vector3(rx(2.26), 0.84, rz(5.88));
+    case 'tv':
+      return new THREE.Vector3(rx(3.26), 1.24, rz(6.0));
+    case 'spiderman':
+      return new THREE.Vector3(rx(2.64), 2.26, rz(6.04));
+    case 'door':
+      return new THREE.Vector3(rx(0.08), 1.35, rz(5.65));
+    case 'lili':
+      if (liliSpot === 'bed') return new THREE.Vector3(rx(4.78), 0.88, rz(1.92));
+      if (liliSpot === 'armchair') return new THREE.Vector3(rx(2.15), 0.82, rz(4.22));
+      return new THREE.Vector3(rx(2.98), 1.18, rz(0.02));
+  }
+}
+
+function easeOutCubic(t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  return 1 - Math.pow(1 - u, 3);
+}
 
 function rx(x: number) {
   return x - CX;
@@ -78,13 +147,37 @@ function rz(z: number) {
   return z - CZ;
 }
 
+function getResponsivePreset(
+  preset: { pos: [number, number, number]; target: [number, number, number] },
+  width: number,
+  height: number
+) {
+  const aspect = width / Math.max(1, height);
+  const target = new THREE.Vector3(...preset.target);
+  const pos = new THREE.Vector3(...preset.pos);
+  if (aspect < 0.95) {
+    // Portrait phone & narrow tablet framing: pull smoothly back so the entire room fits with clean side margins!
+    const distScale = Math.min(2.45, Math.max(1.04, 1.22 / Math.pow(aspect, 0.8)));
+    pos.sub(target).multiplyScalar(distScale).add(target);
+  } else if (aspect > 1.85 || height < 480) {
+    // Mobile landscape / short wide viewports: gentle pull-back so bed & front floor tip never clip vertically!
+    const wideScale = 1.0 + Math.min(0.34, Math.max(0.2, (aspect - 1.55) * 0.28));
+    pos.sub(target).multiplyScalar(wideScale).add(target);
+  }
+  return { pos, target };
+}
+
 export const Room3DStage: React.FC<Room3DStageProps> = ({
+  isActive,
   viewMode,
   timePhase,
   isDecember,
   isPlayingMusic,
   tvChannel,
   zoomTarget,
+  hasOverlay,
+  reducedMotion,
+  pageVisible,
   liliSpot,
   liliAction,
   spideySwinging,
@@ -92,6 +185,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId; x: number; y: number } | null>(null);
+  const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
+  const [isReady, setIsReady] = useState(false);
+
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
+  const pageVisibleRef = useRef(pageVisible);
+  pageVisibleRef.current = pageVisible;
+  const hoveredIdRef = useRef<HotspotId | null>(null);
+  const loopControlRef = useRef<{
+    start: () => void;
+    stop: () => void;
+    transitionTo: (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number) => void;
+    getCameraSnapshot: () => { pos: THREE.Vector3; target: THREE.Vector3 };
+    projectHotspot: (id: HotspotId) => { x: number; y: number } | null;
+  } | null>(null);
 
   const stateRef = useRef({
     viewMode,
@@ -100,6 +208,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     isPlayingMusic,
     tvChannel,
     zoomTarget,
+    hasOverlay,
+    reducedMotion,
+    pageVisible,
     liliSpot,
     liliAction,
     spideySwinging,
@@ -111,6 +222,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     isPlayingMusic,
     tvChannel,
     zoomTarget,
+    hasOverlay,
+    reducedMotion,
+    pageVisible,
     liliSpot,
     liliAction,
     spideySwinging,
@@ -119,24 +233,67 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const onSelectRef = useRef(onSelectObject);
   onSelectRef.current = onSelectObject;
 
-  const camGoalRef = useRef<{
-    pos: THREE.Vector3;
-    target: THREE.Vector3;
-    active: boolean;
-  }>({
-    pos: new THREE.Vector3(...VIEW_CAMERAS[viewMode].pos),
-    target: new THREE.Vector3(...VIEW_CAMERAS[viewMode].target),
-    active: true,
-  });
+  // Saved exact user camera position/target before focusing an object (restored cleanly on close!)
+  const savedCamRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const prevZoomRef = useRef<HotspotId | null>(zoomTarget);
+  const prevViewRef = useRef<RoomViewMode>(viewMode);
 
+  // Smoothly glide camera on object select / close (restoring user's exact prior orbit!) / 180° room flip
   useEffect(() => {
-    const preset = (zoomTarget && OBJECT_CAMERAS[zoomTarget]) || VIEW_CAMERAS[viewMode];
-    camGoalRef.current = {
-      pos: new THREE.Vector3(...preset.pos),
-      target: new THREE.Vector3(...preset.target),
-      active: true,
-    };
-  }, [viewMode, zoomTarget]);
+    const ctrl = loopControlRef.current;
+    if (!ctrl) return;
+    const container = mountRef.current;
+    const w = container?.clientWidth || window.innerWidth;
+    const h = container?.clientHeight || window.innerHeight;
+    const durScale = reducedMotion ? 0 : 1;
+
+    const viewChanged = prevViewRef.current !== viewMode;
+    const prevZoom = prevZoomRef.current;
+    prevViewRef.current = viewMode;
+    prevZoomRef.current = zoomTarget;
+
+    if (viewChanged) {
+      // Explicit room turn clears any prior saved orbit
+      savedCamRef.current = null;
+    }
+
+    if (zoomTarget) {
+      if (!prevZoom && !viewChanged) {
+        savedCamRef.current = ctrl.getCameraSnapshot();
+      }
+      const preset = zoomTarget === 'lili' ? getLiliCamera(liliSpot) : OBJECT_CAMERAS[zoomTarget] || VIEW_CAMERAS[viewMode];
+      const fit = getResponsivePreset(preset, w, h);
+      ctrl.transitionTo(fit.pos, fit.target, 620 * durScale);
+    } else if (prevZoom && savedCamRef.current && !viewChanged) {
+      // Restore the exact camera angle & zoom the visitor had before opening this object!
+      const restored = savedCamRef.current;
+      savedCamRef.current = null;
+      ctrl.transitionTo(restored.pos, restored.target, 620 * durScale);
+    } else {
+      const fit = getResponsivePreset(VIEW_CAMERAS[viewMode], w, h);
+      ctrl.transitionTo(fit.pos, fit.target, 780 * durScale);
+    }
+  }, [viewMode, zoomTarget, liliSpot, reducedMotion]);
+
+  // Clear hover tag when overlay opens
+  useEffect(() => {
+    if (hasOverlay) {
+      hoveredIdRef.current = null;
+      setHoveredInfo(null);
+      setFocusedId(null);
+    }
+  }, [hasOverlay]);
+
+  // Pause RAF cleanly at 0% CPU/GPU when viewing 2D OR when browser tab is hidden!
+  useEffect(() => {
+    if (!isActive || !pageVisible) {
+      hoveredIdRef.current = null;
+      setHoveredInfo(null);
+      loopControlRef.current?.stop();
+    } else {
+      loopControlRef.current?.start();
+    }
+  }, [isActive, pageVisible]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -144,33 +301,65 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
+    const initAspect = width / Math.max(1, height);
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 80);
-    camera.position.set(...VIEW_CAMERAS[stateRef.current.viewMode].pos);
+    const camera = new THREE.PerspectiveCamera(initAspect < 0.85 ? 42 : 35, initAspect, 0.1, 80);
+    const initFit = getResponsivePreset(VIEW_CAMERAS[stateRef.current.viewMode], width, height);
+    camera.position.copy(initFit.pos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const initQuality = getInitialQualityProfile(width);
+    const renderer = new THREE.WebGLRenderer({
+      antialias: initQuality.tier !== 'low',
+      alpha: true,
+      stencil: true,
+      powerPreference: 'high-performance',
+    });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(initQuality.pixelRatio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Smart on-demand shadow map updates (re-renders shadow pass only when sun moves, cutaway walls flip, or Lili moves!)
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.0;
     container.appendChild(renderer.domElement);
+
+    const qualityMonitor = createAdaptiveQualityMonitor(renderer, initQuality);
+    container.dataset.qualityTier = initQuality.tier;
+    container.dataset.shadowSize = String(initQuality.shadowMapSize);
+    container.dataset.dpr = String(initQuality.pixelRatio);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.065;
+    controls.dampingFactor = 0.048;
     controls.enablePan = false;
+    controls.rotateSpeed = width < 768 ? 0.72 : 0.85;
+    controls.zoomSpeed = 0.82;
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_ROTATE,
+    };
     controls.minDistance = 4.8;
-    controls.maxDistance = 13.8;
+    controls.maxDistance = initAspect < 0.95 ? 24 : 15.5;
     controls.minPolarAngle = 0.48;
     controls.maxPolarAngle = Math.PI / 2 - 0.12;
-    controls.target.set(...VIEW_CAMERAS[stateRef.current.viewMode].target);
+    controls.target.copy(initFit.target);
+
+    const camAnim = {
+      active: false,
+      fromPos: initFit.pos.clone(),
+      toPos: initFit.pos.clone(),
+      fromTarget: initFit.target.clone(),
+      toTarget: initFit.target.clone(),
+      startMs: 0,
+      durationMs: 380,
+    };
 
     const stopGlide = () => {
-      camGoalRef.current.active = false;
+      camAnim.active = false;
     };
     controls.addEventListener('start', stopGlide);
 
@@ -182,7 +371,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const rugTex = createRugTexture();
     const rustKnitTex = createKnitTexture('#9E523D', '#703322');
     const ochreKnitTex = createKnitTexture('#C89043', '#966728');
-    const diaryTex = createDiaryPagesTexture();
 
     // Live Animated Cartoon CanvasTexture for the 3D TV Screen!
     const tvCanvas = document.createElement('canvas');
@@ -199,26 +387,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const mOak = new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.65 });
     const mWalnut = new THREE.MeshStandardMaterial({ map: walnutTex, roughness: 0.56 });
     const mLinen = new THREE.MeshStandardMaterial({ color: '#F2EADE', roughness: 0.96 });
-    const mDuvet = new THREE.MeshStandardMaterial({ color: '#E8DCC8', roughness: 0.95 });
     const mRust = new THREE.MeshStandardMaterial({ map: rustKnitTex, roughness: 0.96 });
     const mOchre = new THREE.MeshStandardMaterial({ map: ochreKnitTex, roughness: 0.95 });
     const mVelvet = new THREE.MeshStandardMaterial({ color: '#374F3F', roughness: 0.9 });
     const mTerracotta = new THREE.MeshStandardMaterial({ color: '#AF6044', roughness: 0.88 });
     const mBrass = new THREE.MeshStandardMaterial({ color: '#C89B50', roughness: 0.34, metalness: 0.68 });
     const mCharcoal = new THREE.MeshStandardMaterial({ color: '#262321', roughness: 0.52 });
-    const mFoliage = new THREE.MeshStandardMaterial({ color: '#5D8353', roughness: 0.82 });
-    const mLampShade = new THREE.MeshStandardMaterial({
-      color: '#FAF0DA',
-      emissive: '#F2B868',
-      emissiveIntensity: 0.45,
-      roughness: 0.85,
-    });
-    const mLantern = new THREE.MeshStandardMaterial({
-      color: '#FCF3DF',
-      emissive: '#F5BA6B',
-      emissiveIntensity: 0.55,
-      roughness: 0.88,
-    });
 
     const interactiveMeshes: THREE.Object3D[] = [];
     const tagHotspot = (obj: THREE.Object3D, id: HotspotId) => {
@@ -325,64 +499,134 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     addWallPart(windowGroup, 2.02, 2.18, -0.09, 3.94, 2.24, -0.03, mTrim);
     addWallPart(windowGroup, 1.9, 0.91, -0.22, 4.06, 0.97, 0.16, mOak);
 
-    const skyMat = new THREE.MeshBasicMaterial({ color: '#A8C4DC' });
-    // The opposite façade covers the lower part of the sky plane.
-    // Place the warm end of the ramp at its roofline so it shows through the panes.
-    const skyStrip = document.createElement('canvas');
-    skyStrip.width = 1;
-    skyStrip.height = 256;
-    const skyContext = skyStrip.getContext('2d')!;
-    const rooflineFraction = (2.66 - 2.04) / 1.72;
-    const dusk = skyContext.createLinearGradient(0, 0, 0, skyStrip.height * rooflineFraction);
-    dusk.addColorStop(0, TIME_PHASES.twilight.skyTop);
-    dusk.addColorStop(1, TIME_PHASES.twilight.skyBottom);
-    skyContext.fillStyle = dusk;
-    skyContext.fillRect(0, 0, skyStrip.width, skyStrip.height);
-    const twilightTexture = new THREE.CanvasTexture(skyStrip);
-    twilightTexture.colorSpace = THREE.SRGBColorSpace;
-    const twilightSky = new THREE.MeshBasicMaterial({ map: twilightTexture, toneMapped: false });
-    const skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.94, 1.72), skyMat);
-    skyPlane.position.set(rx(2.98), 1.8, rz(-0.24));
-    windowGroup.add(skyPlane);
-
-    const facadeMat = new THREE.MeshBasicMaterial({ color: '#CFC2B0' });
-    const oppFacade = new THREE.Mesh(new THREE.PlaneGeometry(1.94, 1.1), facadeMat);
-    oppFacade.position.set(rx(2.98), 1.49, rz(-0.22));
-    windowGroup.add(oppFacade);
-
-    const oppWinMats: THREE.MeshBasicMaterial[] = [];
-    [
-      [2.3, 1.9], [2.98, 1.9], [3.62, 1.9],
-      [2.3, 1.4], [2.98, 1.4], [3.62, 1.4],
-    ].forEach(([wx, wy]) => {
-      const wm = new THREE.MeshBasicMaterial({ color: '#F2BE6D' });
-      oppWinMats.push(wm);
-      const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.32), wm);
-      pane.position.set(rx(wx), wy, rz(-0.205));
-      windowGroup.add(pane);
+    // ================= MULTI-LAYER PARALLAX FRANKFURT EXTERIOR (STENCIL PORTAL) =================
+    // Window opening acts as an optical stencil portal so 4 depth-separated Frankfurt layers
+    // deliver true 3D parallax when orbiting while NEVER leaking outside the dollhouse walls.
+    const portalMaskGeo = new THREE.PlaneGeometry(1.92, 1.71);
+    const portalMaskMat = new THREE.MeshBasicMaterial({
+      colorWrite: false,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.FrontSide,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilFunc: THREE.AlwaysStencilFunc,
+      stencilFail: THREE.KeepStencilOp,
+      stencilZFail: THREE.KeepStencilOp,
+      stencilZPass: THREE.ReplaceStencilOp,
     });
+    const windowPortalMask = new THREE.Mesh(portalMaskGeo, portalMaskMat);
+    windowPortalMask.position.set(rx(2.98), 1.805, rz(-0.115));
+    windowPortalMask.renderOrder = 1;
+    windowGroup.add(windowPortalMask);
+
+    const maxAniso = Math.min(initQuality.maxAnisotropy, renderer.capabilities.getMaxAnisotropy());
+    const makeExteriorLayer = (
+      cw: number,
+      ch: number,
+      planeW: number,
+      planeH: number,
+      yCenter: number,
+      zRoom: number,
+      order: number,
+      transparent: boolean
+    ) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext('2d')!;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      const geo = new THREE.PlaneGeometry(planeW, planeH);
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent,
+        toneMapped: false,
+        depthTest: false,
+        depthWrite: false,
+        side: THREE.FrontSide,
+        stencilWrite: true,
+        stencilRef: 1,
+        stencilFunc: THREE.EqualStencilFunc,
+        stencilFail: THREE.KeepStencilOp,
+        stencilZFail: THREE.KeepStencilOp,
+        stencilZPass: THREE.KeepStencilOp,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(rx(2.98), yCenter, rz(zRoom));
+      mesh.renderOrder = order;
+      return { canvas, ctx, tex, geo, mat, mesh };
+    };
+
+    const exteriorParallaxGroup = new THREE.Group();
+    const extSky = makeExteriorLayer(512, 256, 10.4, 4.4, 1.05, -2.15, 2, false);
+    const extFar = makeExteriorLayer(768, 384, 9.24, 2.95, 1.36, -1.45, 3, true);
+    extFar.tex.wrapS = THREE.RepeatWrapping;
+    extFar.tex.repeat.set(1.4, 1);
+    extFar.tex.offset.set(-0.2, 0);
+
+    const extMid = makeExteriorLayer(1024, 512, 7.35, 2.5, 1.52, -0.78, 4, true);
+    extMid.tex.wrapS = THREE.RepeatWrapping;
+    extMid.tex.repeat.set(1.5, 1);
+    extMid.tex.offset.set(-0.25, 0);
+
+    // Lower street-level base skirt directly below extMid so extreme top-down oblique angles never see an edge
+    const extStreetSkirtGeo = new THREE.PlaneGeometry(7.35, 1.8);
+    const extStreetSkirtMat = new THREE.MeshBasicMaterial({
+      color: '#453F4E',
+      toneMapped: false,
+      depthTest: false,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilFunc: THREE.EqualStencilFunc,
+      stencilFail: THREE.KeepStencilOp,
+      stencilZFail: THREE.KeepStencilOp,
+      stencilZPass: THREE.KeepStencilOp,
+    });
+    const extStreetSkirt = new THREE.Mesh(extStreetSkirtGeo, extStreetSkirtMat);
+    extStreetSkirt.position.set(rx(2.98), -0.62, rz(-0.78));
+    extStreetSkirt.renderOrder = 4;
+
+    const extFore = makeExteriorLayer(640, 384, 3.4, 2.15, 1.68, -0.32, 5, true);
+    exteriorParallaxGroup.add(extSky.mesh, extFar.mesh, extStreetSkirt, extMid.mesh, extFore.mesh);
+    wallFarGroup.add(exteriorParallaxGroup);
+
+    const streetSkirtColors: Record<TimePhase, string> = {
+      morning: '#A49280',
+      afternoon: '#978C80',
+      twilight: '#494152',
+      midnight: '#161E30',
+    };
+
+    const paintExteriorLayers = (tp: TimePhase, dec: boolean) => {
+      renderSkyLayer(extSky.ctx, extSky.canvas.width, extSky.canvas.height, tp);
+      extSky.tex.needsUpdate = true;
+
+      renderFarSkylineLayer(extFar.ctx, extFar.canvas.width, extFar.canvas.height, tp);
+      extFar.tex.needsUpdate = true;
+
+      renderMidgroundAltbauLayer(extMid.ctx, extMid.canvas.width, extMid.canvas.height, tp, dec);
+      extMid.tex.needsUpdate = true;
+      extStreetSkirtMat.color.set(streetSkirtColors[tp]);
+
+      renderForegroundFoliageLayer(extFore.ctx, extFore.canvas.width, extFore.canvas.height, tp, dec);
+      extFore.tex.needsUpdate = true;
+    };
+    let lastExteriorKey = `${stateRef.current.timePhase}:${stateRef.current.isDecember}`;
+    paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember);
+
+    const plants = createIndoorPlants3d();
+    const lighting = createLightingFixtures3d();
 
     addWallPart(windowGroup, 2.2, 0.97, -0.1, 2.48, 1.02, 0.08, mVelvet);
     addWallPart(windowGroup, 2.24, 1.02, -0.08, 2.44, 1.06, 0.06, mRust);
-    const vase = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.058, 0.17, 14), mTerracotta));
-    vase.position.set(rx(2.7), 1.05, rz(-0.02));
-    windowGroup.add(vase);
+    plants.sillVase.position.set(rx(2.7), 0.97, rz(-0.02));
+    windowGroup.add(plants.sillVase);
 
-    const candleFlames: THREE.Mesh[] = [];
-    const mFlame = new THREE.MeshBasicMaterial({ color: '#FFD472' });
-    [
-      [3.4, 0.14, -0.04],
-      [3.54, 0.1, 0.02],
-      [3.68, 0.17, -0.03],
-    ].forEach(([cx, ch, cz]) => {
-      const wax = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.03, ch, 12), mLinen));
-      wax.position.set(rx(cx), 0.97 + ch / 2, rz(cz));
-      windowGroup.add(wax);
-      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.017, 0.048, 8), mFlame);
-      fl.position.set(rx(cx), 0.97 + ch + 0.028, rz(cz));
-      windowGroup.add(fl);
-      candleFlames.push(fl);
-    });
+    windowGroup.add(lighting.buildCandlesForSill(rx, rz));
 
     const decemberGroup = new THREE.Group();
     const starShape = new THREE.Shape();
@@ -403,8 +647,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const snowGeo = new THREE.BufferGeometry();
     const snowCount = 46;
     const snowPositions = new Float32Array(snowCount * 3);
+    const snowBaseX = new Float32Array(snowCount);
+    const snowSpeed = new Float32Array(snowCount);
+    const snowPhase = new Float32Array(snowCount);
     for (let i = 0; i < snowCount; i++) {
-      snowPositions[i * 3] = rx(2.06 + Math.random() * 1.84);
+      const sx = rx(2.06 + Math.random() * 1.84);
+      snowBaseX[i] = sx;
+      snowSpeed[i] = 0.11 + Math.random() * 0.07;
+      snowPhase[i] = Math.random() * Math.PI * 2;
+      snowPositions[i * 3] = sx;
       snowPositions[i * 3 + 1] = 1.0 + Math.random() * 1.6;
       snowPositions[i * 3 + 2] = rz(-0.18 + Math.random() * 0.1);
     }
@@ -413,6 +664,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       snowGeo,
       new THREE.PointsMaterial({ color: '#FFFFFF', size: 0.048, transparent: true, opacity: 0.85 })
     );
+    snowPoints.renderOrder = 7;
     decemberGroup.add(snowPoints);
     windowGroup.add(decemberGroup);
     tagHotspot(windowGroup, 'window');
@@ -454,50 +706,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     doorGroup.add(handle);
     tagHotspot(doorGroup, 'door');
 
-    // Photo Wall on Chimney Breast
-    const photoWallGroup = new THREE.Group();
-    wallLeftGroup.add(photoWallGroup);
-    const frameSpecs = [
-      { z: 1.22, y: 1.88, w: 0.5, h: 0.62, mat: mWalnut },
-      { z: 1.78, y: 2.16, w: 0.36, h: 0.44, mat: mTrim },
-      { z: 1.8, y: 1.66, w: 0.44, h: 0.34, mat: mOak },
-      { z: 1.24, y: 1.32, w: 0.32, h: 0.38, mat: mTrim },
-      { z: 2.5, y: 1.92, w: 0.58, h: 0.46, mat: mCharcoal },
-      { z: 2.5, y: 2.44, w: 0.4, h: 0.48, mat: mOak },
-    ];
-    frameSpecs.forEach((f, idx) => {
-      const fr = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.038, f.h, f.w, 2, 0.008), f.mat));
-      fr.position.set(rx(CW + 0.02), f.y, rz(f.z));
-      photoWallGroup.add(fr);
-      const art = new THREE.Mesh(
-        new THREE.PlaneGeometry(f.w - 0.06, f.h - 0.06),
-        new THREE.MeshStandardMaterial({ map: createPhotoPaintingTexture(idx), roughness: 0.85 })
-      );
-      art.position.set(rx(CW + 0.042), f.y, rz(f.z));
-      art.rotation.y = Math.PI / 2;
-      photoWallGroup.add(art);
-    });
-    tagHotspot(photoWallGroup, 'photos');
+    // Handcrafted Gallery Wall & Curated Bookshelves (chimney wall, tall bookcase & TV floating shelf)
+    const booksGallery = createBooksAndGallery3d(rx, rz, CW);
+    wallLeftGroup.add(booksGallery.galleryGroup);
+    tagHotspot(booksGallery.galleryGroup, 'photos');
 
-    const bookMats = [
-      new THREE.MeshStandardMaterial({ color: '#9A4E3B', roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: '#3E5747', roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: '#C89042', roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: '#3F5572', roughness: 0.82 }),
-      new THREE.MeshStandardMaterial({ color: '#B86E52', roughness: 0.82 }),
-    ];
-    [0.94, 1.38, 1.82].forEach((sy, sIdx) => {
-      addWallPart(wallLeftGroup, CW, sy, 3.12, CW + 0.28, sy + 0.04, 3.88, mOak);
-      for (let b = 0; b < 7; b++) {
-        const bh = 0.19 + ((b + sIdx) % 3) * 0.04;
-        const bk = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.19, bh, 0.072, 2, 0.008), bookMats[(b + sIdx) % bookMats.length]));
-        bk.position.set(rx(CW + 0.13), sy + 0.04 + bh / 2, rz(3.2 + b * 0.098));
-        wallLeftGroup.add(bk);
-      }
-    });
-    const sconceShade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.15, 16), mLampShade);
-    sconceShade.position.set(rx(CW + 0.2), 2.52, rz(3.5));
-    wallLeftGroup.add(sconceShade);
+    wallLeftGroup.add(booksGallery.chimneyShelvesGroup);
+    lighting.wallSconce.position.set(rx(CW), 2.52, rz(3.5));
+    wallLeftGroup.add(lighting.wallSconce);
 
     // ================= 4. RIGHT WALL (X = 5.65) + BUILT-IN WARDROBE =================
     addWallPart(wallRightGroup, W, 0, -wallThick, W + wallThick, H, DUCT_Z);
@@ -595,22 +811,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     tvGroup.add(tvNeck);
     tagHotspot(tvGroup, 'tv');
 
-    // Wide Floating Shelf above TV + Books + Pothos + Spider-Man
-    addWallPart(wallNearGroup, 2.08, 2.04, 5.94, 4.2, 2.09, 6.18, mOak);
-    for (let b = 0; b < 9; b++) {
-      const bh = 0.21 + (b % 3) * 0.04;
-      const bk = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.075, bh, 0.17, 2, 0.008), bookMats[b % bookMats.length]));
-      bk.position.set(rx(4.04 - b * 0.098), 2.09 + bh / 2, rz(6.06));
-      wallNearGroup.add(bk);
-    }
-    const shelfPot = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.13, 12), mTerracotta));
-    shelfPot.position.set(rx(2.24), 2.15, rz(6.04));
-    wallNearGroup.add(shelfPot);
-    [0, 1, 2, 3].forEach((v) => {
-      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 8), mFoliage);
-      leaf.position.set(rx(2.2 + (v % 2) * 0.09), 2.08 - v * 0.088, rz(5.98));
-      wallNearGroup.add(leaf);
-    });
+    // Wide Floating Shelf above TV + Curated Books + Pothos + Spider-Man
+    wallNearGroup.add(booksGallery.tvShelfGroup);
+    plants.shelfPlant.position.set(rx(2.24), 2.09, rz(6.04));
+    wallNearGroup.add(plants.shelfPlant);
 
     const spideyGroup = new THREE.Group();
     spideyGroup.position.set(rx(2.64), 2.1, rz(6.04));
@@ -632,33 +836,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     wallNearGroup.add(spideyGroup);
     tagHotspot(spideyGroup, 'spiderman');
 
-    // Tall Oak Bookcase (x 0.52..1.40, z 5.82..6.18) with generous gap before TV console!
-    addWallPart(wallNearGroup, 0.52, 0.01, 5.82, 0.56, 2.12, 6.18, mOak);
-    addWallPart(wallNearGroup, 1.36, 0.01, 5.82, 1.4, 2.12, 6.18, mOak);
-    addWallPart(wallNearGroup, 0.52, 0.01, 6.14, 1.4, 2.12, 6.18, mWalnut);
-    [0.06, 0.48, 0.9, 1.32, 1.74, 2.09].forEach((sy, row) => {
-      addWallPart(wallNearGroup, 0.54, sy, 5.83, 1.38, sy + 0.03, 6.16, mOak);
-      if (row < 5) {
-        for (let b = 0; b < 8; b++) {
-          const bh = 0.21 + ((b * 3 + row) % 3) * 0.045;
-          const bk = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.08, bh, 0.22, 2, 0.008), bookMats[(b + row * 2) % bookMats.length]));
-          bk.position.set(rx(0.63 + b * 0.095), sy + 0.03 + bh / 2, rz(6.0));
-          wallNearGroup.add(bk);
-        }
-      }
-    });
-    const globeLamp = new THREE.Mesh(new THREE.SphereGeometry(0.108, 16, 16), mLampShade);
-    globeLamp.position.set(rx(1.2), 2.22, rz(5.98));
-    wallNearGroup.add(globeLamp);
+    // Tall Solid-Oak Bookcase (x 0.52..1.40, z 5.82..6.18) with curated books & opal accent lamp
+    wallNearGroup.add(booksGallery.bookcaseGroup);
+    lighting.bookcaseLamp.position.set(rx(1.2), 2.12, rz(5.98));
+    wallNearGroup.add(lighting.bookcaseLamp);
 
     // Wide-spaced Floor Lamp & Side Table (zero overlap with TV or Armchair!)
-    const floorLampBase = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 0.032, 18), mWalnut));
-    floorLampBase.position.set(rx(4.46), 0.02, rz(5.18));
-    const floorLampStem = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 1.54, 10), mBrass));
-    floorLampStem.position.set(rx(4.46), 0.79, rz(5.18));
-    const floorLampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.22, 0.3, 20, 1, false), mLampShade);
-    floorLampShade.position.set(rx(4.46), 1.62, rz(5.18));
-    roomRoot.add(floorLampBase, floorLampStem, floorLampShade);
+    lighting.floorLamp.position.set(rx(4.46), 0.006, rz(5.18));
+    roomRoot.add(lighting.floorLamp);
 
     const sideTableTop = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.034, 20), mOak));
     sideTableTop.position.set(rx(3.62), 0.51, rz(5.04));
@@ -666,45 +851,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     sideTableStem.position.set(rx(3.62), 0.25, rz(5.04));
     roomRoot.add(sideTableTop, sideTableStem);
 
-    // ================= 6. SPACIOUS OAK DESK + OPEN DIARY + DESK CHAIR =================
+    // ================= 6. HANDCRAFTED SOLID-OAK WRITING DESK + PERSONAL OBJECTS + DESK CHAIR =================
     const deskGroup = new THREE.Group();
     roomRoot.add(deskGroup);
-    const deskSurface = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.38, 0.06, 0.68, 3, 0.018), mOak));
-    deskSurface.position.set(rx(1.69), 0.75, rz(0.4));
-    deskGroup.add(deskSurface);
-    [
-      [1.06, 0.12], [2.32, 0.12], [1.06, 0.68], [2.32, 0.68],
-    ].forEach(([lx, lz]) => {
-      const leg = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.74, 10), mOak));
-      leg.position.set(rx(lx), 0.37, rz(lz));
-      deskGroup.add(leg);
-    });
-    const monBody = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.37, 0.038, 2, 0.012), mCharcoal));
-    monBody.position.set(rx(1.54), 1.1, rz(0.2));
-    const monStand = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.16, 10), mCharcoal));
-    monStand.position.set(rx(1.54), 0.85, rz(0.2));
-    const deskMug = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.095, 14), mLinen));
-    deskMug.position.set(rx(1.94), 0.82, rz(0.3));
-    deskGroup.add(monBody, monStand, deskMug);
+    const writingDesk = createWritingDesk3d();
+    writingDesk.desk.position.set(rx(1.69), 0, rz(0.4));
+    deskGroup.add(writingDesk.desk);
 
-    const diaryCover = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.025, 0.27, 2, 0.008), new THREE.MeshStandardMaterial({ color: '#31445B', roughness: 0.85 })));
-    diaryCover.position.set(rx(2.06), 0.79, rz(0.52));
-    diaryCover.rotation.y = -0.18;
-    const diaryPages = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.33, 0.027, 0.24, 2, 0.006), new THREE.MeshStandardMaterial({ map: diaryTex, roughness: 0.92 })));
-    diaryPages.position.set(rx(2.06), 0.8, rz(0.52));
-    diaryPages.rotation.y = -0.18;
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.006, 0.11), mRust);
-    ribbon.position.set(rx(2.09), 0.805, rz(0.66));
-    deskGroup.add(diaryCover, diaryPages, ribbon);
-
-    const tLampBase = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.085, 0.026, 16), mBrass));
-    tLampBase.position.set(rx(2.22), 0.79, rz(0.18));
-    const tLampStem = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.4, 8), mBrass));
-    tLampStem.position.set(rx(2.22), 0.99, rz(0.18));
-    const tLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.15, 16), mLampShade);
-    tLampShade.position.set(rx(2.18), 1.18, rz(0.24));
-    tLampShade.rotation.x = 0.28;
-    deskGroup.add(tLampBase, tLampStem, tLampShade);
+    lighting.deskLamp.position.set(rx(2.22), 0.78, rz(0.18));
+    deskGroup.add(lighting.deskLamp);
     tagHotspot(deskGroup, 'diary');
 
     const dChair = new THREE.Group();
@@ -750,35 +905,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     roomRoot.add(telescopeGroup);
     tagHotspot(telescopeGroup, 'telescope');
 
-    // ================= 8. PLUMP DOUBLE BED + BEDSIDE LEDGE (FAR RIGHT) =================
-    const bedGroup = new THREE.Group();
-    roomRoot.add(bedGroup);
-    const bedFrame = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.26, 2.24, 3, 0.04), mOak));
-    bedFrame.position.set(rx(4.78), 0.16, rz(1.26));
-    const headboard = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.62, 0.92, 0.1, 3, 0.03), mOak));
-    headboard.position.set(rx(4.78), 0.55, rz(0.14));
-    const mattress = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.54, 0.24, 2.16, 4, 0.08), mLinen));
-    mattress.position.set(rx(4.78), 0.38, rz(1.27));
-    const duvet = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.6, 0.23, 1.48, 4, 0.11), mDuvet));
-    duvet.position.set(rx(4.78), 0.54, rz(1.62));
-    const blanket = castRec(new THREE.Mesh(new RoundedBoxGeometry(1.63, 0.17, 0.7, 4, 0.08), mRust));
-    blanket.position.set(rx(4.78), 0.58, rz(1.94));
-    const pilL = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.64, 0.19, 0.45, 4, 0.09), mLinen));
-    pilL.position.set(rx(4.38), 0.59, rz(0.48));
-    pilL.rotation.x = 0.22;
-    const pilR = pilL.clone();
-    pilR.position.x = rx(5.16);
-    const pilOchre = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.17, 0.35, 4, 0.08), mOchre));
-    pilOchre.position.set(rx(4.86), 0.65, rz(0.7));
-    pilOchre.rotation.x = 0.28;
-    bedGroup.add(bedFrame, headboard, mattress, duvet, blanket, pilL, pilR, pilOchre);
-
-    addWallPart(wallRightGroup, 5.22, 1.0, 0.4, W, 1.05, 0.96, mOak);
-    const bedLampBase = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.085, 14), mTerracotta));
-    bedLampBase.position.set(rx(5.44), 1.08, rz(0.56));
-    const bedLampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.118, 0.16, 16), mLampShade);
-    bedLampShade.position.set(rx(5.44), 1.25, rz(0.56));
-    wallRightGroup.add(bedLampBase, bedLampShade);
+    // ================= 8. HANDCRAFTED SOLID-OAK BED & SCULPTED TEXTILES (FAR RIGHT) =================
+    const cozyBed = createCozyBed3d();
+    cozyBed.bed.position.set(rx(4.78), 0, rz(1.26));
+    roomRoot.add(cozyBed.bed);
 
     // ================= 9. WIDE OPEN CENTER LOUNGE =================
     const rugMesh = castRec(
@@ -795,40 +925,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     lounge.stool.position.set(rx(3.56), 0, rz(3.74));
     roomRoot.add(lounge.chair, lounge.stool);
 
-    const plantGroup = new THREE.Group();
-    plantGroup.position.set(rx(4.56), 0, rz(2.9));
-    const pot = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.14, 0.31, 16), mTerracotta));
-    pot.position.y = 0.16;
-    plantGroup.add(pot);
-    const foliageCluster = new THREE.Group();
-    foliageCluster.position.y = 0.31;
-    [
-      [0, 0.46, 0, 0.18],
-      [-0.21, 0.37, 0.09, 0.15],
-      [0.22, 0.35, -0.07, 0.16],
-      [0.07, 0.31, 0.21, 0.14],
-      [-0.14, 0.27, -0.18, 0.14],
-      [0.16, 0.54, 0.11, 0.13],
-    ].forEach(([lx, ly, lz, lr]) => {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, ly, 6), new THREE.MeshStandardMaterial({ color: '#4B6B44' }));
-      stem.position.set(lx * 0.5, ly * 0.5, lz * 0.5);
-      stem.lookAt(lx, ly, lz);
-      const lf = castRec(new THREE.Mesh(new THREE.SphereGeometry(lr, 12, 12), mFoliage));
-      lf.scale.set(1.25, 0.65, 0.9);
-      lf.position.set(lx, ly, lz);
-      foliageCluster.add(stem, lf);
-    });
-    plantGroup.add(foliageCluster);
-    roomRoot.add(plantGroup);
+    plants.floorPlant.position.set(rx(4.56), 0, rz(2.9));
+    roomRoot.add(plants.floorPlant);
 
-    const lanternGroup = new THREE.Group();
-    lanternGroup.position.set(rx(2.96), 2.68, rz(3.05));
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.72, 6), mCharcoal);
-    cord.position.y = 0.46;
-    const lanternOrb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 20), mLantern);
-    lanternOrb.scale.set(1.06, 0.88, 1.06);
-    lanternGroup.add(cord, lanternOrb);
-    roomRoot.add(lanternGroup);
+    lighting.lanternGroup.position.set(rx(2.96), 2.68, rz(3.05));
+    roomRoot.add(lighting.lanternGroup);
 
     // ================= 10. ADORABLE 3D LILI THE CAT =================
     const liliGroup = new THREE.Group();
@@ -895,46 +996,48 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     roomRoot.add(liliGroup);
     tagHotspot(liliGroup, 'lili');
 
-    // ================= 11. REAL-TIME 4-PHASE FRANKFURT LIGHTING =================
-    const hemiLight = new THREE.HemisphereLight('#FFF5E4', '#8A674D', 0.94);
-    scene.add(hemiLight);
+    // ================= 11. COHESIVE 4-PHASE ATMOSPHERE, CONTACT SHADOWS & CORNER AO =================
+    const atmosphere = createRoomAtmosphere3d({
+      scene,
+      renderer,
+      roomRoot,
+      wallFarGroup,
+      wallLeftGroup,
+      wallRightGroup,
+      wallNearGroup,
+      rx,
+      rz,
+      W,
+      D,
+      H,
+      CW,
+      CZ_END,
+      DUCT_X,
+      DUCT_Z,
+      initialPhase: stateRef.current.timePhase,
+      shadowMapSize: initQuality.shadowMapSize,
+    });
 
-    const sunLight = new THREE.DirectionalLight('#FFEED0', 1.4);
-    sunLight.position.set(rx(3.2), 5.2, rz(-4.6));
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 18;
-    sunLight.shadow.camera.left = -5.8;
-    sunLight.shadow.camera.right = 5.8;
-    sunLight.shadow.camera.top = 5.8;
-    sunLight.shadow.camera.bottom = -5.8;
-    sunLight.shadow.bias = -0.0012;
-    scene.add(sunLight);
-
-    const lanternLight = new THREE.PointLight('#FFCA7D', 1.45, 10.5, 1.3);
-    lanternLight.position.set(rx(2.96), 2.52, rz(3.05));
-    roomRoot.add(lanternLight);
-
-    const deskLight = new THREE.PointLight('#FFC170', 1.0, 4.2, 1.5);
-    deskLight.position.set(rx(2.16), 1.1, rz(0.42));
-    roomRoot.add(deskLight);
-
-    const bedLight = new THREE.PointLight('#FFBE6B', 0.95, 4.2, 1.5);
-    bedLight.position.set(rx(5.26), 1.24, rz(0.62));
-    wallRightGroup.add(bedLight);
-
-    const floorLight = new THREE.PointLight('#FFC272', 1.25, 5.8, 1.4);
-    floorLight.position.set(rx(4.42), 1.52, rz(5.12));
-    roomRoot.add(floorLight);
-
-    // ================= RAYCASTING =================
+    // ================= RAYCASTING & ACCIDENTAL-CLICK GUARD =================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let pointerDownPos = { x: 0, y: 0 };
+    const activePointers = new Set<number>();
+    let wasMultiTouch = false;
+    let pointerDownInfo: { id: number; x: number; y: number; time: number; button: number } | null = null;
+    let lastWheelMs = 0;
+
+    // Discrete sculptural objects receive a barely-perceptible tactile scale breath on hover/focus
+    const hoverScaleTargets: Partial<Record<HotspotId, THREE.Object3D>> = {
+      telescope: telescopeGroup,
+      turntable: turntableGroup,
+      spiderman: spideyGroup,
+      lili: liliGroup,
+    };
 
     const getHitHotspot = (clientX: number, clientY: number): HotspotId | null => {
+      if (stateRef.current.hasOverlay) return null;
       const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
@@ -958,8 +1061,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
 
     const handlePointerMove = (e: PointerEvent) => {
+      // Never leave sticky hover labels on touchscreens or while orbiting/dragging
+      if (e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
+        if (hoveredIdRef.current) {
+          hoveredIdRef.current = null;
+          setHoveredInfo(null);
+        }
+        return;
+      }
       const hit = getHitHotspot(e.clientX, e.clientY);
       renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
+      hoveredIdRef.current = hit;
       if (hit) {
         setHoveredInfo({ id: hit, x: e.clientX, y: e.clientY });
       } else {
@@ -968,115 +1080,270 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      pointerDownPos = { x: e.clientX, y: e.clientY };
+      activePointers.add(e.pointerId);
+      if (activePointers.size > 1) {
+        wasMultiTouch = true;
+        pointerDownInfo = null;
+        return;
+      }
+      if (e.button === 0) {
+        pointerDownInfo = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          time: performance.now(),
+          button: e.button,
+        };
+      }
     };
 
     const handlePointerUp = (e: PointerEvent) => {
-      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
-      if (moved > 6) return;
+      activePointers.delete(e.pointerId);
+      const multi = wasMultiTouch;
+      if (activePointers.size === 0) {
+        wasMultiTouch = false;
+      }
+      if (multi || !pointerDownInfo || pointerDownInfo.id !== e.pointerId || e.button !== 0) {
+        pointerDownInfo = null;
+        return;
+      }
+      const moved = Math.hypot(e.clientX - pointerDownInfo.x, e.clientY - pointerDownInfo.y);
+      const heldMs = performance.now() - pointerDownInfo.time;
+      const recentlyWheeled = performance.now() - lastWheelMs < 220;
+      pointerDownInfo = null;
+
+      // Prevent accidental clicks after dragging, pinching, slow holds, or wheel-zooming
+      if (moved > 7 || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
+
       const hit = getHitHotspot(e.clientX, e.clientY);
       if (hit) {
+        hoveredIdRef.current = null;
+        setHoveredInfo(null);
         onSelectRef.current(hit);
       }
+    };
+
+    const handlePointerCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) wasMultiTouch = false;
+      pointerDownInfo = null;
+    };
+
+    const handlePointerLeave = () => {
+      hoveredIdRef.current = null;
+      setHoveredInfo(null);
+    };
+
+    const handleWheel = () => {
+      lastWheelMs = performance.now();
+      hoveredIdRef.current = null;
+      setHoveredInfo(null);
     };
 
     renderer.domElement.addEventListener('pointermove', handlePointerMove);
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
     renderer.domElement.addEventListener('pointerup', handlePointerUp);
+    renderer.domElement.addEventListener('pointercancel', handlePointerCancel);
+    renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
+    renderer.domElement.addEventListener('wheel', handleWheel, { passive: true });
+
+    const transitionTo = (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number) => {
+      if (durationMs <= 16) {
+        camera.position.copy(pos);
+        controls.target.copy(target);
+        camAnim.active = false;
+        controls.update();
+        return;
+      }
+      camAnim.fromPos.copy(camera.position);
+      camAnim.toPos.copy(pos);
+      camAnim.fromTarget.copy(controls.target);
+      camAnim.toTarget.copy(target);
+      camAnim.startMs = performance.now();
+      camAnim.durationMs = durationMs;
+      camAnim.active = true;
+    };
+
+    const getCameraSnapshot = () => ({
+      pos: camera.position.clone(),
+      target: controls.target.clone(),
+    });
+
+    const projVec = new THREE.Vector3();
+    const projectHotspot = (id: HotspotId): { x: number; y: number } | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      projVec.copy(getHotspotWorldPos(id, stateRef.current.liliSpot)).project(camera);
+      if (projVec.z > 1) return null;
+      return {
+        x: Math.max(76, Math.min(rect.width - 76, rect.left + (projVec.x * 0.5 + 0.5) * rect.width)),
+        y: Math.max(72, Math.min(rect.height - 90, rect.top + (-projVec.y * 0.5 + 0.5) * rect.height)),
+      };
+    };
 
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
-      camera.aspect = w / h;
+      if (w <= 0 || h <= 0) return;
+      const asp = w / Math.max(1, h);
+      camera.fov = asp < 0.85 ? 42 : 35;
+      camera.aspect = asp;
       camera.updateProjectionMatrix();
+      controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
+      controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
+      if (!savedCamRef.current && !stateRef.current.zoomTarget) {
+        const fit = getResponsivePreset(VIEW_CAMERAS[stateRef.current.viewMode], w, h);
+        transitionTo(fit.pos, fit.target, 0);
+      }
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
-    // ================= ANIMATION LOOP =================
+    // ================= ANIMATION LOOP (PAUSED AT 0% CPU IN 2D OR INACTIVE TAB!) =================
     let rafId = 0;
+    let disposed = false;
+    let compiledReady = false;
+    let needsImmediateSnap = true;
     let lastTvDraw = -1;
+    let lastWallMask = -1;
+    let lastLiliSpot: LiliSpot | null = null;
+    let lastPhaseRendered: TimePhase | null = null;
+    let lastFrameMs = performance.now();
+    const camOffset = new THREE.Vector3();
     const startMs = performance.now();
 
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      const t = (performance.now() - startMs) / 1000;
+    const renderSingleFrame = (immediate = false) => {
+      const nowMs = performance.now();
+      const rawDtMs = nowMs - lastFrameMs;
+      if (!immediate) {
+        qualityMonitor.recordFrame(rawDtMs);
+        const curProfile = qualityMonitor.getProfile();
+        if (container.dataset.qualityTier !== curProfile.tier) {
+          container.dataset.qualityTier = curProfile.tier;
+          container.dataset.dpr = String(curProfile.pixelRatio);
+        }
+      }
+      const dt = Math.min(0.05, Math.max(0.001, rawDtMs / 1000));
+      lastFrameMs = nowMs;
+      const t = (nowMs - startMs) / 1000;
       const st = stateRef.current;
       const phase = TIME_PHASES[st.timePhase];
+      const reduced = st.reducedMotion;
 
-      // Live animated cartoon right on the 3D TV screen (~30fps)
-      if (t - lastTvDraw > 0.032) {
-        renderTvCartoonFrame(tvCtx, 320, 184, st.tvChannel, t);
-        tvTex.needsUpdate = true;
-        lastTvDraw = t;
-      }
-
-      if (camGoalRef.current.active) {
-        camera.position.lerp(camGoalRef.current.pos, 0.068);
-        controls.target.lerp(camGoalRef.current.target, 0.068);
-        if (
-          camera.position.distanceTo(camGoalRef.current.pos) < 0.02 &&
-          controls.target.distanceTo(camGoalRef.current.target) < 0.02
-        ) {
-          camGoalRef.current.active = false;
+      // Smooth cubic ease-out camera transition (natural, consistent across 60Hz & 120Hz!)
+      if (camAnim.active) {
+        if (immediate || reduced || camAnim.durationMs <= 16) {
+          camera.position.copy(camAnim.toPos);
+          controls.target.copy(camAnim.toTarget);
+          camAnim.active = false;
+        } else {
+          const raw = (nowMs - camAnim.startMs) / camAnim.durationMs;
+          const eased = easeOutCubic(raw);
+          camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, eased);
+          controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, eased);
+          if (raw >= 1) {
+            camAnim.active = false;
+          }
         }
       }
       controls.update();
 
-      const camOffset = camera.position.clone().sub(controls.target);
+      camOffset.copy(camera.position).sub(controls.target);
       wallFarGroup.visible = camOffset.z > -0.6;
       wallNearGroup.visible = camOffset.z < 0.6;
       wallLeftGroup.visible = camOffset.x > -0.6;
       wallRightGroup.visible = camOffset.x < 0.6;
 
-      skyPlane.material = st.timePhase === 'twilight' ? twilightSky : skyMat;
-      skyMat.color.set(phase.skyTop);
-      facadeMat.color.set(phase.facadeColor);
-      oppWinMats.forEach((wm, idx) => {
-        const lit = phase.litWindowsRatio >= [0.1, 0.45, 0.2, 0.55, 0.08, 0.35][idx];
-        wm.color.set(lit ? '#F5C26E' : phase.facadeShadow);
-      });
+      // Live animated cartoon right on the 3D TV screen (adaptive cadence, calm pacing, only when TV wall is visible!)
+      const tvInterval = qualityMonitor.getProfile().tvIntervalSec;
+      if (wallNearGroup.visible && (immediate || (!reduced && t - lastTvDraw > tvInterval))) {
+        renderTvCartoonFrame(tvCtx, 320, 184, st.tvChannel, reduced ? 0.8 : t * 0.72);
+        tvTex.needsUpdate = true;
+        lastTvDraw = t;
+      }
 
-      const isNight = st.timePhase === 'midnight';
-      const isTwilight = st.timePhase === 'twilight';
-      hemiLight.intensity = isNight ? 0.36 : isTwilight ? 0.55 : st.timePhase === 'morning' ? 0.96 : 1.08;
-      hemiLight.color.set(isNight ? '#6E85B0' : isTwilight ? '#8B92B8' : '#FFF7E8');
-      sunLight.intensity = isNight ? 0.22 : isTwilight ? 0.55 : st.timePhase === 'morning' ? 1.55 : 1.35;
-      sunLight.color.set(phase.sunbeamColor);
+      const exteriorKey = `${st.timePhase}:${st.isDecember}`;
+      if (exteriorKey !== lastExteriorKey) {
+        paintExteriorLayers(st.timePhase, st.isDecember);
+        lastExteriorKey = exteriorKey;
+      }
 
-      const lampBoost = 0.3 + phase.lampGlow * 1.6;
-      lanternLight.intensity = lampBoost * 1.55;
-      deskLight.intensity = lampBoost * 1.05;
-      bedLight.intensity = lampBoost * 0.95;
-      floorLight.intensity = lampBoost * 1.3;
-      mLampShade.emissiveIntensity = 0.18 + phase.lampGlow * 0.85;
-      mLantern.emissiveIntensity = 0.22 + phase.lampGlow * 0.95;
+      // Subtle slow outdoor courtyard branch breeze (paused when window wall hidden or reduced motion)
+      if (wallFarGroup.visible && !reduced) {
+        extFore.mesh.position.x = rx(2.98) + Math.sin(t * 0.34) * 0.01;
+        extFore.mesh.rotation.z = Math.sin(t * 0.26 + 0.6) * 0.0035;
+      } else if (reduced) {
+        extFore.mesh.position.x = rx(2.98);
+        extFore.mesh.rotation.z = 0;
+      }
 
-      lanternGroup.rotation.z = Math.sin(t * 0.85) * 0.035;
-      foliageCluster.rotation.z = Math.sin(t * 1.1) * 0.025;
-      candleFlames.forEach((fl, i) => {
-        fl.scale.y = 0.92 + Math.sin(t * 8 + i * 2.1) * 0.14;
-      });
+      const phaseChanged = st.timePhase !== lastPhaseRendered;
+      const sunMoved = atmosphere.update(reduced ? 0 : t, st.timePhase, immediate || reduced);
+      const wallMask =
+        (wallFarGroup.visible ? 1 : 0) |
+        (wallNearGroup.visible ? 2 : 0) |
+        (wallLeftGroup.visible ? 4 : 0) |
+        (wallRightGroup.visible ? 8 : 0);
+      if (sunMoved || wallMask !== lastWallMask || st.liliSpot !== lastLiliSpot) {
+        renderer.shadowMap.needsUpdate = true;
+        lastWallMask = wallMask;
+        lastLiliSpot = st.liliSpot;
+      }
 
+      // Update lamps/candles & desk coffee steam only when visible or when time phase shifts
+      if (immediate || phaseChanged || !reduced) {
+        lighting.update(reduced ? 0 : t, phase.lampGlow);
+        if (wallFarGroup.visible || immediate || phaseChanged) {
+          writingDesk.update(reduced ? 0 : t, phase.lampGlow);
+        }
+        lastPhaseRendered = st.timePhase;
+      }
+
+      // Calm slow ambient sway (pauses cleanly when reduced motion or hidden)
+      if (!reduced) {
+        lighting.lanternGroup.rotation.z = Math.sin(t * 0.42) * 0.018;
+        plants.floorFoliage.rotation.z = Math.sin(t * 0.48) * 0.014;
+        if (wallNearGroup.visible) {
+          plants.shelfVinesGroup.rotation.z = Math.sin(t * 0.42 + 1.1) * 0.011;
+        }
+      } else {
+        lighting.lanternGroup.rotation.z = 0;
+        plants.floorFoliage.rotation.z = 0;
+        plants.shelfVinesGroup.rotation.z = 0;
+      }
+
+      // Seasonal December snow with slow winter breeze drift (delta-time normalized, paused when hidden/reduced!)
       decemberGroup.visible = st.isDecember;
-      if (st.isDecember) {
+      if (st.isDecember && wallFarGroup.visible && !reduced) {
         const pos = snowGeo.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < snowCount; i++) {
-          let sy = pos.getY(i) - 0.0045;
+          let sy = pos.getY(i) - snowSpeed[i] * dt;
           if (sy < 0.98) sy = 2.6;
-          pos.setY(i, sy);
+          const sx = snowBaseX[i] + Math.sin(t * 0.45 + snowPhase[i]) * 0.032;
+          pos.setXY(i, sx, sy);
         }
         pos.needsUpdate = true;
       }
 
-      if (st.isPlayingMusic) {
-        vinylGroup.rotation.y -= 0.035;
+      // Slowly rotating analog vinyl record during playback (paused when hidden or reduced motion!)
+      if (st.isPlayingMusic && wallNearGroup.visible && !reduced) {
+        vinylGroup.rotation.y -= dt * 0.85;
       }
       const targetArmAngle = st.isPlayingMusic ? 0.32 : 0.0;
-      tonearmPivot.rotation.y += (targetArmAngle - tonearmPivot.rotation.y) * 0.08;
+      tonearmPivot.rotation.y += (targetArmAngle - tonearmPivot.rotation.y) * (reduced ? 1 : Math.min(1, dt * 3.5));
 
       spideyGroup.visible = !st.spideySwinging;
+
+      // Subtle damped hover/focus scale breath on discrete interactive 3D objects
+      const activeHover = hoveredIdRef.current;
+      (Object.keys(hoverScaleTargets) as HotspotId[]).forEach((hid) => {
+        const obj = hoverScaleTargets[hid];
+        if (!obj) return;
+        const goalScale = activeHover === hid && !reduced ? 1.022 : 1.0;
+        const s = obj.scale.x + (goalScale - obj.scale.x) * Math.min(1, dt * 7);
+        obj.scale.setScalar(s);
+      });
 
       if (st.liliSpot === 'bed') {
         liliGroup.position.set(rx(4.78), 0.65, rz(1.92));
@@ -1089,38 +1356,145 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         liliGroup.rotation.y = 1.65;
       }
 
+      // Lili the Cat — calm breathing, unhurried blinking, subtle ear twitch & soft tail sway!
       const isPet = st.liliAction === 'pet';
       const isFeed = st.liliAction === 'feed';
       const isPlay = st.liliAction === 'play';
-      liliBodyGroup.scale.y = isPet ? 1.03 + Math.sin(t * 22) * 0.025 : 1 + Math.sin(t * 2.2) * 0.03;
-      lTail.rotation.x = Math.sin(t * (isPlay ? 9 : 2.1)) * 0.25;
+
+      if (!reduced) {
+        liliBodyGroup.scale.y = isPet
+          ? 1.024 + Math.sin(t * 14) * 0.018
+          : 1 + Math.sin(t * 1.25) * 0.022;
+        lTail.rotation.x = Math.sin(t * (isPlay ? 5.2 : 1.05)) * (isPlay ? 0.24 : 0.18);
+        lTail.rotation.z = 0.72 + Math.cos(t * 0.7) * 0.055;
+        // Natural periodic blink (~160ms every 6.2s) + happy warm squint when petted/eating
+        const blinkCycle = t % 6.2;
+        const isBlinking = blinkCycle > 6.02;
+        const eyeScaleY = isPet || isFeed ? 0.26 : isBlinking ? 0.14 : 1.0;
+        lEyeL.scale.y = eyeScaleY;
+        lEyeR.scale.y = eyeScaleY;
+        // Subtle occasional ear twitch every ~8.8s
+        const twitchPhase = t % 8.8;
+        earL.rotation.z = twitchPhase > 8.52 ? Math.sin((twitchPhase - 8.52) * 20) * 0.12 : 0;
+      } else {
+        liliBodyGroup.scale.y = 1;
+        lTail.rotation.x = 0;
+        lTail.rotation.z = 0.72;
+        lEyeL.scale.y = isPet || isFeed ? 0.3 : 1;
+        lEyeR.scale.y = isPet || isFeed ? 0.3 : 1;
+        earL.rotation.z = 0;
+      }
+
       lHeadGroup.rotation.z = isFeed ? -0.35 : isPlay ? 0.16 : 0;
       liliBowl.visible = isFeed;
       liliYarn.visible = isPlay;
-      if (isPlay) {
-        liliYarn.position.y = 0.07 + Math.abs(Math.sin(t * 5.5)) * 0.07;
+      if (isPlay && !reduced) {
+        liliYarn.position.y = 0.07 + Math.abs(Math.sin(t * 3.2)) * 0.055;
+      } else if (isPlay) {
+        liliYarn.position.y = 0.07;
       }
       liliHeart.visible = isPet;
-      if (isPet) {
-        liliHeart.position.y = 0.39 + ((t * 0.35) % 0.22);
+      if (isPet && !reduced) {
+        liliHeart.position.y = 0.39 + ((t * 0.22) % 0.22);
+      } else if (isPet) {
+        liliHeart.position.y = 0.45;
       }
 
       renderer.render(scene, camera);
     };
 
-    animate();
+    const animate = () => {
+      if (disposed || !isActiveRef.current || !pageVisibleRef.current) {
+        rafId = 0;
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
+      const snap = needsImmediateSnap;
+      needsImmediateSnap = false;
+      renderSingleFrame(snap);
+    };
+
+    const startLoop = () => {
+      if (disposed || !compiledReady || !pageVisibleRef.current) return;
+      handleResize();
+      lastFrameMs = performance.now();
+      needsImmediateSnap = true;
+      if (!rafId) {
+        animate();
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    loopControlRef.current = {
+      start: startLoop,
+      stop: stopLoop,
+      transitionTo,
+      getCameraSnapshot,
+      projectHotspot,
+    };
+
+    // Set initial cutaway wall visibility BEFORE compileAsync so hidden back-wall shaders don't delay first paint!
+    const initOffset = camera.position.clone().sub(controls.target);
+    wallFarGroup.visible = initOffset.z > -0.6;
+    wallNearGroup.visible = initOffset.z < 0.6;
+    wallLeftGroup.visible = initOffset.x > -0.6;
+    wallRightGroup.visible = initOffset.x < 0.6;
+
+    // Parallel non-blocking GPU shader compilation (KHR_parallel_shader_compile) so UI never freezes!
+    const finishInit = () => {
+      if (disposed) return;
+      compiledReady = true;
+      renderSingleFrame(true);
+      setIsReady(true);
+      if (isActiveRef.current && pageVisibleRef.current) {
+        startLoop();
+      }
+    };
+
+    if (typeof renderer.compileAsync === 'function') {
+      renderer
+        .compileAsync(scene, camera)
+        .then(finishInit)
+        .catch(finishInit);
+    } else {
+      finishInit();
+    }
 
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      loopControlRef.current = null;
+      stopLoop();
       controls.removeEventListener('start', stopGlide);
       controls.dispose();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+      renderer.domElement.removeEventListener('pointercancel', handlePointerCancel);
+      renderer.domElement.removeEventListener('pointerleave', handlePointerLeave);
+      renderer.domElement.removeEventListener('wheel', handleWheel);
       window.removeEventListener('resize', handleResize);
       lounge.dispose();
-      twilightTexture.dispose();
-      twilightSky.dispose();
+      cozyBed.dispose();
+      plants.dispose();
+      lighting.dispose();
+      writingDesk.dispose();
+      booksGallery.dispose();
+      atmosphere.dispose();
+      portalMaskGeo.dispose();
+      portalMaskMat.dispose();
+      extStreetSkirtGeo.dispose();
+      extStreetSkirtMat.dispose();
+      for (const layer of [extSky, extFar, extMid, extFore]) {
+        layer.tex.dispose();
+        layer.geo.dispose();
+        layer.mat.dispose();
+      }
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -1128,15 +1502,66 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
   }, []);
 
+  const handleKeyboardFocus3D = (id: HotspotId) => {
+    setFocusedId(id);
+    hoveredIdRef.current = id;
+    const pt = loopControlRef.current?.projectHotspot(id);
+    if (pt) {
+      setHoveredInfo({ id, x: pt.x, y: pt.y });
+    }
+  };
+
+  const handleKeyboardBlur3D = () => {
+    setFocusedId(null);
+    hoveredIdRef.current = null;
+    setHoveredInfo(null);
+  };
+
   return (
-    <div className="room-3d-wrap">
-      <div ref={mountRef} className="room-3d-canvas" aria-label="Interactive 3D Cozy Diorama of Amir's Room" />
+    <div className={`room-3d-wrap ${isActive ? '' : 'is-hidden'}`} aria-hidden={!isActive}>
+      <div
+        ref={mountRef}
+        className={`room-3d-canvas ${isReady ? 'is-ready' : ''}`}
+        aria-label="Interactive 3D Cozy Diorama of Amir's Room"
+      />
 
-      <div className="room-3d-hint mono-stamp" aria-hidden="true">
-        Drag to orbit 360° · Scroll to zoom · Click any object
-      </div>
+      {/* Keyboard-only accessible focus layer for 3D objects (invisible until Tabbed!) */}
+      {isActive && isReady && !hasOverlay && (
+        <div className="room-3d-a11y-layer" role="region" aria-label="Interactive objects in 3D room">
+          {ALL_HOTSPOTS.map((id) => {
+            const pt = focusedId === id ? hoveredInfo : null;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="room-3d-a11y-btn"
+                style={pt ? { left: pt.x, top: pt.y } : undefined}
+                aria-label={`${LABELS[id].title} — ${LABELS[id].sub}`}
+                onFocus={() => handleKeyboardFocus3D(id)}
+                onBlur={handleKeyboardBlur3D}
+                onClick={() => onSelectObject(id)}
+              >
+                {LABELS[id].title}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {hoveredInfo && (
+      {isActive && !isReady && (
+        <div className="room-3d-loading mono-stamp" role="status" aria-live="polite">
+          Warming up 3D room…
+        </div>
+      )}
+
+      {isActive && isReady && !hasOverlay && (
+        <div className="room-3d-hint mono-stamp" aria-hidden="true">
+          <span className="hud-label-full">Drag to orbit 360° · Scroll to zoom · Click any object</span>
+          <span className="hud-label-short">Drag to orbit · Pinch to zoom · Tap objects</span>
+        </div>
+      )}
+
+      {isActive && !hasOverlay && hoveredInfo && (
         <div
           className="hover-3d-tag"
           style={{ left: hoveredInfo.x, top: hoveredInfo.y - 18 }}

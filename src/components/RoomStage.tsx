@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Heart, Sparkles, Utensils, X } from 'lucide-react';
 import type { TimePhase } from '../lib/frankfurtTime';
 import type { RoomViewMode } from '../lib/iso';
+import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import { type HotspotId, type LiliSpot, SanctuaryView } from './illustrations/SanctuaryView';
 import { CinemaView } from './illustrations/CinemaView';
-import { Room3DStage } from './Room3DStage';
 import type { LiliAction } from './illustrations/LiliCat';
 import type { TvChannel } from '../lib/tvCartoonCanvas';
+
+const Room3DStage = lazy(() =>
+  import('./Room3DStage').then((m) => ({ default: m.Room3DStage }))
+);
 
 export type RenderDimension = '2d' | '3d';
 
@@ -18,6 +22,9 @@ interface RoomStageProps {
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
   zoomTarget: HotspotId | null;
+  hasOverlay: boolean;
+  reducedMotion: boolean;
+  pageVisible: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
   liliMenuOpen: boolean;
@@ -31,16 +38,32 @@ interface RoomStageProps {
   onCloseLiliMenu: () => void;
 }
 
-// Gentle guided camera zoom focal origins per interactive object
-const CAMERA_ZOOM: Partial<Record<HotspotId, { origin: string; scale: number }>> = {
-  diary: { origin: '66% 36%', scale: 1.32 },
-  photos: { origin: '48% 36%', scale: 1.32 },
-  telescope: { origin: '67% 46%', scale: 1.3 },
-  window: { origin: '72% 28%', scale: 1.24 },
-  turntable: { origin: '72% 48%', scale: 1.34 },
-  tv: { origin: '66% 38%', scale: 1.3 },
-  door: { origin: '84% 46%', scale: 1.28 },
+// View-aware gentle guided camera focus origins for 2D mode
+const CAMERA_ZOOM: Record<RoomViewMode, Partial<Record<HotspotId, { origin: string; scale: number }>>> = {
+  sanctuary: {
+    diary: { origin: '62% 35%', scale: 1.28 },
+    photos: { origin: '44% 31%', scale: 1.28 },
+    telescope: { origin: '66% 49%', scale: 1.26 },
+    window: { origin: '72% 28%', scale: 1.2 },
+    turntable: { origin: '29% 72%', scale: 1.24 },
+    door: { origin: '16% 52%', scale: 1.26 },
+  },
+  cinema: {
+    tv: { origin: '65% 38%', scale: 1.28 },
+    turntable: { origin: '72% 48%', scale: 1.3 },
+    spiderman: { origin: '70% 28%', scale: 1.26 },
+    door: { origin: '84% 64%', scale: 1.26 },
+  },
 };
+
+function getLiliZoom(viewMode: RoomViewMode, liliSpot: LiliSpot): { origin: string; scale: number } {
+  if (viewMode === 'cinema') {
+    return liliSpot === 'armchair' ? { origin: '62% 58%', scale: 1.18 } : { origin: '49% 56%', scale: 1.18 };
+  }
+  if (liliSpot === 'bed') return { origin: '74% 62%', scale: 1.18 };
+  if (liliSpot === 'armchair') return { origin: '39% 59%', scale: 1.18 };
+  return { origin: '71% 39%', scale: 1.2 };
+}
 
 export const RoomStage: React.FC<RoomStageProps> = ({
   renderMode,
@@ -50,6 +73,9 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   isPlayingMusic,
   tvChannel,
   zoomTarget,
+  hasOverlay,
+  reducedMotion,
+  pageVisible,
   liliSpot,
   liliAction,
   liliMenuOpen,
@@ -63,20 +89,77 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   onCloseLiliMenu,
 }) => {
   const [hovered, setHovered] = useState<HotspotId | null>(null);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [hasMounted3D, setHasMounted3D] = useState(renderMode === '3d');
+  const liliPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useModalFocusTrap(liliPopoverRef, liliMenuOpen, true);
+
+  // Mount 3D on demand the moment user switches to 3D, and keep it warm (paused at 0% CPU when back in 2D)
+  useEffect(() => {
+    if (renderMode === '3d') {
+      setHasMounted3D(true);
+    }
+  }, [renderMode]);
+
+  // Reset hovered tag cleanly when switching view sides or opening overlays
+  useEffect(() => {
+    setHovered(null);
+  }, [viewMode, renderMode, hasOverlay]);
+
+  // On roomy desktop viewports, quietly pre-warm the 3D scene during idle time after entering 2D
+  // so clicking 3D feels instant (skipped on mobile to keep 2D memory ultra-light!)
+  useEffect(() => {
+    if (hasMounted3D || window.innerWidth < 820) return;
+    let cancelled = false;
+    const triggerWarm = () => {
+      if (!cancelled) setHasMounted3D(true);
+    };
+    const timer = window.setTimeout(() => {
+      if ('requestIdleCallback' in window) {
+        (window as Window & { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback(
+          triggerWarm,
+          { timeout: 1000 }
+        );
+      } else {
+        triggerWarm();
+      }
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [hasMounted3D]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (renderMode === '3d') return;
+    if (renderMode === '3d' || reducedMotion || hasOverlay) return;
     const nx = e.clientX / window.innerWidth - 0.5;
     const ny = e.clientY / window.innerHeight - 0.5;
-    setParallax({ x: -nx * 14, y: -ny * 9 });
+    setParallax({ x: -nx * 11, y: -ny * 7 });
   };
 
   const handleMouseLeave = () => {
     setParallax({ x: 0, y: 0 });
   };
 
-  const zoom = zoomTarget ? CAMERA_ZOOM[zoomTarget] : undefined;
+  const handleHover2D = (id: HotspotId | null) => {
+    setHovered(id);
+    if (id && !hasInteracted) setHasInteracted(true);
+  };
+
+  const handleSelectWithTrack = (id: HotspotId) => {
+    if (!hasInteracted) setHasInteracted(true);
+    onSelectObject(id);
+  };
+
+  const zoom =
+    zoomTarget === 'lili'
+      ? getLiliZoom(viewMode, liliSpot)
+      : zoomTarget
+        ? CAMERA_ZOOM[viewMode][zoomTarget]
+        : undefined;
+  const isOverlayZoom = Boolean(zoom && zoomTarget !== 'lili');
 
   return (
     <main
@@ -87,67 +170,104 @@ export const RoomStage: React.FC<RoomStageProps> = ({
         if (liliMenuOpen) onCloseLiliMenu();
       }}
     >
-      {renderMode === '3d' ? (
-        <Room3DStage
-          viewMode={viewMode}
-          timePhase={timePhase}
-          isDecember={isDecember}
-          isPlayingMusic={isPlayingMusic}
-          tvChannel={tvChannel}
-          zoomTarget={zoomTarget}
-          liliSpot={liliSpot}
-          liliAction={liliAction}
-          spideySwinging={spideySwinging}
-          onSelectObject={onSelectObject}
-        />
-      ) : (
-        /* Guided Camera & Parallax Container (2D Storybook Gouache) */
-        <div
-          className={`room-camera ${zoom ? 'is-zoomed' : ''}`}
-          style={{
-            transformOrigin: zoom?.origin ?? '50% 50%',
-            transform: zoom
-              ? `scale(${zoom.scale})`
-              : `translate3d(${parallax.x.toFixed(1)}px, ${parallax.y.toFixed(1)}px, 0)`,
-          }}
+      {hasMounted3D && (
+        <Suspense
+          fallback={
+            renderMode === '3d' ? (
+              <div className="room-3d-loading mono-stamp" role="status" aria-live="polite">
+                Loading 3D room…
+              </div>
+            ) : null
+          }
         >
-          <div key={viewMode} className="room-diorama-enter">
-            {viewMode === 'sanctuary' ? (
-              <SanctuaryView
-                timePhase={timePhase}
-                isDecember={isDecember}
-                isPlayingMusic={isPlayingMusic}
-                liliSpot={liliSpot}
-                liliAction={liliAction}
-                hovered={hovered}
-                onHover={setHovered}
-                onSelect={onSelectObject}
-                onFlipToCinema={(focus) => onFlipView('cinema', focus)}
-              />
-            ) : (
-              <CinemaView
-                timePhase={timePhase}
-                isPlayingMusic={isPlayingMusic}
-                tvChannel={tvChannel}
-                liliSpot={liliSpot}
-                liliAction={liliAction}
-                spideySwinging={spideySwinging}
-                hovered={hovered}
-                onHover={setHovered}
-                onSelect={onSelectObject}
-                onFlipToSanctuary={(focus) => onFlipView('sanctuary', focus)}
-              />
-            )}
+          <Room3DStage
+            isActive={renderMode === '3d'}
+            viewMode={viewMode}
+            timePhase={timePhase}
+            isDecember={isDecember}
+            isPlayingMusic={isPlayingMusic}
+            tvChannel={tvChannel}
+            zoomTarget={zoomTarget}
+            hasOverlay={hasOverlay}
+            reducedMotion={reducedMotion}
+            pageVisible={pageVisible}
+            liliSpot={liliSpot}
+            liliAction={liliAction}
+            spideySwinging={spideySwinging}
+            onSelectObject={handleSelectWithTrack}
+          />
+        </Suspense>
+      )}
+
+      {renderMode === '2d' && (
+        /* Guided Camera & Parallax Container (2D Storybook Gouache) */
+        <>
+          <div
+            className={`room-camera ${isOverlayZoom ? 'is-zoomed' : ''}`}
+            style={{
+              transformOrigin: zoom?.origin ?? '50% 50%',
+              transform: reducedMotion
+                ? 'none'
+                : zoom
+                  ? `scale(${zoom.scale})`
+                  : `translate3d(${parallax.x.toFixed(1)}px, ${parallax.y.toFixed(1)}px, 0)`,
+            }}
+          >
+            <div key={viewMode} className="room-diorama-enter">
+              {viewMode === 'sanctuary' ? (
+                <SanctuaryView
+                  timePhase={timePhase}
+                  isDecember={isDecember}
+                  isPlayingMusic={isPlayingMusic}
+                  liliSpot={liliSpot}
+                  liliAction={liliAction}
+                  hovered={hovered}
+                  onHover={handleHover2D}
+                  onSelect={handleSelectWithTrack}
+                  onFlipToCinema={(focus) => {
+                    if (!hasInteracted) setHasInteracted(true);
+                    onFlipView('cinema', focus);
+                  }}
+                />
+              ) : (
+                <CinemaView
+                  timePhase={timePhase}
+                  isPlayingMusic={isPlayingMusic}
+                  tvChannel={tvChannel}
+                  liliSpot={liliSpot}
+                  liliAction={liliAction}
+                  spideySwinging={spideySwinging}
+                  hovered={hovered}
+                  onHover={handleHover2D}
+                  onSelect={handleSelectWithTrack}
+                  onFlipToSanctuary={(focus) => {
+                    if (!hasInteracted) setHasInteracted(true);
+                    onFlipView('sanctuary', focus);
+                  }}
+                />
+              )}
+            </div>
           </div>
-        </div>
+
+          {/* Quiet arrival whisper for discoverability — disappears automatically on first interaction */}
+          <div
+            className={`room-2d-whisper mono-stamp ${hasInteracted || hasOverlay || liliMenuOpen ? 'is-dismissed' : ''}`}
+            aria-hidden="true"
+          >
+            <span className="hud-label-full">Hover or tap objects to explore · Tab to browse</span>
+            <span className="hud-label-short">Tap any object or open Index</span>
+          </div>
+        </>
       )}
 
       {/* Direct In-Room Lili Companion Card (Zero heavy modal!) */}
       {liliMenuOpen && (
         <div
+          ref={liliPopoverRef}
           className="lili-companion-popover"
           onClick={(e) => e.stopPropagation()}
           role="dialog"
+          aria-modal="true"
           aria-label="Interact with Lili the cat"
         >
           <div className="lili-pop-head">
@@ -155,8 +275,13 @@ export const RoomStage: React.FC<RoomStageProps> = ({
               <strong>Lili</strong>
               <span className="mono-stamp"> · ROOMMATE</span>
             </div>
-            <button type="button" onClick={onCloseLiliMenu} aria-label="Close Lili controls">
-              <X size={15} />
+            <button
+              type="button"
+              className="lili-close-btn"
+              onClick={onCloseLiliMenu}
+              aria-label="Close Lili controls"
+            >
+              <X size={16} />
             </button>
           </div>
           <p className="lili-status-line">{liliStatusText}</p>

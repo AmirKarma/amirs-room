@@ -8,7 +8,9 @@ interface LiliCatProps {
   scale?: number;
   action: LiliAction;
   facingLeft?: boolean;
+  isHovered?: boolean;
   onClick: () => void;
+  onHover?: (hovered: boolean) => void;
 }
 
 /**
@@ -22,7 +24,9 @@ export const LiliCat: React.FC<LiliCatProps> = ({
   scale = 1,
   action,
   facingLeft = false,
+  isHovered = false,
   onClick,
+  onHover,
 }) => {
   const isHappy = action === 'pet';
   const isEating = action === 'feed';
@@ -30,12 +34,16 @@ export const LiliCat: React.FC<LiliCatProps> = ({
 
   return (
     <g
-      className="interactive-hotspot lili-group"
+      className={`interactive-hotspot lili-group ${isHovered ? 'is-hovered' : ''}`}
       transform={`translate(${x}, ${y}) scale(${facingLeft ? -scale : scale}, ${scale})`}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
+      onMouseEnter={() => onHover?.(true)}
+      onMouseLeave={() => onHover?.(false)}
+      onFocus={() => onHover?.(true)}
+      onBlur={() => onHover?.(false)}
       role="button"
       tabIndex={0}
       aria-label="Lili the cat — click to pet, feed, or play"

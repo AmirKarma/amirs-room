@@ -4,8 +4,9 @@
 
 .app-shell {
   position: relative;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -26,7 +27,8 @@
   height: 100%;
   display: grid;
   place-items: center;
-  padding: 2rem;
+  padding: max(1.75rem, var(--safe-top)) max(1.25rem, var(--safe-right)) max(1.75rem, var(--safe-bottom)) max(1.25rem, var(--safe-left));
+  overflow-y: auto;
   transition: opacity 0.8s var(--ease-cozy), transform 0.8s var(--ease-cozy);
 }
 
@@ -260,30 +262,32 @@
 }
 
 .room-camera {
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   display: grid;
   place-items: center;
-  transition: transform 0.75s var(--ease-cozy), filter 0.6s ease;
+  transition: transform 0.58s var(--ease-cozy), filter 0.48s var(--ease-cozy);
   will-change: transform;
 }
 
 .room-camera.is-zoomed {
-  filter: blur(2.5px) brightness(0.86);
+  filter: brightness(0.86);
 }
 
 .room-diorama-enter {
   width: 100%;
   height: 100%;
+  min-height: 0;
   display: grid;
   place-items: center;
-  animation: roomFlipIn 0.62s var(--ease-cozy) both;
+  animation: roomFlipIn 0.56s var(--ease-cozy) both;
 }
 
 @keyframes roomFlipIn {
   from {
     opacity: 0;
-    transform: scale(0.955) translateY(10px);
+    transform: scale(0.975) translateY(6px);
   }
   to {
     opacity: 1;
@@ -291,36 +295,104 @@
   }
 }
 
+.room-2d-whisper {
+  position: fixed;
+  top: calc(var(--safe-top) + 0.95rem);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3rem 0.76rem;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  border: 1px solid var(--pill-border);
+  font-size: 0.63rem;
+  pointer-events: none;
+  z-index: 25;
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  max-width: calc(100vw - 1.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.88;
+  transition: opacity 0.32s var(--ease-cozy), transform 0.32s var(--ease-cozy);
+}
+
+.room-2d-whisper.is-dismissed {
+  opacity: 0;
+  transform: translate(-50%, -6px);
+}
+
+@media (max-width: 1040px) {
+  .room-2d-whisper {
+    top: calc(var(--safe-top) + 4.35rem);
+    font-size: 0.58rem;
+    padding: 0.24rem 0.64rem;
+  }
+}
+
 .room-svg {
-  width: 98vw;
-  height: 96vh;
+  width: 100%;
+  height: 100%;
   max-width: 1580px;
+  max-height: 96dvh;
   display: block;
   user-select: none;
 }
 
 /* 3D Interactive Cozy Dollhouse Stage */
 .room-3d-wrap {
-  position: relative;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  animation: roomFlipIn 0.5s var(--ease-cozy) both;
+  transition: opacity 0.24s ease;
+}
+
+.room-3d-wrap.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .room-3d-canvas {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.26s ease;
+}
+
+.room-3d-canvas.is-ready {
+  opacity: 1;
+}
+
+.room-3d-loading {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  color: var(--pill-ink);
+  border: 1px solid var(--pill-border);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  z-index: 25;
 }
 
 .room-3d-canvas canvas {
   display: block;
   outline: none;
+  touch-action: none;
 }
 
 .room-3d-hint {
   position: fixed;
-  top: 1.25rem;
+  top: calc(var(--safe-top) + 1.15rem);
   left: 50%;
   transform: translateX(-50%);
   padding: 0.34rem 0.78rem;
@@ -332,11 +404,24 @@
   pointer-events: none;
   z-index: 25;
   backdrop-filter: blur(6px);
+  white-space: nowrap;
+  max-width: calc(100vw - 1.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1040px) {
+  .room-3d-hint {
+    top: calc(var(--safe-top) + 4.35rem);
+    font-size: 0.58rem;
+    padding: 0.24rem 0.64rem;
+    opacity: 0.8;
+  }
 }
 
 .hover-3d-tag {
   position: fixed;
-  transform: translate(-50%, -100%);
+  translate: -50% -100%;
   background: #FBF5E9;
   color: #2A221C;
   border: 1.4px solid #5A4534;
@@ -401,26 +486,61 @@
   opacity: 1;
 }
 
-/* Interactive object affordance — quiet, tactile, zero cyber glow */
+/* Keyboard-only invisible focus ring layer for 3D objects (zero visual noise for mouse/touch!) */
+.room-3d-a11y-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 24;
+}
+
+.room-3d-a11y-btn {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  opacity: 0;
+  font-size: 0;
+  pointer-events: none;
+}
+
+.room-3d-a11y-btn:focus-visible {
+  opacity: 1;
+  background: rgba(247, 232, 200, 0.14);
+  border: 2px solid var(--accent-ochre);
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(185, 131, 60, 0.22);
+  pointer-events: auto;
+}
+
+/* Interactive object affordance — quiet, tactile, zero garish glow */
 .interactive-hotspot {
   cursor: pointer;
-  transition: filter 0.28s ease;
+  transition: filter 0.24s var(--ease-cozy);
 }
 
 .interactive-hotspot:hover,
 .interactive-hotspot.is-hovered {
-  filter: drop-shadow(0 0 6px rgba(247, 210, 140, 0.58)) brightness(1.04);
+  filter: brightness(1.05) drop-shadow(0 2px 5px rgba(42, 26, 14, 0.24));
+}
+
+.interactive-hotspot:focus-visible {
+  outline: none;
+  filter: brightness(1.06) drop-shadow(0 0 3px rgba(185, 131, 60, 0.65));
 }
 
 .hover-paper-tag {
-  animation: tagPop 0.22s var(--ease-spring) both;
-  filter: drop-shadow(0 8px 16px rgba(30, 20, 12, 0.22));
+  animation: tagPop 0.2s var(--ease-cozy) both;
+  filter: drop-shadow(0 8px 16px rgba(30, 20, 12, 0.2));
 }
 
 @keyframes tagPop {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -428,79 +548,110 @@
   }
 }
 
-/* Living Room Micro-Animations */
+/* Living Room Micro-Animations (calm, unhurried pacing) */
 .lantern-sway {
   transform-box: fill-box;
   transform-origin: top center;
-  animation: gentleSway 7s ease-in-out infinite;
+  animation: gentleSway 12.5s ease-in-out infinite;
 }
 
 .plant-sway {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: gentleSway 6.2s ease-in-out infinite reverse;
+  animation: gentleSway 11s ease-in-out infinite reverse;
+}
+
+.branch-sway {
+  transform-box: fill-box;
+  transform-origin: top left;
+  animation: branchBreeze 11.5s ease-in-out infinite;
+}
+
+.branch-sway-alt {
+  transform-origin: top right;
+  animation-duration: 13.5s;
+  animation-direction: reverse;
 }
 
 @keyframes gentleSway {
-  0%, 100% { transform: rotate(-1.2deg); }
-  50% { transform: rotate(1.3deg); }
+  0%, 100% { transform: rotate(-0.85deg); }
+  50% { transform: rotate(0.95deg); }
+}
+
+@keyframes branchBreeze {
+  0%, 100% { transform: rotate(-1.1deg) translateX(0); }
+  50% { transform: rotate(1.4deg) translateX(1.2px); }
 }
 
 .candle-flame {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: candleFlicker 2.1s ease-in-out infinite;
+  animation: candleFlicker 3.8s ease-in-out infinite;
 }
 
 @keyframes candleFlicker {
-  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.94; }
-  35% { transform: scaleY(1.12) scaleX(0.92); opacity: 1; }
-  70% { transform: scaleY(0.9) scaleX(1.06); opacity: 0.85; }
+  0%, 100% { transform: scaleY(1) scaleX(1) rotate(0deg); opacity: 0.94; }
+  32% { transform: scaleY(1.07) scaleX(0.95) rotate(-1.2deg); opacity: 1; }
+  66% { transform: scaleY(0.95) scaleX(1.03) rotate(1.1deg); opacity: 0.9; }
 }
 
 .tea-steam {
-  animation: steamRise 3.8s ease-in-out infinite;
+  animation: steamRise 6.8s ease-in-out infinite;
+  opacity: 0;
 }
 
 @keyframes steamRise {
-  0% { transform: translateY(2px); opacity: 0.15; }
-  50% { transform: translateY(-4px); opacity: 0.72; }
-  100% { transform: translateY(-9px); opacity: 0; }
+  0% { transform: translateY(2px); opacity: 0; }
+  22% { opacity: 0.54; }
+  72% { transform: translateY(-6px); opacity: 0.32; }
+  100% { transform: translateY(-10px); opacity: 0; }
 }
 
 .window-snow {
-  animation: snowDrift 5.5s linear infinite;
+  animation: snowDrift 9.8s linear infinite;
+}
+
+.window-snow-far {
+  animation: snowDriftFar 13.5s linear infinite;
+  animation-delay: -4s;
 }
 
 @keyframes snowDrift {
-  0% { transform: translate(0, -8px); opacity: 0.2; }
-  20% { opacity: 0.85; }
-  85% { opacity: 0.8; }
+  0% { transform: translate(0, -8px); opacity: 0; }
+  16% { opacity: 0.82; }
+  84% { opacity: 0.78; }
   100% { transform: translate(-8px, 18px); opacity: 0; }
 }
 
+@keyframes snowDriftFar {
+  0% { transform: translate(2px, -6px); opacity: 0; }
+  18% { opacity: 0.58; }
+  84% { opacity: 0.52; }
+  100% { transform: translate(-5px, 16px); opacity: 0; }
+}
+
 .dust-motes {
-  animation: dustFloat 8s ease-in-out infinite;
+  animation: dustFloat 14s ease-in-out infinite;
 }
 
 @keyframes dustFloat {
-  0%, 100% { transform: translate(0, 0); opacity: 0.48; }
-  50% { transform: translate(6px, -8px); opacity: 0.82; }
+  0%, 100% { transform: translate(0, 0); opacity: 0.44; }
+  50% { transform: translate(5px, -7px); opacity: 0.72; }
 }
 
 .twinkle-star {
-  animation: twinkle 3.6s ease-in-out infinite;
+  animation: twinkle 6.2s ease-in-out infinite;
 }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 0.95; }
-  50% { opacity: 0.38; }
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.42; }
 }
 
 .mini-vinyl-spin {
   transform-box: fill-box;
   transform-origin: center;
-  animation: spinMini 2.6s linear infinite;
+  animation: spinMini 6.4s linear infinite;
 }
 
 @keyframes spinMini {
@@ -509,7 +660,7 @@
 }
 
 .music-notes {
-  animation: floatNotes 2.2s ease-out infinite;
+  animation: floatNotes 3.6s ease-out infinite;
 }
 
 @keyframes floatNotes {
@@ -522,53 +673,53 @@
 .lili-breathe {
   transform-box: fill-box;
   transform-origin: bottom center;
-  animation: liliBreathe 3.8s ease-in-out infinite;
+  animation: liliBreathe 5.8s ease-in-out infinite;
 }
 
 @keyframes liliBreathe {
   0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(1.035); }
+  50% { transform: scaleY(1.03); }
 }
 
 .lili-purr {
   transform-box: fill-box;
   transform-origin: center;
-  animation: liliPurr 0.28s ease-in-out infinite;
+  animation: liliPurr 0.42s ease-in-out infinite;
 }
 
 @keyframes liliPurr {
-  0%, 100% { transform: translateY(0) scaleY(1.02); }
-  50% { transform: translateY(-1px) scaleY(1.045); }
+  0%, 100% { transform: translateY(0) scaleY(1.015); }
+  50% { transform: translateY(-1px) scaleY(1.035); }
 }
 
 .lili-tail {
   transform-box: fill-box;
   transform-origin: right bottom;
-  animation: tailSway 4.6s ease-in-out infinite;
+  animation: tailSway 7.4s ease-in-out infinite;
 }
 
 .lili-tail-excited {
-  animation-duration: 0.7s;
+  animation-duration: 1.15s;
 }
 
 @keyframes tailSway {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(7deg); }
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(5.5deg); }
 }
 
 .lili-blink {
   transform-box: fill-box;
   transform-origin: center;
-  animation: catBlink 5.4s ease-in-out infinite;
+  animation: catBlink 7.2s ease-in-out infinite;
 }
 
 @keyframes catBlink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.12); }
+  0%, 93%, 100% { transform: scaleY(1); }
+  96.5% { transform: scaleY(0.12); }
 }
 
 .lili-hearts {
-  animation: heartFloat 1.5s ease-out infinite;
+  animation: heartFloat 2.3s ease-out infinite;
 }
 
 @keyframes heartFloat {
@@ -578,7 +729,7 @@
 }
 
 .lili-yarn {
-  animation: yarnBounce 0.65s ease-in-out infinite alternate;
+  animation: yarnBounce 1.05s ease-in-out infinite alternate;
 }
 
 @keyframes yarnBounce {
@@ -589,10 +740,13 @@
 /* Lili Floating Companion Popover */
 .lili-companion-popover {
   position: fixed;
-  bottom: 5.2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92vw, 355px);
+  bottom: calc(var(--safe-bottom) + 5.2rem);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(calc(100vw - 1.5rem), 355px);
+  max-height: calc(100dvh - 8.5rem);
+  overflow-y: auto;
   background: var(--paper);
   color: #2C231D;
   border: 1.5px solid #594433;
@@ -608,6 +762,21 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 0.35rem;
+}
+
+.lili-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  color: #3E3127;
+  transition: background 0.18s ease;
+}
+
+.lili-close-btn:hover {
+  background: rgba(72, 54, 38, 0.12);
 }
 
 .lili-pop-head strong {
@@ -690,7 +859,7 @@
   flex-direction: column;
   align-items: center;
   transform-origin: top center;
-  animation: spideySwing 3.3s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
+  animation: spideySwing 4.2s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
 }
 
 .spidey-silk-line {
@@ -739,8 +908,8 @@
 }
 
 .hud-top-left {
-  top: 1.1rem;
-  left: 1.25rem;
+  top: calc(var(--safe-top) + 1rem);
+  left: calc(var(--safe-left) + 1.2rem);
   flex-direction: column;
   align-items: flex-start;
   gap: 0.1rem;
@@ -761,19 +930,38 @@
 }
 
 .hud-top-right {
-  top: 1.1rem;
-  right: 1.25rem;
+  top: calc(var(--safe-top) + 1rem);
+  right: calc(var(--safe-right) + 1.2rem);
 }
 
-.hud-bottom-left {
-  bottom: 1.1rem;
-  left: 1.25rem;
+.hud-bottom-dock {
+  position: fixed;
+  left: calc(var(--safe-left) + 1.2rem);
+  right: calc(var(--safe-right) + 1.2rem);
+  bottom: calc(var(--safe-bottom) + 1rem);
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+  pointer-events: none;
+}
+
+.hud-bottom-primary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   flex-wrap: wrap;
+  pointer-events: none;
 }
 
-.hud-bottom-right {
-  bottom: 1.1rem;
-  right: 1.25rem;
+.hud-bottom-dock button,
+.hud-bottom-dock .hud-time-dial {
+  pointer-events: auto;
+}
+
+.hud-label-short {
+  display: none;
 }
 
 .hud-pill {
@@ -840,7 +1028,7 @@
 }
 
 .spin-slow {
-  animation: spinMini 4s linear infinite;
+  animation: spinMini 6.8s linear infinite;
 }
 
 /* Minimalist Linen Room Index Drawer */
@@ -859,8 +1047,10 @@
   background: var(--paper);
   color: #2B221B;
   border-left: 1.5px solid #594534;
-  padding: 1.3rem 1.25rem;
+  padding: calc(var(--safe-top) + 1.15rem) calc(var(--safe-right) + 1.2rem) calc(var(--safe-bottom) + 1.4rem) 1.2rem;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   animation: drawerSlide 0.3s var(--ease-cozy) both;
 }
 
@@ -873,9 +1063,24 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--paper-border);
   margin-bottom: 0.7rem;
+}
+
+.index-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  color: #2B221B;
+  transition: background 0.18s ease;
+}
+
+.index-close-btn:hover {
+  background: var(--paper-warm);
 }
 
 .index-drawer ul {
@@ -917,16 +1122,45 @@
 /* ==========================================================================
    4. SHARED PHYSICAL ARTIFACT BACKDROP & CLOSE BUTTON
    ========================================================================== */
+.overlay-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.overlay-stage.is-closing .artifact-backdrop {
+  animation: overlayExit 0.28s var(--ease-cozy) forwards;
+  pointer-events: none;
+}
+
+.overlay-stage.is-closing .artifact-backdrop > * {
+  animation: cardExit 0.28s var(--ease-cozy) forwards;
+}
+
+@keyframes overlayExit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes cardExit {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(12px) scale(0.985); }
+}
+
 .artifact-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
   background: rgba(22, 17, 13, 0.56);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  padding: 1.2rem;
+  padding: max(1.2rem, var(--safe-top)) max(1.2rem, var(--safe-right)) max(1.2rem, var(--safe-bottom)) max(1.2rem, var(--safe-left));
   overflow-y: auto;
-  animation: fadeIn 0.28s ease both;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  animation: fadeIn 0.34s var(--ease-cozy) both;
 }
 
 .dark-backdrop {
@@ -1000,7 +1234,7 @@
    ========================================================================== */
 .notebook-shell {
   position: relative;
-  width: min(95vw, 960px);
+  width: min(100%, 960px);
   margin-top: 2rem;
   animation: bookSlideUp 0.4s var(--ease-cozy) both;
 }
@@ -1091,6 +1325,8 @@
 .page-header-meta {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin-bottom: 0.7rem;
 }
 
@@ -1187,7 +1423,8 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
   padding-bottom: 0.65rem;
   border-bottom: 1px dashed rgba(95, 76, 56, 0.28);
   margin-bottom: 1.15rem;
@@ -1264,7 +1501,7 @@
    ========================================================================== */
 .turntable-workspace {
   position: relative;
-  width: min(95vw, 940px);
+  width: min(100%, 940px);
   margin-top: 2rem;
   animation: bookSlideUp 0.38s var(--ease-cozy) both;
 }
@@ -1292,6 +1529,8 @@
 .deck-top-meta {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .platter-bay {
@@ -1609,8 +1848,8 @@
    ========================================================================== */
 .photowall-board {
   position: relative;
-  width: min(95vw, 980px);
-  max-height: 88vh;
+  width: min(100%, 980px);
+  max-height: 88dvh;
   overflow-y: auto;
   background: linear-gradient(160deg, #E7DDD0 0%, #D9CCBA 100%);
   color: #2B221B;
@@ -1889,7 +2128,7 @@
    8. TV / CINEMA — LIVE CARTOONS, LETTERBOXD MOVIES & BINGERS SERIES
    ========================================================================== */
 .tv2d-chase-mover {
-  animation: tvChaseSlide 4.2s linear infinite;
+  animation: tvChaseSlide 6.4s linear infinite;
 }
 
 @keyframes tvChaseSlide {
@@ -1902,7 +2141,7 @@
 .tv2d-spidey-pendulum {
   transform-box: fill-box;
   transform-origin: top center;
-  animation: tvSpideyPendulum 2.6s ease-in-out infinite;
+  animation: tvSpideyPendulum 4.2s ease-in-out infinite;
 }
 
 @keyframes tvSpideyPendulum {
@@ -1912,12 +2151,12 @@
 
 .cinema-cabinet {
   position: relative;
-  width: min(95vw, 980px);
+  width: min(100%, 980px);
   animation: bookSlideUp 0.38s var(--ease-cozy) both;
 }
 
 .cinema-cabinet-wide {
-  width: min(96vw, 1020px);
+  width: min(100%, 1020px);
 }
 
 .cinema-grid {
@@ -2417,6 +2656,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   padding: 0.72rem 0.35rem 0.1rem;
   margin-top: 0.35rem;
   border-top: 1px solid rgba(244, 230, 204, 0.08);
@@ -2523,7 +2764,7 @@
    ========================================================================== */
 .telescope-layout {
   position: relative;
-  width: min(95vw, 920px);
+  width: min(100%, 920px);
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 2rem;
@@ -2695,7 +2936,7 @@
    ========================================================================== */
 .postcard-modal {
   position: relative;
-  width: min(94vw, 820px);
+  width: min(100%, 820px);
   background: var(--paper);
   color: #2B221B;
   border: 2px solid #594433;
@@ -2805,54 +3046,311 @@
 }
 
 /* ==========================================================================
-   11. RESPONSIVE MOBILE USABILITY
+   11. RESPONSIVE MOBILE USABILITY, SAFE AREAS & TOUCH TARGETS
    ========================================================================== */
-@media (max-width: 860px) {
-  .room-stage {
-    padding: 0.35rem;
+
+/* Comfortable >= 44px touch targets on phones, tablets & coarse-pointer devices */
+@media (max-width: 860px), (pointer: coarse) {
+  .hud-pill {
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
   }
 
-  .room-camera {
-    width: 112vw;
+  .hud-mode-switch {
+    min-height: 44px;
+    padding: 0;
   }
 
-  .hud-bottom-left {
-    bottom: 0.75rem;
-    left: 0.75rem;
-    right: 0.75rem;
-    justify-content: space-between;
-  }
-
-  .hud-bottom-right {
-    bottom: 4.1rem;
-    right: 0.75rem;
+  .mode-switch-btn {
+    min-height: 44px;
+    min-width: 46px;
+    padding: 0.35rem 0.62rem;
+    justify-content: center;
   }
 
   .hud-time-dial {
-    overflow-x: auto;
-    max-width: 100%;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .time-dot-btn,
+  .time-snow-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.35rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .index-close-btn,
+  .lili-close-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .index-item-btn {
+    min-height: 48px;
+    padding: 0.72rem 0.75rem;
+  }
+
+  .lili-btn,
+  .lili-spot-chip,
+  .artifact-close,
+  .tv-power-btn,
+  .tv-tab-btn,
+  .ribbon-tab,
+  .ch-btn,
+  .media-filter-pill,
+  .curiosity-chip,
+  .page-turn-btn,
+  .tactile-btn,
+  .deck-switch,
+  .door-enter-btn {
+    min-height: 44px;
+  }
+
+  .lili-spot-chip,
+  .curiosity-chip {
+    padding: 0.35rem 0.78rem;
+  }
+
+  .celestial-pin {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+/* Mobile & Tablet Overlays: Zero Horizontal Overflow, Single Smooth Scroll, Always-Accessible Close */
+@media (max-width: 860px), (max-height: 540px) {
+  .artifact-backdrop {
+    align-items: start;
+    padding: max(0.7rem, var(--safe-top)) max(0.65rem, var(--safe-right)) max(1.4rem, var(--safe-bottom)) max(0.65rem, var(--safe-left));
+  }
+
+  .notebook-shell,
+  .turntable-workspace,
+  .postcard-modal {
+    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .telescope-layout {
+    margin-top: 0;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .notebook-shell > .artifact-close {
+    order: -1;
+    position: sticky;
+    top: 0;
+    align-self: flex-end;
+    margin-bottom: 0.45rem;
+    z-index: 20;
+  }
+
+  .turntable-workspace > .artifact-close,
+  .postcard-modal > .artifact-close {
+    position: sticky;
+    top: 0;
+    align-self: flex-end;
+    margin-bottom: 0.6rem;
+    z-index: 20;
+  }
+
+  .telescope-layout > .artifact-close {
+    position: sticky;
+    top: 0;
+    justify-self: end;
+    z-index: 20;
+  }
+
+  /* Diary: eliminate nested scroll containers & prevent RTL couplet squeeze */
+  .notebook-ribbons {
+    padding-left: 0.35rem;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+
+  .ribbon-tab {
+    padding: 0.45rem 0.72rem 0.52rem;
+    font-size: 0.8rem;
+  }
+
+  .notebook-cover {
+    padding: 8px;
   }
 
   .notebook-spread {
     grid-template-columns: 1fr;
-    max-height: 78vh;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
   }
 
   .notebook-spine {
     display: none;
   }
 
+  .notebook-page {
+    padding: 1.15rem 1rem;
+    overflow-y: visible;
+  }
+
   .notebook-index {
-    max-height: 210px;
+    max-height: none;
     border-bottom: 1.5px solid rgba(72, 54, 38, 0.2);
   }
 
-  .turntable-grid,
+  .persian-beyt {
+    grid-template-columns: 1fr;
+    text-align: center;
+    gap: 0.25rem;
+    font-size: 1.06rem;
+  }
+
+  /* Turntable: scale analog platter proportionally down to 320px */
+  .turntable-grid {
+    grid-template-columns: 1fr;
+    gap: 0.95rem;
+  }
+
+  .deck-plinth {
+    padding: 1rem;
+    overflow: hidden;
+  }
+
+  .platter-bay {
+    width: min(264px, 68vw, 48dvh);
+    height: min(264px, 68vw, 48dvh);
+  }
+
+  .vinyl-disc {
+    width: 91%;
+    height: 91%;
+  }
+
+  .vinyl-label {
+    width: 34%;
+    height: 34%;
+  }
+
+  .vinyl-label-title {
+    margin-bottom: 16px;
+    font-size: 0.48rem;
+  }
+
+  .tonearm-assembly {
+    right: -12px;
+    height: 76%;
+    transform-origin: 22px 18px;
+  }
+
+  .tonearm-rod {
+    height: 62%;
+  }
+
+  .deck-controls {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .liner-notes-card {
+    padding: 1.15rem 1.05rem;
+  }
+
+  .sleeve-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Photo Wall: single scroll container & responsive pinboard */
+  .photowall-board {
+    max-height: none;
+    overflow: visible;
+    padding: 1.05rem 0.95rem 1.4rem;
+  }
+
+  .photowall-header {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .photowall-header h2 {
+    font-size: 1.42rem;
+  }
+
+  .pinboard-canvas {
+    grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+    gap: 1.25rem;
+    padding: 0.35rem 0.1rem;
+  }
+
+  .flip-card {
+    width: min(92vw, 420px);
+    height: min(410px, 72dvh);
+  }
+
+  /* Cinema / TV: single scroll container & compact wrap tabs */
   .cinema-grid,
-  .connect-panel-grid,
-  .telescope-layout,
+  .connect-panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tv-bezel {
+    max-height: none;
+    overflow: visible;
+    padding: 0.85rem 0.85rem 0.75rem;
+  }
+
+  .tv-input-bar {
+    gap: 0.38rem;
+  }
+
+  .tv-tab-btn {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.78rem;
+  }
+
+  .tv-panel-scroll {
+    overflow-y: visible;
+    padding-right: 0;
+  }
+
+  .poster-shelf-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(132px, 44%), 1fr));
+    gap: 0.7rem;
+  }
+
+  .series-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .connect-form-row {
+    flex-direction: column;
+  }
+
+  /* Telescope: clean eyepiece fit on narrow & short screens */
+  .eyepiece-ring {
+    width: min(76vw, 54dvh, 380px);
+    height: min(76vw, 54dvh, 380px);
+    margin: 0 auto 1.65rem;
+  }
+
+  .curiosity-card {
+    padding: 1.15rem 1.05rem;
+  }
+
+  /* Room Door Postcard & Guestbook */
+  .postcard-modal {
+    padding: 1.05rem 1rem 1.25rem;
+  }
+
   .postcard-grid {
     grid-template-columns: 1fr;
+    gap: 1.1rem;
   }
 
   .postcard-divider {
@@ -2860,11 +3358,353 @@
     width: 100%;
   }
 
-  .eyepiece-ring {
-    margin: 0 auto 1.2rem;
+  .postcard-notes-list {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+/* Portrait Mobile (<= 720px wide, taller than 480px): Zero-Overlap 2-Row Bottom Dock & Centered 2D Room */
+@media (max-width: 720px) and (min-height: 481px) {
+  .room-stage:not(.is-3d-stage) {
+    padding: calc(var(--safe-top) + 4.4rem) 0.35rem calc(var(--safe-bottom) + 7.25rem);
   }
 
-  .sleeve-row {
-    grid-template-columns: repeat(2, 1fr);
+  .hud-bottom-dock {
+    left: calc(var(--safe-left) + 0.65rem);
+    right: calc(var(--safe-right) + 0.65rem);
+    bottom: calc(var(--safe-bottom) + 0.65rem);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .hud-bottom-primary {
+    display: contents;
+  }
+
+  .hud-flip-btn {
+    order: 1;
+  }
+
+  .hud-vinyl-pill {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .hud-time-dial {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+    max-width: 380px;
+    margin: 0 auto;
+  }
+
+  .time-dot-btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding: 0.35rem 0.25rem;
+  }
+
+  .time-snow-btn {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .hud-label-full {
+    display: none;
+  }
+
+  .hud-label-short {
+    display: inline;
+  }
+
+  .lili-companion-popover {
+    bottom: calc(var(--safe-bottom) + 7.35rem);
+  }
+}
+
+/* Compact Phone Header (<= 520px): Guarantee Zero Top-Left / Top-Right Overlap */
+@media (max-width: 520px) {
+  .hud-top-left {
+    top: calc(var(--safe-top) + 0.6rem);
+    left: calc(var(--safe-left) + 0.65rem);
+    min-height: 44px;
+    justify-content: center;
+    max-width: calc(100vw - 216px);
+  }
+
+  .room-whisper-title {
+    font-size: 0.96rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .room-whisper-sub {
+    font-size: 0.58rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .hud-top-right {
+    top: calc(var(--safe-top) + 0.6rem);
+    right: calc(var(--safe-right) + 0.65rem);
+    gap: 0.35rem;
+  }
+
+  .hud-pill {
+    padding: 0.42rem 0.72rem;
+    font-size: 0.78rem;
+    gap: 0.35rem;
+  }
+
+  .mode-switch-btn {
+    padding: 0.32rem 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .vinyl-pill-text {
+    max-width: 88px;
+  }
+}
+
+/* Ultra-Narrow Phones (320px–359px, e.g. iPhone SE 1st Gen): Icon-Only Index & Unclipped Brand Whisper */
+@media (max-width: 359px) {
+  .hud-top-left {
+    max-width: calc(100vw - 178px);
+  }
+
+  .room-whisper-sub {
+    display: none;
+  }
+
+  .hud-index-btn {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .hud-index-label {
+    display: none;
+  }
+
+  .hud-pill {
+    padding: 0.4rem 0.62rem;
+    font-size: 0.74rem;
+  }
+
+  .vinyl-pill-text {
+    max-width: 68px;
+  }
+
+  .time-dot-btn {
+    font-size: 0.66rem;
+  }
+}
+
+/* Short Landscape Phones (e.g. 844x390, 667x375, 568x320): Single Sleek Bottom Row & Unobstructed Room */
+@media (max-height: 480px) {
+  .room-stage:not(.is-3d-stage) {
+    padding: calc(var(--safe-top) + 2.8rem) calc(var(--safe-right) + 0.6rem) calc(var(--safe-bottom) + 3.2rem) calc(var(--safe-left) + 0.6rem);
+  }
+
+  .room-svg {
+    max-height: calc(100dvh - 5.4rem - var(--safe-top) - var(--safe-bottom));
+  }
+
+  .room-3d-hint,
+  .room-2d-whisper {
+    display: none;
+  }
+
+  .hud-top-left {
+    top: calc(var(--safe-top) + 0.5rem);
+    left: calc(var(--safe-left) + 0.85rem);
+    max-width: calc(100vw - 235px);
+  }
+
+  .room-whisper-title {
+    font-size: 0.96rem;
+  }
+
+  .room-whisper-sub {
+    font-size: 0.6rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .hud-top-right {
+    top: calc(var(--safe-top) + 0.5rem);
+    right: calc(var(--safe-right) + 0.85rem);
+    gap: 0.4rem;
+  }
+
+  .hud-bottom-dock {
+    left: calc(var(--safe-left) + 0.85rem);
+    right: calc(var(--safe-right) + 0.85rem);
+    bottom: calc(var(--safe-bottom) + 0.5rem);
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .hud-bottom-primary {
+    flex-wrap: nowrap;
+    gap: 0.42rem;
+    min-width: 0;
+  }
+
+  .hud-label-full {
+    display: none;
+  }
+
+  .hud-label-short {
+    display: inline;
+  }
+
+  .hud-pill {
+    min-height: 40px;
+    padding: 0.35rem 0.72rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .hud-mode-switch {
+    min-height: 40px;
+  }
+
+  .mode-switch-btn {
+    min-height: 36px;
+    min-width: 44px;
+    padding: 0.25rem 0.52rem;
+  }
+
+  .time-dot-btn,
+  .time-snow-btn {
+    min-height: 40px;
+    min-width: 44px;
+    padding: 0.25rem 0.42rem;
+    font-size: 0.68rem;
+  }
+
+  .lili-companion-popover {
+    bottom: calc(var(--safe-bottom) + 3.6rem);
+    max-height: calc(100dvh - 4.8rem);
+  }
+
+  .door-stage {
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+
+  .door-frame {
+    width: 165px;
+    height: 262px;
+  }
+
+  .door-panel-top {
+    height: 100px;
+  }
+
+  .door-panel-bottom {
+    height: 86px;
+  }
+
+  .door-plate {
+    top: 34px;
+    padding: 4px 10px;
+  }
+
+  .door-sticky-note {
+    top: 90px;
+    left: 14px;
+    font-size: 0.64rem;
+  }
+}
+
+@media (max-height: 480px) and (max-width: 610px) {
+  .hud-vinyl-pill .vinyl-pill-text {
+    display: none;
+  }
+
+  .hud-index-label {
+    display: none;
+  }
+
+  .hud-index-btn {
+    width: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   12. INACTIVE TAB PAUSING & PREFERS-REDUCED-MOTION ACCESSIBILITY
+   ========================================================================== */
+.app-shell.is-page-hidden *,
+.app-shell.is-page-hidden *::before,
+.app-shell.is-page-hidden *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lantern-sway,
+  .plant-sway,
+  .branch-sway,
+  .candle-flame,
+  .tea-steam,
+  .window-snow,
+  .window-snow-far,
+  .dust-motes,
+  .twinkle-star,
+  .mini-vinyl-spin,
+  .music-notes,
+  .lili-breathe,
+  .lili-purr,
+  .lili-tail,
+  .lili-blink,
+  .lili-hearts,
+  .lili-yarn,
+  .spin-slow,
+  .tv2d-chase-mover,
+  .tv2d-spidey-pendulum {
+    animation: none !important;
+  }
+
+  .tea-steam {
+    opacity: 0.35;
+  }
+
+  .room-camera,
+  .room-3d-wrap,
+  .room-3d-canvas,
+  .room-2d-whisper,
+  .interactive-hotspot,
+  .tactile-btn,
+  .hud-pill {
+    transition-duration: 0.08s !important;
+  }
+
+  .room-diorama-enter,
+  .hover-paper-tag,
+  .hover-3d-tag,
+  .lili-companion-popover,
+  .artifact-backdrop,
+  .notebook-shell,
+  .index-drawer {
+    animation-duration: 0.12s !important;
+  }
+
+  .spidey-swing-pendulum {
+    animation: fadeIn 0.2s ease both !important;
   }
 }
