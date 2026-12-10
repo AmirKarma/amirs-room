@@ -114,9 +114,14 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   onSetDown,
 }) => {
   const [activeLang, setActiveLang] = useState<JournalLang>(initialFilter || 'en');
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
-  );
+  const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile-portrait' | 'mobile-landscape'>(() => {
+    if (typeof window === 'undefined') return 'desktop';
+    if (window.innerWidth <= 768 && window.innerHeight > window.innerWidth) return 'mobile-portrait';
+    if (window.innerWidth <= 960 && window.innerHeight <= 540) return 'mobile-landscape';
+    return 'desktop';
+  });
+  const isMobile = viewportMode !== 'desktop';
+  const isMobilePortrait = viewportMode === 'mobile-portrait';
   const [mobileShowToc, setMobileShowToc] = useState(false);
 
   const visibleEntries = useMemo(() => entries, [entries]);
@@ -156,7 +161,15 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth <= 768);
+    const onResize = () => {
+      if (window.innerWidth <= 768 && window.innerHeight > window.innerWidth) {
+        setViewportMode('mobile-portrait');
+      } else if (window.innerWidth <= 960 && window.innerHeight <= 540) {
+        setViewportMode('mobile-landscape');
+      } else {
+        setViewportMode('desktop');
+      }
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -666,11 +679,11 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
       <div
         ref={spreadRef}
-        className={`nb-spread-anchor ${isMobile ? 'is-mobile' : ''}`}
+        className={`nb-spread-anchor ${isMobilePortrait ? 'is-mobile-portrait' : ''} ${viewportMode === 'mobile-landscape' ? 'is-mobile-landscape' : ''} ${mobileShowToc ? 'showing-toc' : 'showing-reading'}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="nb-bookmarks" role="tablist" aria-label="Notebook languages and contents">
-          {isMobile && (
+          {isMobilePortrait && (
             <button
               type="button"
               className={`nb-bookmark-tab ${mobileShowToc ? 'is-active' : ''} ${activeLang === 'fa' ? 'is-fa' : ''}`}
@@ -695,18 +708,28 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           ))}
         </div>
 
-        <div className="nb-book-surface">
-          {isMobile ? (
-            mobileShowToc ? renderTocPage() : renderReadingPage()
-          ) : (
-            <>
-              {renderTocPage()}
+        {/* Continuous two-page physical open book on ALL viewports (on mobile portrait, slides smoothly across the oak desk with the opposite page, spine & olive ribbon visibly peeking!) */}
+        <div className="nb-book-viewport">
+          <div className="nb-book-cover-frame">
+            <div className="nb-book-surface">
+              <div
+                className="nb-page-slot nb-slot-left"
+                onClick={isMobilePortrait && !mobileShowToc ? () => setMobileShowToc(true) : undefined}
+              >
+                {renderTocPage()}
+              </div>
               <div className="nb-spine-shadow" aria-hidden="true" />
               <div className="nb-olive-ribbon" aria-hidden="true" />
-              {renderReadingPage()}
-            </>
-          )}
-          {renderCurvedTurnOverlay()}
+              <div
+                className="nb-page-slot nb-slot-right"
+                onClick={isMobilePortrait && mobileShowToc ? () => setMobileShowToc(false) : undefined}
+              >
+                {renderReadingPage()}
+              </div>
+              {renderCurvedTurnOverlay()}
+            </div>
+            <div className="nb-olive-ribbon-tail" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </div>

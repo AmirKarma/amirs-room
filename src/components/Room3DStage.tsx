@@ -192,8 +192,9 @@ function getResponsivePreset(
   const target = new THREE.Vector3(...preset.target);
   const pos = new THREE.Vector3(...preset.pos);
   if (aspect < 0.95) {
-    // Portrait phone & narrow tablet framing: pull smoothly back so the entire room fits with clean side margins!
-    const distScale = Math.min(2.45, Math.max(1.04, 1.22 / Math.pow(aspect, 0.8)));
+    // Portrait phone & narrow tablet framing: keep the 15 m² room intimate & lush like desktop
+    // while still framing bed, desk, window, armchair, and gallery wall cleanly!
+    const distScale = Math.min(1.88, Math.max(1.04, 1.04 / Math.pow(aspect, 0.66)));
     pos.sub(target).multiplyScalar(distScale).add(target);
   } else if (aspect > 1.85 || height < 480) {
     // Mobile landscape / short wide viewports: gentle pull-back so bed & front floor tip never clip vertically!
