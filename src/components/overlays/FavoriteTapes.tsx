@@ -13,8 +13,7 @@ export interface FavoriteTape {
   art: string;
   artwork: string;
   poster?: string;
-  searchTerms?: string;
-  fallbackSearch?: string;
+  trailerId: string;
 }
 
 const tapes: FavoriteTape[] = tapeCatalog;

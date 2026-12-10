@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createNotebook3d } from './notebook3d';
 
 /**
  * Handcrafted Lived-In Writing Desk & Personal Objects for Amir's Room (3D)
@@ -140,130 +141,6 @@ function createDeskOakTextures() {
   bumpMap.anisotropy = 4;
 
   return { map, bumpMap };
-}
-
-function createBookclothTexture(baseHex = '#2D4259') {
-  const w = 128;
-  const h = 128;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, w, h);
-
-  // Fine woven bookbinder's linen warp & weft
-  for (let y = 0; y < h; y += 2) {
-    ctx.fillStyle = y % 4 === 0 ? 'rgba(255,250,240,0.06)' : 'rgba(10,16,26,0.09)';
-    ctx.fillRect(0, y, w, 1);
-  }
-  for (let x = 0; x < w; x += 2) {
-    ctx.fillStyle = x % 4 === 0 ? 'rgba(255,250,240,0.05)' : 'rgba(10,16,26,0.08)';
-    ctx.fillRect(x, 0, 1, h);
-  }
-  // Subtle debossed border trim near edges
-  ctx.strokeStyle = 'rgba(218, 186, 128, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(7, 7, w - 14, h - 14);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function createOpenDiarySpreadTexture() {
-  const w = 512;
-  const h = 360;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-
-  // Warm laid-cotton cream paper base
-  ctx.fillStyle = '#FBF3E2';
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle paper fibers & warm vignette along outer deckle edge
-  const rng = makeRng(8842);
-  for (let i = 0; i < 320; i++) {
-    ctx.fillStyle = rng() > 0.5 ? 'rgba(196, 174, 140, 0.14)' : 'rgba(255, 255, 248, 0.22)';
-    ctx.fillRect(rng() * w, rng() * h, 2 + rng() * 6, 1);
-  }
-
-  // Soft spine gutter shadow down the center
-  const gutter = ctx.createLinearGradient(w * 0.44, 0, w * 0.56, 0);
-  gutter.addColorStop(0, 'rgba(90, 68, 46, 0)');
-  gutter.addColorStop(0.47, 'rgba(84, 62, 42, 0.26)');
-  gutter.addColorStop(0.5, 'rgba(56, 40, 26, 0.36)');
-  gutter.addColorStop(0.53, 'rgba(84, 62, 42, 0.24)');
-  gutter.addColorStop(1, 'rgba(90, 68, 46, 0)');
-  ctx.fillStyle = gutter;
-  ctx.fillRect(w * 0.44, 0, w * 0.12, h);
-
-  // Delicate notebook ruling lines on both pages
-  ctx.strokeStyle = 'rgba(164, 146, 122, 0.34)';
-  ctx.lineWidth = 1;
-  for (let y = 52; y < h - 32; y += 22) {
-    ctx.beginPath();
-    ctx.moveTo(26, y);
-    ctx.lineTo(w * 0.455, y);
-    ctx.moveTo(w * 0.545, y);
-    ctx.lineTo(w - 26, y);
-    ctx.stroke();
-  }
-
-  // Left page: subtle date stamp, German/English handwritten rhythm & small margin crescent/cup doodle
-  ctx.fillStyle = '#8F5B3C';
-  ctx.fillRect(32, 28, 64, 5);
-
-  ctx.strokeStyle = 'rgba(52, 42, 34, 0.72)';
-  ctx.lineWidth = 2.1;
-  ctx.lineCap = 'round';
-  const leftLines = [70, 92, 114, 136, 180, 202, 224];
-  leftLines.forEach((ly, idx) => {
-    const len = 148 + ((idx * 37) % 42) - (idx === 3 ? 52 : 0);
-    ctx.beginPath();
-    ctx.moveTo(32, ly);
-    for (let x = 32; x < 32 + len; x += 14) {
-      ctx.quadraticCurveTo(x + 7, ly + ((x + idx * 5) % 5) - 2.5, x + 14, ly + ((x + idx) % 3) - 1);
-    }
-    ctx.stroke();
-  });
-
-  // Charming tiny ink crescent moon & star sketch in lower-left margin
-  ctx.strokeStyle = 'rgba(66, 78, 98, 0.65)';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.arc(62, 282, 13, 0.4, Math.PI * 1.6);
-  ctx.quadraticCurveTo(56, 282, 62 + Math.cos(0.4) * 13, 282 + Math.sin(0.4) * 13);
-  ctx.stroke();
-
-  // Right page: poetic Persian (RTL!) flowing calligraphic lines right-aligned!
-  ctx.fillStyle = '#9C4D3A';
-  ctx.fillRect(w - 94, 28, 62, 5);
-
-  ctx.strokeStyle = 'rgba(46, 38, 32, 0.76)';
-  ctx.lineWidth = 2.3;
-  const rightLines = [70, 92, 114, 158, 180, 202, 246, 268];
-  rightLines.forEach((ry, idx) => {
-    const len = 135 + ((idx * 43) % 52) - (idx === 2 || idx === 5 ? 45 : 0);
-    const startX = w - 32;
-    ctx.beginPath();
-    ctx.moveTo(startX, ry);
-    for (let step = 0; step < len; step += 16) {
-      const cx = startX - step - 8;
-      const ex = startX - step - 16;
-      const dip = (step / 16 + idx) % 2 === 0 ? 3.2 : -2.4;
-      ctx.quadraticCurveTo(cx, ry + dip, ex, ry);
-    }
-    ctx.stroke();
-  });
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
 }
 
 function createPageEdgeTexture() {
@@ -519,27 +396,8 @@ function createSteamWispTexture() {
 }
 
 // ============================================================================
-// 2. CUSTOM SCULPTED GEOMETRIES (ARCHED OPEN DIARY PAGES, HOLLOW STONEWARE MUG)
+// 2. CUSTOM SCULPTED GEOMETRIES (HOLLOW STONEWARE MUG, TERRACOTTA CUP)
 // ============================================================================
-function buildArchedOpenPagesGeometry(width = 0.315, depth = 0.225, thickness = 0.015): THREE.BufferGeometry {
-  // Sculpted open book page surface with authentic dipped center spine crease & gracefully arched left/right leaves
-  const segX = 28;
-  const segZ = 8;
-  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const nx = Math.abs(x) / (width * 0.5); // 0 at center spine gutter -> 1 at outer page edge
-    // Smooth book-leaf arch: dips cleanly into center binding crease, arches gently across mid-page, settles at edge
-    const arch = Math.sin(Math.pow(nx, 0.72) * Math.PI) * 0.011 + nx * 0.004;
-    pos.setY(i, thickness + arch);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
 /** True hollow ceramic stoneware mug with realistic wall thickness (~5mm) & rounded drinking lip */
 function buildHollowMugGeometry(outerR = 0.041, height = 0.088): THREE.BufferGeometry {
   const wall = 0.0055;
@@ -604,8 +462,6 @@ export function createWritingDesk3d() {
   trackTex(oakTex.map);
   trackTex(oakTex.bumpMap);
 
-  const bookclothTex = trackTex(createBookclothTexture('#2C4158'));
-  const diarySpreadTex = trackTex(createOpenDiarySpreadTexture());
   const pageEdgeTex = trackTex(createPageEdgeTexture());
   const monitorScreenTex = trackTex(createMonitorDesktopTexture());
   const mugTex = trackTex(createStonewareMugTexture());
@@ -679,30 +535,10 @@ export function createWritingDesk3d() {
       roughness: 0.7,
     })
   );
-  const mDiaryCover = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: bookclothTex,
-      roughness: 0.88,
-    })
-  );
-  const mDiarySpread = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: diarySpreadTex,
-      roughness: 0.92,
-      side: THREE.DoubleSide,
-    })
-  );
   const mPageEdges = trackMat(
     new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
       roughness: 0.9,
-    })
-  );
-  const mRibbon = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#B8533B',
-      roughness: 0.72,
-      side: THREE.DoubleSide,
     })
   );
   const mMug = trackMat(
@@ -921,78 +757,13 @@ export function createWritingDesk3d() {
   desk.add(kbGroup);
 
   // =========================================================================
-  // 4. TEXTURED OPEN INDIGO-LINEN DIARY + STACKED PAGE EDGES + SILK RIBBON + BRASS PEN
+  // 4. INTERACTIVE HANDCRAFTED PHYSICAL NOTEBOOK ("Pages & Fragments")
   //    Room (2.06, 0.78, 0.53) -> Local (0.37, TOP_Y, 0.13)
   // =========================================================================
-  const diaryGroup = new THREE.Group();
-  diaryGroup.position.set(0.37, TOP_Y, 0.13);
-  diaryGroup.rotation.y = -0.17;
-
-  // Textured bookcloth indigo hardcover boards (slight overhang around the cream page block)
-  const coverBoard = castRec(new THREE.Mesh(trackGeo(new RoundedBoxGeometry(0.355, 0.012, 0.255, 2, 0.004)), mDiaryCover));
-  coverBoard.position.y = 0.006;
-  diaryGroup.add(coverBoard);
-
-  // Subtle raised spine hinge down the center of the hardcover
-  const spineRidge = new THREE.Mesh(trackGeo(new RoundedBoxGeometry(0.024, 0.014, 0.256, 2, 0.004)), mDiaryCover);
-  spineRidge.position.y = 0.007;
-  diaryGroup.add(spineRidge);
-
-  // Visible stacked cream paper block edges beneath the arched open spread (left & right page blocks!)
-  const pageBlockL = castRec(new THREE.Mesh(trackGeo(new RoundedBoxGeometry(0.155, 0.016, 0.226, 2, 0.002)), mPageEdges));
-  pageBlockL.position.set(-0.08, 0.018, 0);
-  const pageBlockR = castRec(new THREE.Mesh(trackGeo(new RoundedBoxGeometry(0.155, 0.016, 0.226, 2, 0.002)), mPageEdges));
-  pageBlockR.position.set(0.08, 0.018, 0);
-  diaryGroup.add(pageBlockL, pageBlockR);
-
-  // Gracefully arched open pages with Persian + German/English ink handwriting
-  const openPages = castRec(new THREE.Mesh(trackGeo(buildArchedOpenPagesGeometry(0.318, 0.225, 0.026)), mDiarySpread), false, true);
-  diaryGroup.add(openPages);
-
-  // Flowing terracotta-silk ribbon bookmark emerging from center binding crease & draping past front bottom edge (+Z)
-  const ribbonGeo = trackGeo(new THREE.PlaneGeometry(0.02, 0.19, 2, 24));
-  ribbonGeo.rotateX(-Math.PI / 2);
-  // PlaneGeometry after rotateX(-PI/2) has z in [-0.095, +0.095]; shift so z runs cleanly 0 -> +0.19 toward front edge!
-  const rPos = ribbonGeo.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < rPos.count; i++) {
-    const rawX = rPos.getX(i);
-    const rz = rPos.getZ(i) + 0.095; // 0 (spine center) -> +0.19 (front trailing tail on desk!)
-    const t = rz / 0.19;
-    // Slight organic silk S-curve & smooth waterfall drape off the bottom page edge (rz ~ 0.112) onto desk (y = 0.0025)
-    const rxCurve = Math.sin(t * Math.PI * 1.45) * 0.008 + t * 0.014;
-    let ry = 0.0275;
-    if (rz > 0.105) {
-      const drop = Math.min(1, (rz - 0.105) / 0.04);
-      // Smoothstep drop from page height (0.0275) down onto solid oak desk (0.0025)
-      const s = drop * drop * (3 - 2 * drop);
-      ry = THREE.MathUtils.lerp(0.0275, 0.0025, s);
-    }
-    // Classic fishtail V-notch at the trailing silk tip (center column tucked slightly shorter at t === 1)
-    const isCenterTip = Math.abs(rawX) < 0.002 && t > 0.96;
-    const finalZ = isCenterTip ? rz - 0.014 : rz;
-    rPos.setXYZ(i, rawX + rxCurve, ry, finalZ);
-  }
-  ribbonGeo.computeVertexNormals();
-  const ribbonMesh = new THREE.Mesh(ribbonGeo, mRibbon);
-  ribbonMesh.position.set(0.002, 0.001, 0.004);
-  diaryGroup.add(ribbonMesh);
-
-  // Brushed-brass fountain pen resting naturally beside the open diary
-  const penGroup = new THREE.Group();
-  penGroup.position.set(0.205, 0.007, 0.018);
-  penGroup.rotation.y = 0.24;
-  const penBarrel = castRec(new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.0052, 0.0058, 0.118, 10)), mBrass));
-  penBarrel.rotation.x = Math.PI / 2;
-  const penGrip = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.0046, 0.0032, 0.024, 10)), mAnodizedBody);
-  penGrip.rotation.x = Math.PI / 2;
-  penGrip.position.z = 0.068;
-  const penNib = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.0028, 0.014, 6)), mBrass);
-  penNib.rotation.x = Math.PI / 2;
-  penNib.position.z = 0.086;
-  penGroup.add(penBarrel, penGrip, penNib);
-  diaryGroup.add(penGroup);
-
-  desk.add(diaryGroup);
+  const notebook = createNotebook3d();
+  notebook.group.position.set(0.37, TOP_Y, 0.13);
+  notebook.group.rotation.y = -0.17;
+  desk.add(notebook.group);
 
   // =========================================================================
   // 5. HANDCRAFTED STONEWARE COFFEE MUG + CORK COASTER + HANDLE + GENTLE STEAM
@@ -1144,6 +915,7 @@ export function createWritingDesk3d() {
   }
 
   function dispose() {
+    notebook.dispose();
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
@@ -1151,6 +923,7 @@ export function createWritingDesk3d() {
 
   return {
     desk,
+    notebook,
     update,
     dispose,
   };

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Compass, Disc3, Layers, List, Pause, Play, Snowflake, X } from 'lucide-react';
 import { PHASE_ORDER, TIME_PHASES, type TimePhase } from '../lib/frankfurtTime';
+import { ENABLE_2D_MODE } from '../lib/featureFlags';
 import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import type { RoomViewMode } from '../lib/iso';
 import type { HotspotId } from './illustrations/SanctuaryView';
@@ -29,7 +30,7 @@ const INDEX_ITEMS: { id: HotspotId; label: string; hint: string; side: RoomViewM
   { id: 'window', label: 'Window · Frankfurt Sky', hint: 'Shift time of day', side: 'sanctuary' },
   { id: 'turntable', label: 'Turntable · My Soundtrack', hint: 'Analog deck & stories', side: 'cinema' },
   { id: 'tv', label: 'TV · My Cinema', hint: 'Live TV · Letterboxd & Bingers', side: 'cinema' },
-  { id: 'lili', label: 'Lili · My Roommate', hint: 'Pet, feed, or play', side: 'sanctuary' },
+  { id: 'lili', label: 'Zuckerwatte · My Roommate', hint: 'Pet, feed, or play', side: 'sanctuary' },
   { id: 'spiderman', label: 'Spider-Man · Easter Egg', hint: 'Hiding on the TV shelf', side: 'cinema' },
   { id: 'door', label: 'Room Door · Guestbook', hint: 'About Amir & notes', side: 'cinema' },
 ];
@@ -71,28 +72,30 @@ export const RoomHud: React.FC<RoomHudProps> = ({
         <span className="room-whisper-sub">15 m² · Frankfurt · {frankfurtClock}</span>
       </div>
 
-      {/* Discreet Top-Right: 2D vs 3D Mode Switch + Quiet Room Index */}
+      {/* Discreet Top-Right: Optional 2D vs 3D Mode Switch + Quiet Room Index */}
       <div className="hud-corner hud-top-right">
-        <div className="hud-mode-switch" role="group" aria-label="Switch between 2D Storybook and 3D Cozy room">
-          <button
-            type="button"
-            className={`mode-switch-btn ${renderMode === '2d' ? 'is-active' : ''}`}
-            onClick={() => onSelectRenderMode('2d')}
-            aria-pressed={renderMode === '2d'}
-          >
-            <Layers size={13} />
-            <span>2D</span>
-          </button>
-          <button
-            type="button"
-            className={`mode-switch-btn ${renderMode === '3d' ? 'is-active' : ''}`}
-            onClick={() => onSelectRenderMode('3d')}
-            aria-pressed={renderMode === '3d'}
-          >
-            <Box size={13} />
-            <span>3D</span>
-          </button>
-        </div>
+        {ENABLE_2D_MODE && (
+          <div className="hud-mode-switch" role="group" aria-label="Switch between 2D Storybook and 3D Cozy room">
+            <button
+              type="button"
+              className={`mode-switch-btn ${renderMode === '2d' ? 'is-active' : ''}`}
+              onClick={() => onSelectRenderMode('2d')}
+              aria-pressed={renderMode === '2d'}
+            >
+              <Layers size={13} />
+              <span>2D</span>
+            </button>
+            <button
+              type="button"
+              className={`mode-switch-btn ${renderMode === '3d' ? 'is-active' : ''}`}
+              onClick={() => onSelectRenderMode('3d')}
+              aria-pressed={renderMode === '3d'}
+            >
+              <Box size={13} />
+              <span>3D</span>
+            </button>
+          </div>
+        )}
 
         <button
           type="button"

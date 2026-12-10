@@ -1,0 +1,13 @@
+.gallery-plaque{position:absolute;z-index:23;right:5%;top:50%;transform:translateY(-46%);width:min(270px,28vw);box-sizing:border-box;padding:21px;background:#f4ead7;color:#332c25;border:1px solid #bdae96;border-radius:4px;box-shadow:0 12px 35px #18120e55;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;font-family:Georgia,serif}
+.gallery-plaque:not(.gallery-plaque--print){top:auto;bottom:80px;right:20px;transform:translateY(6px)}
+.gallery-plaque.gallery-plaque--visible{opacity:1;pointer-events:auto}
+.gallery-plaque h2{margin:.28em 0;font-size:clamp(20px,2.1vw,30px);line-height:1.04;font-weight:normal}
+.gallery-plaque p{margin:8px 0;font-size:14px;line-height:1.45}
+.gallery-plaque .gallery-plaque__label{font:11px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:#686452}
+.gallery-plaque__controls{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;align-items:center}
+.gallery-plaque button{min-width:36px;min-height:44px;border:1px solid #bdae96;border-radius:3px;padding:4px 8px;background:#eaddc6;color:inherit;cursor:pointer}
+.gallery-plaque button:hover,.gallery-plaque button:focus-visible{background:#d8dac0}
+.gallery-plaque .gallery-plaque__back{border:0;background:transparent;text-decoration:underline;padding-inline:0;margin-top:6px}
+.gallery-plaque__story{max-height:24vh;overflow:auto;white-space:pre-wrap}
+@media(max-width:680px){.gallery-plaque,.gallery-plaque:not(.gallery-plaque--print){width:auto;top:auto;right:12px;left:12px;bottom:100px;transform:none;padding:12px 16px}.gallery-plaque h2{font-size:21px}.gallery-plaque__story{max-height:16vh}}
+@media(prefers-reduced-motion:reduce){.gallery-plaque{transition:none}}

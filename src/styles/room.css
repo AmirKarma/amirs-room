@@ -259,6 +259,7 @@
 
 .room-stage.is-3d-stage {
   padding: 0;
+  z-index: 15;
 }
 
 .room-camera {
@@ -4164,6 +4165,7 @@
 }
 
 .overlay-stage.music-only {
+  z-index: auto;
   pointer-events: none;
 }
 

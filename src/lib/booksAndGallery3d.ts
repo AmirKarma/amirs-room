@@ -1,3 +1,4 @@
+import { printRect, type GalleryPrint } from '../features/memories/types';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
@@ -278,12 +279,12 @@ function createBookPaperEdgeTexture(coverHex: string): THREE.CanvasTexture {
  * Renders a crisp warm archival passepartout mat + center-cropped configurable image asset onto a CanvasTexture.
  * Supports ANY local or remote SVG/JPG/PNG/WebP image URL configured in src/content/photos.json!
  */
-function createFramedPrintCanvasTexture(spec: GalleryFrameSpec): THREE.CanvasTexture {
+function createFramedPrintCanvasTexture(spec: GalleryFrameSpec, size = 440, print?: GalleryPrint, ready?: (ok: boolean) => void): THREE.CanvasTexture {
   const innerW = Math.max(0.1, spec.w - spec.rail * 2);
   const innerH = Math.max(0.1, spec.h - spec.rail * 2);
   const aspect = innerW / innerH;
 
-  const baseSize = 440;
+  const baseSize = size;
   const cw = aspect >= 1 ? baseSize : Math.round(baseSize * aspect);
   const ch = aspect >= 1 ? Math.round(baseSize / aspect) : baseSize;
 
@@ -338,22 +339,10 @@ function createFramedPrintCanvasTexture(spec: GalleryFrameSpec): THREE.CanvasTex
     ctx.clip();
 
     if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-      const imgAspect = img.naturalWidth / img.naturalHeight;
-      const boxAspect = artW / artH;
-      let drawW = artW;
-      let drawH = artH;
-      let dx = artX;
-      let dy = artY;
-      if (imgAspect > boxAspect) {
-        drawH = artH;
-        drawW = artH * imgAspect;
-        dx = artX - (drawW - artW) / 2;
-      } else {
-        drawW = artW;
-        drawH = artW / imgAspect;
-        dy = artY - (drawH - artH) / 2;
-      }
-      ctx.drawImage(img, dx, dy, drawW, drawH);
+      const rect = printRect(artW, artH, img.naturalWidth, img.naturalHeight, print?.crop);
+      ctx.fillStyle = spec.matColor;
+      ctx.fillRect(artX, artY, artW, artH);
+      ctx.drawImage(img, artX + rect.x, artY + rect.y, rect.w, rect.h);
     } else {
       // Soft nostalgic paper placeholder while image loads (usually < 10ms)
       ctx.fillStyle = '#D9CEBC';
@@ -388,8 +377,10 @@ function createFramedPrintCanvasTexture(spec: GalleryFrameSpec): THREE.CanvasTex
   img.onload = () => {
     drawPassepartoutBase(img);
     tex.needsUpdate = true;
+    ready?.(true);
   };
-  img.src = spec.imageUrl;
+  img.onerror = () => ready?.(false);
+  img.src = print?.imageUrl ?? spec.imageUrl;
 
   return tex;
 }
@@ -593,6 +584,11 @@ export function createBooksAndGallery3d(
   // 1. GALLERY WALL ON CHIMNEY BREAST (x = CW, z ~ 0.95..2.85, y ~ 1.10..2.72)
   // =========================================================================
   const galleryGroup = new THREE.Group();
+  const frameMaterials: THREE.MeshStandardMaterial[] = [];
+  const defaultPrints: THREE.CanvasTexture[] = [];
+  const remotePrints = new Map<number, THREE.CanvasTexture>();
+  const requested = new Map<number, string>();
+  let galleryDisposed = false;
 
   GALLERY_FRAMES.forEach((f) => {
     const frameGroup = new THREE.Group();
@@ -639,6 +635,9 @@ export function createBooksAndGallery3d(
         roughness: 0.84,
       })
     );
+    frameGroup.userData.gallerySlot = f.photoIndex;
+    frameMaterials[f.photoIndex] = artMat;
+    defaultPrints[f.photoIndex] = artTex;
     const artPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(innerW + 0.004, innerH + 0.004)), artMat);
     artPlane.rotation.y = Math.PI / 2;
     artPlane.position.set(depth - 0.015, 0, 0);
@@ -849,7 +848,32 @@ export function createBooksAndGallery3d(
     tvShelfGroup.add(bookNode);
   });
 
+  function setPrint(slot: number, print?: GalleryPrint, detail = false) {
+    const source = detail ? print?.detailUrl ?? print?.imageUrl : print?.imageUrl;
+    const key = source ? JSON.stringify([source, print?.crop]) : '';
+    if (requested.get(slot) === key) return;
+    requested.set(slot, key);
+    const material = frameMaterials[slot];
+    const replace = (texture?: THREE.CanvasTexture) => {
+      remotePrints.get(slot)?.dispose();
+      remotePrints.delete(slot);
+      if (texture) remotePrints.set(slot, texture);
+      material.map = texture ?? defaultPrints[slot];
+    };
+    if (!source || !print) { replace(); return; }
+    const texture = createFramedPrintCanvasTexture(GALLERY_FRAMES[slot], detail ? 1280 : 640, { ...print, imageUrl: source }, ok => {
+      if (!ok || galleryDisposed || requested.get(slot) !== key) {
+        texture.dispose();
+        if (!galleryDisposed && requested.get(slot) === key) requested.delete(slot);
+        return;
+      }
+      replace(texture);
+    });
+  }
+
   function dispose() {
+    galleryDisposed = true;
+    remotePrints.forEach(texture => texture.dispose());
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
@@ -857,6 +881,7 @@ export function createBooksAndGallery3d(
 
   return {
     galleryGroup,
+    setPrint,
     chimneyShelvesGroup,
     bookcaseGroup,
     tvShelfGroup,

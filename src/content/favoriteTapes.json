@@ -8,9 +8,8 @@
     "paperColor": "#e6ce9f",
     "art": "hills",
     "artwork": "favorite-tapes/hills.svg",
-    "searchTerms": "Kiarostami",
-    "fallbackSearch": "Taste of Cherry @filmstruck",
-    "poster": "https://cdn.posteritati.com/posters/000/000/053/596/taste-of-cherry-md-web.jpg"
+    "poster": "https://cdn.posteritati.com/posters/000/000/053/596/taste-of-cherry-md-web.jpg",
+    "trailerId": "H2NhAmDv1dw"
   },
   {
     "id": "la-la-land",
@@ -21,8 +20,8 @@
     "paperColor": "#e4d7ed",
     "art": "twilight",
     "artwork": "favorite-tapes/twilight.svg",
-    "searchTerms": "dance",
-    "poster": "https://a.ltrbxd.com/resized/film-poster/2/4/0/3/4/4/240344-la-la-land-0-600-0-900-crop.jpg?v=053670ff84"
+    "poster": "https://a.ltrbxd.com/resized/film-poster/2/4/0/3/4/4/240344-la-la-land-0-600-0-900-crop.jpg?v=053670ff84",
+    "trailerId": "0pdqf4P9MB8"
   },
   {
     "id": "amazing-spider-man",
@@ -33,9 +32,8 @@
     "paperColor": "#ead5bf",
     "art": "city",
     "artwork": "favorite-tapes/city.svg",
-    "searchTerms": "Andrew Garfield",
-    "fallbackSearch": "Amazing Spider-Man Andrew Garfield",
-    "poster": "https://www.sonypictures.com/sites/default/files/styles/max_860x460/public/title-key-art/theamazingspiderman_onesheet_1400x2100.jpg?itok=nt2TuVx1"
+    "poster": "https://www.sonypictures.com/sites/default/files/styles/max_860x460/public/title-key-art/theamazingspiderman_onesheet_1400x2100.jpg?itok=nt2TuVx1",
+    "trailerId": "lpsJ0FBoWXo"
   },
   {
     "id": "howls-moving-castle",
@@ -46,9 +44,8 @@
     "paperColor": "#ebdfb8",
     "art": "meadow",
     "artwork": "favorite-tapes/meadow.svg",
-    "searchTerms": "Ghibli",
-    "fallbackSearch": "Howl’s Moving Castle",
-    "poster": "https://www.ghibli.jp/images/howl.jpg"
+    "poster": "https://www.ghibli.jp/images/howl.jpg",
+    "trailerId": "2x5SejvTMeA"
   },
   {
     "id": "perfect-days",
@@ -59,8 +56,7 @@
     "paperColor": "#e0d9ae",
     "art": "tokyo",
     "artwork": "favorite-tapes/tokyo.svg",
-    "searchTerms": "Wim Wenders",
-    "fallbackSearch": "Perfect Days Wim Wenders",
-    "poster": "https://www.datocms-assets.com/148598/1757708264-perfect-days.jpg?w=480"
+    "poster": "https://www.datocms-assets.com/148598/1757708264-perfect-days.jpg?w=480",
+    "trailerId": "QzZBbX5A1FA"
   }
 ]

@@ -38,12 +38,19 @@ export interface TrackItem {
   story: string;
 }
 
+export interface SoundtrackTransport {
+  pause: () => void;
+  next: () => void;
+  suspend: () => (() => void) | undefined;
+}
+
 interface TurntableOverlayProps {
   selectedCollection: string;
   onCollectionChange: (collection: string) => void;
   onPlayerRecord: (record: YT.VideoData | undefined) => void;
   docked: boolean;
-  transport: React.Ref<{ pause: () => void; next: () => void }>;
+  suspendedForTrailer: boolean;
+  transport: React.Ref<SoundtrackTransport>;
   onDismissMonitor: () => void;
   onOpenDeck: () => void;
   onPlaying: (playing: boolean) => void;
@@ -64,7 +71,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
   selectedCollection,
   onCollectionChange,
   onPlayerRecord,
-  docked, transport, onDismissMonitor, onOpenDeck,
+  docked, suspendedForTrailer, transport, onDismissMonitor, onOpenDeck,
   onPlaying,
   activeTrack,
   isPlaying,
@@ -166,6 +173,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
 
   useImperativeHandle(transport, () => ({
     pause: player.pause,
+    suspend: player.suspend,
     next: activeTrack.playlistId && !activeTrack.videoId ? player.next : handleTrackEnded,
   }));
 
@@ -367,7 +375,7 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
 
             {/* Official Visible YouTube Embedded Listening Monitor (>= 200x200px, ToS-compliant) */}
             {remote && (
-              <div className="yt-monitor-shell">
+              <div className="yt-monitor-shell" inert={suspendedForTrailer} data-trailer-paused={suspendedForTrailer || undefined}>
                 {docked && <div className="room-monitor-controls">
                   <button type="button" className="tactile-btn" onClick={onOpenDeck}>Turntable</button>
                   <button type="button" className="tactile-btn" onClick={onDismissMonitor} aria-label="Close music monitor"><X size={15} /></button>

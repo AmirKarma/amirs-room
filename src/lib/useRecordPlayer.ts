@@ -2,37 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { readPosition, savePosition } from './soundtrackStorage';
 
-let loading: Promise<void> | undefined;
-
-function loadPlayer(): Promise<void> {
-  if (typeof YT !== 'undefined' && YT.Player) return Promise.resolve();
-  if (!loading) {
-    loading = new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      const previous = window.onYouTubeIframeAPIReady;
-      const fail = () => {
-        clearTimeout(timeout);
-        window.onYouTubeIframeAPIReady = previous;
-        script.remove();
-        reject(Error('YouTube player unavailable'));
-      };
-      const timeout = window.setTimeout(fail, 12000);
-      window.onYouTubeIframeAPIReady = () => {
-        clearTimeout(timeout);
-        window.onYouTubeIframeAPIReady = previous;
-        resolve();
-        previous?.();
-      };
-      script.src = 'https://www.youtube.com/iframe_api';
-      script.onerror = fail;
-      document.head.appendChild(script);
-    }).catch(error => {
-      loading = undefined;
-      throw error;
-    });
-  }
-  return loading;
-}
+import { loadYouTubePlayer } from './youtubePlayer';
 
 interface Options {
   selectionId: string;
@@ -112,7 +82,7 @@ export function useRecordPlayer(options: Options) {
       if (!disposed) fail('The monitor could not connect. Open this recording in YouTube Music.');
     }, 15000);
 
-    loadPlayer().then(() => {
+    loadYouTubePlayer().then(() => {
       if (disposed) return;
       const startSeconds = Math.floor(readPosition(positionKey));
       player.current = new YT.Player(target, {
@@ -226,13 +196,19 @@ export function useRecordPlayer(options: Options) {
     }
   }
 
+  function suspend() {
+    const current = player.current;
+    if (!current?.getPlayerState ||
+      ![YT.PlayerState.PLAYING, YT.PlayerState.BUFFERING].includes(current.getPlayerState())) return;
+    current.pauseVideo();
+    return () => {
+      if (player.current === current) requestPlay.current?.();
+    };
+  }
+
   return {
-    mount, message, record, ready, buffering, toggle,
+    mount, message, record, ready, buffering, toggle, suspend,
     pause: () => player.current?.pauseVideo?.(),
     next: () => player.current?.nextVideo?.(),
   };
-}
-
-declare global {
-  interface Window { onYouTubeIframeAPIReady?: () => void; }
 }

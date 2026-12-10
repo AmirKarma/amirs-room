@@ -35,6 +35,10 @@ class AnalogAudioEngine {
     return this.ctx;
   }
 
+  public getRoomAudioBus(): { context: AudioContext; output: GainNode } {
+    return { context: this.ensureContext(), output: this.masterGain! };
+  }
+
   public setVolume(v: number) {
     this.volume = Math.max(0, Math.min(1, v));
     if (this.masterGain && this.ctx) {
@@ -250,6 +254,33 @@ class AnalogAudioEngine {
       if (!this.playing) return;
       seq.play(this.step++);
     }, seq.tempo);
+  }
+
+  public suspendTrack(onPlaying: (playing: boolean) => void) {
+    const request = this.playbackRequest;
+    const audio = this.htmlAudio;
+    if (audio && !audio.paused) {
+      audio.pause();
+      onPlaying(false);
+      return () => {
+        if (this.htmlAudio === audio && this.playbackRequest === request) {
+          void audio.play().catch(() => onPlaying(false));
+        }
+      };
+    }
+    if (!this.playing || !this.ctx || !this.soundtrackGain) return;
+    const { ctx, soundtrackGain, crackleGain } = this;
+    this.playing = false;
+    soundtrackGain.gain.setValueAtTime(0, ctx.currentTime);
+    crackleGain?.gain.setValueAtTime(0, ctx.currentTime);
+    onPlaying(false);
+    return () => {
+      if (this.playbackRequest !== request) return;
+      this.playing = true;
+      soundtrackGain.gain.setValueAtTime(1, ctx.currentTime);
+      crackleGain?.gain.setValueAtTime(.35, ctx.currentTime);
+      onPlaying(true);
+    };
   }
 
   public stopTrack() {

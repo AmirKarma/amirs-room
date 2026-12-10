@@ -53,7 +53,7 @@ export const DoorEntry: React.FC<DoorEntryProps> = ({ timePhase, frankfurtClock,
             {/* Tiny welcome note pinned with masking tape */}
             <span className="door-sticky-note">
               <span>Tea is warm.</span>
-              <span>Mind Lili by the bed.</span>
+              <span>Mind Zuckerwatte by the bed.</span>
             </span>
           </button>
 

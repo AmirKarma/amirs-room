@@ -23,7 +23,7 @@ const INITIAL_NOTES: PostcardNote[] = [
   {
     id: 'n2',
     from: 'Jonas · Nordend',
-    message: 'Tell Lili I brought treats next time I knock.',
+    message: 'Tell Zuckerwatte I brought treats next time I knock.',
     date: 'Dec 2026',
   },
 ];
@@ -74,7 +74,7 @@ export const GuestbookDoorOverlay: React.FC<GuestbookDoorOverlayProps> = ({ onCl
             <h2>Hi, I’m Amir.</h2>
             <p>
               Thanks for stepping into my real room instead of a glossy résumé page. Everything here—from the
-              chimney breast and tall Altbau window to the turntable and Lili’s blanket—is mapped to the fifteen
+              chimney breast and tall Altbau window to the turntable and Zuckerwatte’s blanket—is mapped to the fifteen
               square meters I actually live in.
             </p>
             <p className="postcard-langs">
@@ -104,7 +104,7 @@ export const GuestbookDoorOverlay: React.FC<GuestbookDoorOverlayProps> = ({ onCl
                 maxLength={48}
               />
               <textarea
-                placeholder="Leave a short note, song recommendation, or wave at Lili…"
+                placeholder="Leave a short note, song recommendation, or wave at Zuckerwatte…"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={3}

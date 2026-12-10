@@ -1,6 +1,15 @@
 export type TvVisit = 'idle' | 'approach' | 'reveal' | 'open' | 'conceal' | 'return';
 export type ScreenQuad = readonly [DOMPointReadOnly, DOMPointReadOnly, DOMPointReadOnly, DOMPointReadOnly];
 
+export interface TvScreenProjection {
+  quad: ScreenQuad;
+  frontFacing: boolean;
+  occluded: boolean;
+  inFrustum: boolean;
+  minWidthPx: number;
+  minHeightPx: number;
+}
+
 export const TV_APPROACH_MS = 840;
 export const TV_HANDOFF_MS = 220;
 
@@ -19,6 +28,39 @@ export function screenTransform(quad: ScreenQuad, bounds: DOMRect): string {
     `${(d.x - a.x + h * d.x) / height},${(d.y - a.y + h * d.y) / height},0,${h / height},0,0,1,0,${a.x},${a.y},0,1)`;
 }
 
+export function measureScreenQuad(quad: ScreenQuad): {
+  windingPositive: boolean;
+  inFrustum: boolean;
+  minWidthPx: number;
+  minHeightPx: number;
+} {
+  const [a, b, c, d] = quad;
+  // Screen coords (+X right, +Y down): clockwise front-facing quad has positive cross product
+  const cross = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1920;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 1080;
+  const pad = 2;
+  const inFrustum = quad.every(
+    (p) =>
+      Number.isFinite(p.x) &&
+      Number.isFinite(p.y) &&
+      p.x >= -pad &&
+      p.x <= vw + pad &&
+      p.y >= -pad &&
+      p.y <= vh + pad
+  );
+  const topW = Math.hypot(b.x - a.x, b.y - a.y);
+  const botW = Math.hypot(c.x - d.x, c.y - d.y);
+  const leftH = Math.hypot(d.x - a.x, d.y - a.y);
+  const rightH = Math.hypot(c.x - b.x, c.y - b.y);
+  return {
+    windingPositive: cross > 1,
+    inFrustum,
+    minWidthPx: Math.min(topW, botW),
+    minHeightPx: Math.min(leftH, rightH),
+  };
+}
+
 export function readIllustratedScreen(camera: HTMLElement): ScreenQuad | null {
   const screen = camera.querySelector<SVGRectElement>('[data-tv-screen]');
   const matrix = screen?.getScreenCTM();
@@ -28,12 +70,28 @@ export function readIllustratedScreen(camera: HTMLElement): ScreenQuad | null {
   return [project(0, 0), project(width, 0), project(width, height), project(0, height)];
 }
 
+export function projectIllustratedScreen(camera: HTMLElement): TvScreenProjection | null {
+  const quad = readIllustratedScreen(camera);
+  if (!quad) return null;
+  const m = measureScreenQuad(quad);
+  if (!m.windingPositive) return null;
+  return {
+    quad,
+    frontFacing: true,
+    occluded: false,
+    inFrustum: m.inFrustum,
+    minWidthPx: m.minWidthPx,
+    minHeightPx: m.minHeightPx,
+  };
+}
+
 export const TV_ASPECT = 16 / 9;
 
 export function tvViewingFrame(width: number, height: number, monitor: boolean) {
   const availableWidth = monitor && width >= 1050 ? width - 266 : width;
   const availableHeight = monitor && width < 1050 ? Math.max(height - 315, height * .48) : height;
-  const screenWidth = Math.min(availableWidth * (width <= 860 ? .94 : .86), availableHeight * .74 * TV_ASPECT);
+  const widthRatio = width <= 600 ? .98 : width <= 860 ? .94 : .86;
+  const screenWidth = Math.min(availableWidth * widthRatio, availableHeight * .74 * TV_ASPECT);
   return {
     x: availableWidth / 2,
     y: availableHeight / 2,

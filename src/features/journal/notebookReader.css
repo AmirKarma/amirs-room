@@ -1,0 +1,807 @@
+/* ==========================================================================
+   Pages & Fragments — Spatial Physical Notebook Reading Surface
+   Aligned directly over the 3D open notebook on Amir's oak desk.
+   ========================================================================== */
+
+/* Hide room HUD chrome cleanly while immersed in the physical notebook */
+body:has([data-spatial-notebook]) .hud-corner,
+body:has([data-spatial-notebook]) .hud-bottom-dock,
+body:has([data-spatial-notebook]) .index-drawer-scrim {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.nb-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nb-stage.is-visible {
+  opacity: 1;
+}
+
+.nb-stage.is-closing {
+  opacity: 0;
+  transition: opacity 170ms ease-out;
+}
+
+/* Top-right discreet "Set down" control (never covers the notebook pages) */
+.nb-setdown-bar {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
+  z-index: 52;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.nb-setdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(247, 238, 222, 0.24);
+  background: rgba(31, 25, 21, 0.84);
+  backdrop-filter: blur(8px);
+  color: #f6ecda;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(16, 11, 8, 0.32);
+  transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.nb-setdown-btn:hover {
+  background: rgba(42, 34, 28, 0.94);
+  border-color: rgba(247, 238, 222, 0.44);
+  transform: translateY(-1px);
+}
+
+.nb-setdown-btn:focus-visible {
+  outline: 2px solid #e6c58a;
+  outline-offset: 3px;
+}
+
+/* Projected 2-page spread container aligned over the 3D open notebook */
+.nb-spread-anchor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* Physical paper-bookmark language tabs protruding from top edge of notebook */
+.nb-bookmarks {
+  position: absolute;
+  top: -31px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.nb-bookmark-tab {
+  pointer-events: auto;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 31px;
+  padding: 5px 14px 7px;
+  border: 1px solid rgba(112, 92, 68, 0.28);
+  border-bottom: none;
+  border-radius: 5px 5px 0 0;
+  background: #e9dcc2;
+  color: #5a4a3a;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 -2px 8px rgba(24, 18, 12, 0.14);
+  transform: translateY(3px);
+  transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+}
+
+.nb-bookmark-tab.is-fa {
+  font-family: 'Vazirmatn', 'Amiri', sans-serif;
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+.nb-bookmark-tab:hover {
+  transform: translateY(0);
+  background: #f2e6cf;
+  color: #2e231a;
+}
+
+.nb-bookmark-tab.is-active {
+  transform: translateY(0);
+  background: #faf2e0;
+  color: #261d16;
+  font-weight: 600;
+  border-color: rgba(112, 92, 68, 0.42);
+  box-shadow: 0 -3px 10px rgba(20, 14, 10, 0.18);
+}
+
+.nb-bookmark-tab.tab-fa.is-active {
+  border-top: 3px solid #9d4e3b;
+}
+.nb-bookmark-tab.tab-de.is-active {
+  border-top: 3px solid #4d6246;
+}
+.nb-bookmark-tab.tab-en.is-active {
+  border-top: 3px solid #2b435e;
+}
+.nb-bookmark-tab.tab-all.is-active {
+  border-top: 3px solid #8a6c45;
+}
+
+.nb-bookmark-tab:focus-visible {
+  outline: 2px solid #556648;
+  outline-offset: 2px;
+}
+
+/* Open two-page ivory paper surface resting directly inside the 3D navy cover */
+.nb-book-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 5px;
+  background: #faf2df;
+  color: #2c231c;
+  box-shadow:
+    inset 0 0 0 1px rgba(138, 115, 86, 0.26),
+    inset 0 0 28px rgba(164, 138, 100, 0.16),
+    0 2px 10px rgba(24, 18, 14, 0.18);
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Subtle laid-paper grain across both pages */
+.nb-book-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image:
+    radial-gradient(rgba(128, 102, 72, 0.12) 0.6px, transparent 0.6px),
+    radial-gradient(rgba(164, 140, 106, 0.08) 0.6px, transparent 0.6px);
+  background-size: 16px 16px, 23px 23px;
+  background-position: 0 0, 7px 9px;
+  z-index: 1;
+}
+
+/* Realistic curved center spine crease shadow */
+.nb-spine-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 54px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 5;
+  background: linear-gradient(
+    90deg,
+    rgba(64, 48, 34, 0) 0%,
+    rgba(72, 54, 38, 0.09) 34%,
+    rgba(46, 33, 22, 0.24) 48%,
+    rgba(32, 22, 14, 0.34) 50%,
+    rgba(46, 33, 22, 0.22) 52%,
+    rgba(72, 54, 38, 0.08) 66%,
+    rgba(64, 48, 34, 0) 100%
+  );
+}
+
+/* Olive-green woven ribbon bookmark resting subtly along the center crease */
+.nb-olive-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: -14px;
+  left: calc(50% - 5px);
+  width: 10px;
+  pointer-events: none;
+  z-index: 6;
+  background: repeating-linear-gradient(
+    180deg,
+    #586b4a 0px,
+    #586b4a 2px,
+    #4e5f41 2px,
+    #4e5f41 4px
+  );
+  box-shadow: 1px 0 4px rgba(28, 22, 16, 0.22);
+  opacity: 0.78;
+}
+
+/* Shared page structure */
+.nb-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: clamp(20px, 2.8vw, 34px) clamp(20px, 2.8vw, 34px) clamp(16px, 2.2vw, 24px);
+  z-index: 2;
+}
+
+.nb-page-left {
+  padding-right: clamp(24px, 3.2vw, 40px);
+  background: linear-gradient(90deg, rgba(176, 152, 118, 0.11) 0%, rgba(250, 242, 223, 0) 8%, rgba(250, 242, 223, 0) 90%, rgba(120, 96, 68, 0.06) 100%);
+}
+
+.nb-page-right {
+  padding-left: clamp(24px, 3.2vw, 40px);
+  background: linear-gradient(90deg, rgba(120, 96, 68, 0.06) 0%, rgba(250, 242, 223, 0) 10%, rgba(250, 242, 223, 0) 92%, rgba(176, 152, 118, 0.12) 100%);
+}
+
+/* Subtle whisper-quiet scrollbars for independent vertical reading/TOC scrolling */
+.nb-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(132, 110, 82, 0.28) transparent;
+}
+
+.nb-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.nb-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nb-scroll::-webkit-scrollbar-thumb {
+  background: rgba(132, 110, 82, 0.26);
+  border-radius: 999px;
+}
+.nb-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(132, 110, 82, 0.44);
+}
+
+/* ==========================================================================
+   LEFT PAGE: TABLE OF CONTENTS (Editorial printed/handwritten TOC)
+   ========================================================================== */
+
+.nb-toc-kicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #7d6b58;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(132, 110, 82, 0.22);
+  margin-bottom: 14px;
+}
+
+.nb-toc-heading {
+  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 500;
+  line-height: 1.12;
+  color: #261e18;
+  margin: 0 0 8px;
+  letter-spacing: -0.01em;
+}
+
+.nb-toc-intro {
+  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-style: italic;
+  font-size: clamp(12.5px, 1.15vw, 14px);
+  line-height: 1.5;
+  color: #6b5b4b;
+  margin: 0 0 14px;
+}
+
+.nb-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 10px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nb-toc-item {
+  border-bottom: 1px dotted rgba(132, 110, 82, 0.34);
+}
+
+.nb-toc-item:last-child {
+  border-bottom: none;
+}
+
+.nb-toc-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 6px 9px 10px;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  color: #3a2f26;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.nb-toc-btn:hover {
+  background: rgba(154, 128, 92, 0.08);
+  color: #1f1711;
+}
+
+.nb-toc-btn.is-active {
+  border-left-color: #556648;
+  background: rgba(85, 102, 72, 0.075);
+  color: #1d1510;
+}
+
+.nb-toc-btn:focus-visible {
+  outline: 2px solid #556648;
+  outline-offset: -2px;
+}
+
+.nb-toc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: #7c6a58;
+}
+
+.nb-toc-lang {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #6b5845;
+  opacity: 0.85;
+}
+
+.nb-toc-lang.is-fa {
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.nb-toc-title {
+  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-size: clamp(13.5px, 1.2vw, 15.5px);
+  line-height: 1.38;
+  font-weight: 500;
+  display: block;
+  width: 100%;
+}
+
+.nb-toc-title[lang='fa'] {
+  font-family: 'Amiri', 'Vazirmatn', serif;
+  font-size: clamp(15px, 1.35vw, 17px);
+  line-height: 1.55;
+  text-align: right;
+}
+
+.nb-toc-footer {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(132, 110, 82, 0.18);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: #84725e;
+}
+
+/* ==========================================================================
+   RIGHT PAGE: ACTIVE READING PAGE (Single Entry, Generous Editorial Space)
+   ========================================================================== */
+
+.nb-reading-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 9px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(132, 110, 82, 0.22);
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10.5px;
+  color: #7b6956;
+  letter-spacing: 0.04em;
+}
+
+.nb-reading-header[dir='rtl'] {
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+.nb-reading-body {
+  padding-right: 6px;
+  padding-bottom: 18px;
+}
+
+.nb-entry-title {
+  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-size: clamp(19px, 2vw, 25px);
+  font-weight: 500;
+  line-height: 1.24;
+  color: #221a14;
+  margin: 0 0 16px;
+}
+
+.nb-entry-title[lang='fa'] {
+  font-family: 'Amiri', 'Vazirmatn', serif;
+  font-size: clamp(21px, 2.2vw, 27px);
+  line-height: 1.58;
+  font-weight: 700;
+}
+
+.nb-entry-illustration {
+  margin: 0 0 16px;
+}
+
+.nb-entry-illustration img {
+  display: block;
+  max-width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  border-radius: 3px;
+  border: 1px solid rgba(132, 110, 82, 0.25);
+  box-shadow: 0 2px 8px rgba(38, 28, 18, 0.1);
+}
+
+.nb-entry-illustration figcaption {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #766452;
+}
+
+.nb-prose {
+  font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+  font-size: clamp(14.5px, 1.22vw, 16.5px);
+  line-height: 1.76;
+  color: #2f251d;
+  white-space: pre-line;
+}
+
+.nb-prose[lang='fa'] {
+  font-family: 'Amiri', 'Vazirmatn', serif;
+  font-size: clamp(17px, 1.48vw, 19.5px);
+  line-height: 2.08;
+}
+
+.nb-prose p {
+  margin: 0 0 14px;
+}
+
+.nb-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.nb-prose.is-poem {
+  font-style: italic;
+}
+
+.nb-prose[lang='fa'].is-poem {
+  font-style: normal;
+}
+
+.nb-beyt {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: baseline;
+  margin: 12px 0;
+  padding: 6px 4px;
+  border-top: 1px dotted rgba(132, 110, 82, 0.22);
+  border-bottom: 1px dotted rgba(132, 110, 82, 0.22);
+  text-align: center;
+}
+
+.nb-beyt-sep {
+  font-size: 11px;
+  color: #8f6b48;
+  opacity: 0.72;
+}
+
+/* Reading page footer: Prev / Page Number / Next */
+.nb-reading-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px solid rgba(132, 110, 82, 0.2);
+}
+
+.nb-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #4f4134;
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.nb-nav-btn:hover:not(:disabled) {
+  background: rgba(138, 115, 86, 0.11);
+  border-color: rgba(138, 115, 86, 0.26);
+  color: #211912;
+}
+
+.nb-nav-btn:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+.nb-nav-btn:focus-visible {
+  outline: 2px solid #556648;
+  outline-offset: 2px;
+}
+
+.nb-page-num {
+  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #7c6a58;
+}
+
+/* ==========================================================================
+   INTERACTIVE PAGE CORNER LIFT (Step 01: Seite anheben)
+   ========================================================================== */
+
+.nb-corner-hit {
+  position: absolute;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 9;
+  overflow: hidden;
+}
+
+.nb-corner-hit.is-next {
+  right: 0;
+}
+
+.nb-corner-hit.is-prev {
+  left: 0;
+}
+
+.nb-corner-hit:disabled {
+  display: none;
+}
+
+/* Subtle paper corner curl triangle that lifts gently on hover */
+.nb-corner-curl {
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), height 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  opacity: 0.52;
+}
+
+.nb-corner-hit.is-next .nb-corner-curl {
+  right: 0;
+  background: linear-gradient(315deg, #cbb996 0%, #dfd0b1 45%, #efe3c9 50%, transparent 52%);
+  box-shadow: -2px -2px 6px rgba(48, 34, 22, 0.16);
+  border-top-left-radius: 5px;
+}
+
+.nb-corner-hit.is-prev .nb-corner-curl {
+  left: 0;
+  background: linear-gradient(45deg, #cbb996 0%, #dfd0b1 45%, #efe3c9 50%, transparent 52%);
+  box-shadow: 2px -2px 6px rgba(48, 34, 22, 0.16);
+  border-top-right-radius: 5px;
+}
+
+.nb-corner-hit:hover .nb-corner-curl,
+.nb-corner-hit:focus-visible .nb-corner-curl {
+  width: 36px;
+  height: 36px;
+  opacity: 0.94;
+}
+
+/* ==========================================================================
+   CURVED MULTI-STRIP PHYSICAL PAGE-TURN OVERLAY (Step 02 & 03)
+   ========================================================================== */
+
+.nb-turn-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  perspective: 1400px;
+  overflow: visible;
+}
+
+.nb-turn-cast-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: none;
+}
+
+.nb-turn-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.nb-turn-leaf.from-right {
+  left: 50%;
+  transform-origin: left center;
+}
+
+.nb-turn-leaf.from-left {
+  left: 0;
+  transform-origin: right center;
+}
+
+.nb-turn-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #f5ead2;
+  backface-visibility: visible;
+  box-shadow: inset 0 0 0 0.5px rgba(132, 110, 82, 0.14);
+}
+
+/* ==========================================================================
+   MOBILE SINGLE-PAGE NOTEBOOK EXPERIENCE (<= 768px)
+   Never shrinks the 2-page desktop spread — renders ONE clean readable page!
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Hide room HUD chrome cleanly while immersed in the physical notebook */
+body:has([data-spatial-notebook]) .hud-corner,
+body:has([data-spatial-notebook]) .hud-bottom-dock,
+body:has([data-spatial-notebook]) .index-drawer-scrim {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease;
+}
+
+.nb-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: max(58px, env(safe-area-inset-top) + 46px) 12px max(12px, env(safe-area-inset-bottom));
+    background: rgba(24, 19, 15, 0.28);
+  }
+
+  .nb-setdown-bar {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+
+  .nb-spread-anchor.is-mobile {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    height: min(82dvh, 720px);
+    transform: none !important;
+  }
+
+  /* Navy cloth cover frame around the single readable mobile page */
+  .nb-spread-anchor.is-mobile .nb-book-surface {
+    display: block;
+    border: 8px solid #1b2c42;
+    border-radius: 10px;
+    box-shadow:
+      inset 0 0 0 1px rgba(138, 115, 86, 0.34),
+      0 14px 36px rgba(16, 12, 9, 0.44);
+  }
+
+  .nb-spread-anchor.is-mobile .nb-bookmarks {
+    top: -34px;
+    left: 10px;
+    right: 10px;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-bookmark-tab {
+    min-height: 34px;
+    padding: 6px 11px 7px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-page {
+    padding: 18px 18px 14px;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-prose {
+    font-size: 16.5px;
+    line-height: 1.78;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-prose[lang='fa'] {
+    font-size: 19px;
+    line-height: 2.1;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-entry-title {
+    font-size: 22px;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-nav-btn {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-spine-shadow,
+  .nb-spread-anchor.is-mobile .nb-olive-ribbon {
+    display: none;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-turn-leaf {
+    width: 100%;
+    left: 0;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-turn-leaf.from-right {
+    left: 0;
+    transform-origin: left center;
+  }
+
+  .nb-spread-anchor.is-mobile .nb-turn-leaf.from-left {
+    left: 0;
+    transform-origin: right center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-stage,
+  .nb-bookmark-tab,
+  .nb-corner-curl,
+  .nb-setdown-btn {
+    transition: none;
+  }
+}

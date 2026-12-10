@@ -11,6 +11,7 @@ export interface DiaryEntry {
   title: string;
   date: string;
   persianDate?: string;
+  order?: number;
   lang: DiaryLang;
   kind: 'poem' | 'note';
   place: string;
@@ -70,14 +71,23 @@ export function loadDiaryEntries(): DiaryEntry[] {
     return {
       id: meta.id || fallbackId,
       title: meta.title || 'Untitled Note',
-      date: meta.date || '2026-12-01',
+      date: meta.date || '',
       persianDate: meta.persianDate,
+      order: meta.order ? Number(meta.order) : undefined,
       lang: (meta.lang as DiaryLang) || 'en',
       kind: (meta.kind as 'poem' | 'note') || 'note',
-      place: meta.place || 'Frankfurt am Main',
+      place: meta.place || '',
       blocks: parseBody(body),
     };
   });
 
-  return entries.sort((a, b) => b.date.localeCompare(a.date));
+  return entries.sort((a, b) => {
+    if (a.order !== undefined && b.order !== undefined && a.order !== b.order) {
+      return a.order - b.order;
+    }
+    if (a.date && b.date && a.date !== b.date) {
+      return a.date.localeCompare(b.date);
+    }
+    return a.id.localeCompare(b.id);
+  });
 }

@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } f
 import { Heart, Sparkles, Utensils, X } from 'lucide-react';
 import type { TimePhase } from '../lib/frankfurtTime';
 import type { RoomViewMode } from '../lib/iso';
-import { readIllustratedScreen, tvViewingFrame, type ScreenQuad, type TvVisit } from '../lib/tvApproach';
+import { projectIllustratedScreen, readIllustratedScreen, tvViewingFrame, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
+import type { NotebookSpreadProjection, NotebookVisit } from '../lib/notebookApproach';
+import { ENABLE_2D_MODE } from '../lib/featureFlags';
 import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import { type HotspotId, type LiliSpot, SanctuaryView } from './illustrations/SanctuaryView';
 import { CinemaView } from './illustrations/CinemaView';
@@ -23,10 +25,15 @@ interface RoomStageProps {
   isPlayingMusic: boolean;
   tvChannel: TvChannel;
   tvPowered: boolean;
+  activeTapeTitle?: string | null;
+  trailerLiveInRoom?: boolean;
   onToggleTvPower: () => void;
   tvFramingMonitor: boolean;
   tvVisit: TvVisit;
-  tvScreenRef: React.RefObject<(() => ScreenQuad | null) | null>;
+  tvScreenRef: React.RefObject<(() => TvScreenProjection | null) | null>;
+  notebookVisit: NotebookVisit;
+  notebookSpreadRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
+  notebookTurnRef: React.RefObject<((progress: number, direction: 1 | -1) => void) | null>;
   zoomTarget: HotspotId | null;
   hasOverlay: boolean;
   reducedMotion: boolean;
@@ -77,7 +84,8 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   timePhase,
   isDecember,
   isPlayingMusic,
-  tvChannel, tvPowered, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
+  tvChannel, tvPowered, activeTapeTitle, trailerLiveInRoom, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
+  notebookVisit, notebookSpreadRef, notebookTurnRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -106,7 +114,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
 
   useLayoutEffect(() => {
     if (renderMode !== '2d') return;
-    const project = () => cameraRef.current && readIllustratedScreen(cameraRef.current);
+    const project = () => (cameraRef.current ? projectIllustratedScreen(cameraRef.current) : null);
     tvScreenRef.current = project;
     return () => { if (tvScreenRef.current === project) tvScreenRef.current = null; };
   }, [renderMode, tvScreenRef]);
@@ -245,10 +253,15 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             isPlayingMusic={isPlayingMusic}
             tvChannel={tvChannel}
             tvPowered={tvPowered}
+            activeTapeTitle={activeTapeTitle}
+            trailerLiveInRoom={trailerLiveInRoom}
             onToggleTvPower={onToggleTvPower}
             tvFramingMonitor={tvFramingMonitor}
             tvVisit={tvVisit}
             tvScreenRef={tvScreenRef}
+            notebookVisit={notebookVisit}
+            notebookSpreadRef={notebookSpreadRef}
+            notebookTurnRef={notebookTurnRef}
             zoomTarget={zoomTarget}
             hasOverlay={hasOverlay}
             reducedMotion={reducedMotion}
@@ -261,7 +274,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
         </Suspense>
       )}
 
-      {renderMode === '2d' && (
+      {ENABLE_2D_MODE && renderMode === '2d' && (
         /* Guided Camera & Parallax Container (2D Storybook Gouache) */
         <>
           <div
@@ -337,18 +350,18 @@ export const RoomStage: React.FC<RoomStageProps> = ({
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
-          aria-label="Interact with Lili the cat"
+          aria-label="Interact with Zuckerwatte the cat"
         >
           <div className="lili-pop-head">
             <div>
-              <strong>Lili</strong>
+              <strong>Zuckerwatte</strong>
               <span className="mono-stamp"> · ROOMMATE</span>
             </div>
             <button
               type="button"
               className="lili-close-btn"
               onClick={onCloseLiliMenu}
-              aria-label="Close Lili controls"
+              aria-label="Close Zuckerwatte controls"
             >
               <X size={16} />
             </button>
