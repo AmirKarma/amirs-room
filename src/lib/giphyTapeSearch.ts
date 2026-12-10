@@ -15,7 +15,6 @@ type SearchResult = { status: 'found'; gif: GiphyGif } | { status: 'empty' | 'ra
 export type TapePreviewHistory = {
   recentGiphyIds: string[];
   lastGiphyId?: string;
-  lastLocalSrc?: string;
 };
 const resultLimit = 8;
 

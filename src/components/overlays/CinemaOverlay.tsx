@@ -7,7 +7,7 @@ import { formatStars } from '../../lib/letterboxd';
 import type { SeriesItem } from '../../lib/bingers';
 import watchedFilms from '../../content/letterboxdWatched.json';
 import lbMovies from '../../content/letterboxdRecent.json';
-import { FavoriteTapes, type FavoriteTape, type TapeClip } from './FavoriteTapes';
+import { FavoriteTapes, type FavoriteTape } from './FavoriteTapes';
 import { GiphyTapePreview } from './GiphyTapePreview';
 import type { TapePreviewHistory } from '../../lib/giphyTapeSearch';
 import mediaProfiles from '../../content/mediaProfiles.json';
@@ -97,16 +97,11 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
   music,
 }) => {
   const [activeTab, setActiveTab] = useState<TvTab>('live');
-  const [selection, setSelection] = useState<{ tape: FavoriteTape; clip?: TapeClip; revision: number }>();
+  const [selection, setSelection] = useState<{ tape: FavoriteTape; revision: number }>();
   const revision = useRef(0);
 
   function selectTape(tape: FavoriteTape) {
-    const clips = tape.previews ?? [];
-    const previous = tapePreviewHistory.current.get(tape.id)?.lastLocalSrc;
-    const alternatives = clips.filter(clip => clip.src !== previous);
-    const choices = alternatives.length ? alternatives : clips;
-    const clip = choices[Math.floor(Math.random() * choices.length)];
-    setSelection({ tape, clip, revision: ++revision.current });
+    setSelection({ tape, revision: ++revision.current });
   }
 
   function selectChannel(channel: TvChannel) {
@@ -504,7 +499,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
         <div ref={cartoonRef} className="tv-cartoon-layer">
           {powered && (activeTab === 'live' || visit === 'conceal') &&
             (visit === 'open' && selection
-              ? <GiphyTapePreview key={`${selection.revision}:${reducedMotion}`} tape={selection.tape} clip={selection.clip}
+              ? <GiphyTapePreview key={`${selection.revision}:${reducedMotion}`} tape={selection.tape}
                   reducedMotion={reducedMotion} history={tapePreviewHistory} />
               : <TvCartoon channel={tvChannel} reducedMotion={reducedMotion} />)}
         </div>

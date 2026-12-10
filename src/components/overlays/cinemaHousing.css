@@ -360,7 +360,7 @@
   background: #141316;
 }
 
-.tv-tape-preview > :is(img, video) {
+.tv-tape-preview > img {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -368,7 +368,7 @@
   object-fit: cover;
 }
 
-.tv-tape-preview video:not(.is-playing) { opacity: 0; }
+.tv-tape-preview.has-poster > img { object-fit: contain; }
 
 @media (prefers-reduced-motion: no-preference) {
   .tv-tape-preview::after {
@@ -404,7 +404,6 @@
   object-fit: contain;
 }
 
-.tv-gif-status,
 .tv-gif-credit {
   position: absolute;
   left: 5px;
@@ -415,8 +414,6 @@
   color: #f5e9d8;
   font: .67rem/1.2 var(--font-mono);
 }
-
-.tv-gif-status { top: 5px; }
 
 .tv-gif-credit {
   bottom: 5px;

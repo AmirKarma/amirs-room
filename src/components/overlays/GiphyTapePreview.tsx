@@ -1,18 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { giphyKey, searchTapeGif, type TapePreviewHistory } from '../../lib/giphyTapeSearch';
 import { usePageVisible } from '../../lib/motionPrefs';
-import { FavoriteTapePreview, type FavoriteTape, type TapeClip } from './FavoriteTapes';
+import { FavoriteTapePoster, type FavoriteTape } from './FavoriteTapes';
 
-const statusText = {
-  loading: 'Finding a GIF…',
-  empty: 'No matching GIF',
-  'rate-limited': 'GIPHY is rate-limited',
-  failed: 'GIF unavailable',
-};
-
-export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
+export function GiphyTapePreview({ tape, reducedMotion, history }: {
   tape: FavoriteTape;
-  clip?: TapeClip;
   reducedMotion: boolean;
   history: RefObject<Map<string, TapePreviewHistory>>;
 }) {
@@ -21,7 +13,6 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
   const [result, setResult] = useState<Awaited<ReturnType<typeof searchTapeGif>>>();
   const [loaded, setLoaded] = useState(false);
   const [useGif, setUseGif] = useState(false);
-  const [localClipShown, setLocalClipShown] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const gif = result?.status === 'found' ? result.gif : undefined;
   const mp4 = searchEnabled && pageVisible && !useGif ? gif?.mp4 : undefined;
@@ -78,18 +69,16 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
     history.current.set(tape.id, { ...previous, recentGiphyIds, lastGiphyId: id });
   }
 
-  function showLocalClip(src: string) {
-    setLocalClipShown(true);
-    const recentGiphyIds = history.current.get(tape.id)?.recentGiphyIds ?? [];
-    history.current.set(tape.id, { recentGiphyIds, lastLocalSrc: src });
-  }
+  useEffect(() => {
+    if (!result || result.status === 'found') return;
+    const previous = history.current.get(tape.id);
+    if (previous?.lastGiphyId) history.current.set(tape.id, { recentGiphyIds: previous.recentGiphyIds });
+  }, [history, result, tape.id]);
 
-  const status = !result || (gif && !loaded) ? 'loading' : result.status;
   return (
     <div className="tv-gif-preview">
       {(!searchEnabled || !gif || !loaded || !pageVisible) &&
-        <FavoriteTapePreview tape={tape} onClipShown={showLocalClip}
-          clip={reducedMotion || (status === 'loading' && searchEnabled) ? undefined : clip} />}
+        <FavoriteTapePoster tape={tape} />}
       {searchEnabled && gif && pageVisible && (
         <div className="tv-gif-media" style={{ visibility: loaded ? undefined : 'hidden' }}>
           {mp4
@@ -108,8 +97,6 @@ export function GiphyTapePreview({ tape, clip, reducedMotion, history }: {
           </div>
         </div>
       )}
-      {searchEnabled && !localClipShown && status !== 'found' && status !== 'repeat' &&
-        <span className="tv-gif-status" role="status">{statusText[status]}</span>}
     </div>
   );
 }

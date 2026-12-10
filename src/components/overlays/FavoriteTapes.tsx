@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { CassetteTape, Heart } from 'lucide-react';
-import { usePageVisible } from '../../lib/motionPrefs';
 import tapeCatalog from '../../content/favoriteTapes.json';
 import './favoriteTapes.css';
-
-export type TapeClip = { type: 'gif' | 'video'; src: string };
 
 export interface FavoriteTape {
   id: string;
@@ -18,17 +15,9 @@ export interface FavoriteTape {
   poster?: string;
   searchTerms?: string;
   fallbackSearch?: string;
-  previews?: TapeClip[];
 }
 
-const configuredTapes: Array<Omit<FavoriteTape, 'previews'> & {
-  previews?: { type: string; src: string }[];
-}> = tapeCatalog;
-
-const tapes: FavoriteTape[] = configuredTapes.map(tape => ({
-  ...tape,
-  previews: tape.previews?.filter((clip): clip is TapeClip => clip.type === 'video' || clip.type === 'gif'),
-}));
+const tapes: FavoriteTape[] = tapeCatalog;
 
 function mediaPath(src: string) {
   return `${import.meta.env.BASE_URL}${src.replace(/^\/+/, '')}`;
@@ -60,42 +49,15 @@ function TapeSpine({ tape, active, onSelect }: {
   );
 }
 
-export function FavoriteTapePreview({ tape, clip, onClipShown }: {
-  tape: FavoriteTape;
-  clip?: TapeClip;
-  onClipShown: (src: string) => void;
-}) {
-  const pageVisible = usePageVisible();
-  const [failedClip, setFailedClip] = useState(false);
+export function FavoriteTapePoster({ tape }: { tape: FavoriteTape }) {
   const [failedPoster, setFailedPoster] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const activeClip = pageVisible && !failedClip ? clip : undefined;
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !activeClip) return;
-    video.src = mediaPath(activeClip.src);
-    return () => {
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-    };
-  }, [activeClip]);
+  const poster = failedPoster ? undefined : tape.poster;
+  const src = poster?.startsWith('https://') ? poster : mediaPath(poster ?? tape.artwork);
 
   return (
-    <div className="tv-tape-preview" data-film={tape.id}>
-      <img src={mediaPath(!failedPoster && tape.poster ? tape.poster : tape.artwork)} alt=""
+    <div className={`tv-tape-preview ${poster ? 'has-poster' : ''}`} data-film={tape.id}>
+      <img src={src} alt={poster ? `Film poster for ${tape.title}` : `Illustration for ${tape.title}`}
         onError={() => setFailedPoster(true)} />
-      {activeClip?.type === 'gif' && (
-        <img src={mediaPath(activeClip.src)} alt=""
-          onLoad={() => onClipShown(activeClip.src)} onError={() => setFailedClip(true)} />
-      )}
-      {activeClip?.type === 'video' && (
-        <video ref={videoRef} autoPlay muted loop playsInline
-          onPlaying={() => { setLoaded(true); onClipShown(activeClip.src); }} className={loaded ? 'is-playing' : undefined}
-          onError={() => setFailedClip(true)} />
-      )}
     </div>
   );
 }
