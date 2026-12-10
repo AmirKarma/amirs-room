@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { screenTransform } from '../../lib/tvApproach';
 import type { NotebookSpreadProjection, NotebookVisit } from '../../lib/notebookApproach';
 import {
@@ -114,15 +114,9 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   onSetDown,
 }) => {
   const [activeLang, setActiveLang] = useState<JournalLang>(initialFilter || 'en');
-  const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile-portrait' | 'mobile-landscape'>(() => {
-    if (typeof window === 'undefined') return 'desktop';
-    if (window.innerWidth <= 768 && window.innerHeight > window.innerWidth) return 'mobile-portrait';
-    if (window.innerWidth <= 960 && window.innerHeight <= 540) return 'mobile-landscape';
-    return 'desktop';
-  });
-  const isMobile = viewportMode !== 'desktop';
-  const isMobilePortrait = viewportMode === 'mobile-portrait';
-  const [mobileShowToc, setMobileShowToc] = useState(false);
+  const [isTouchViewport, setIsTouchViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
 
   const visibleEntries = useMemo(() => entries, [entries]);
 
@@ -161,15 +155,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth <= 768 && window.innerHeight > window.innerWidth) {
-        setViewportMode('mobile-portrait');
-      } else if (window.innerWidth <= 960 && window.innerHeight <= 540) {
-        setViewportMode('mobile-landscape');
-      } else {
-        setViewportMode('desktop');
-      }
-    };
+    const onResize = () => setIsTouchViewport(window.innerWidth <= 768);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -336,25 +322,31 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
   useLayoutEffect(() => {
     const el = spreadRef.current;
-    if (!el || isMobile || visit !== 'open') return;
+    if (!el || visit !== 'open') return;
 
     let raf = 0;
     const align = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
       const proj = projectNotebookRef.current?.();
-      if (proj && proj.widthPx > 120 && proj.heightPx > 90) {
-        const layoutW = Math.max(760, Math.min(980, Math.round(proj.widthPx)));
+      if (proj && proj.widthPx > 100 && proj.heightPx > 70) {
+        // Unified proportional scaling: keep the exact same 2-page laptop book layout on EVERY screen size,
+        // scaling cleanly via matrix3d onto the real 3D open notebook on the oak desk!
+        const layoutW = vw <= 768 ? 640 : Math.max(760, Math.min(980, Math.round(proj.widthPx)));
         const layoutH = Math.round(layoutW * (proj.heightPx / Math.max(1, proj.widthPx)));
         el.style.width = `${layoutW}px`;
         el.style.height = `${layoutH}px`;
         const bounds = new DOMRect(0, 0, layoutW, layoutH);
-        const matrix = screenTransform(proj.quad, bounds);
-        el.style.transform = matrix;
+        el.style.transform = screenTransform(proj.quad, bounds);
       } else {
-        const w = Math.min(920, window.innerWidth * 0.84);
-        const h = Math.min(640, w / 1.42, window.innerHeight * 0.78);
-        el.style.width = `${w}px`;
-        el.style.height = `${h}px`;
-        el.style.transform = `translate3d(${(window.innerWidth - w) / 2}px, ${(window.innerHeight - h) / 2}px, 0)`;
+        const baseW = vw <= 768 ? 640 : 860;
+        const baseH = Math.round(baseW / 1.42);
+        const scale = Math.min((vw - 16) / baseW, (vh - 96) / baseH, 1.05);
+        const tx = (vw - baseW * scale) * 0.5;
+        const ty = (vh - baseH * scale) * 0.5;
+        el.style.width = `${baseW}px`;
+        el.style.height = `${baseH}px`;
+        el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       }
     };
 
@@ -364,11 +356,13 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       raf = requestAnimationFrame(align);
     };
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
     };
-  }, [isMobile, visit, projectNotebookRef]);
+  }, [visit, projectNotebookRef]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
@@ -492,7 +486,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     navigateToIndex(idx);
-                    if (isMobile) setMobileShowToc(false);
                   }}
                 >
                   <span className="nb-toc-meta">
@@ -520,7 +513,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
       <div className="nb-toc-footer" dir="ltr">
         <span>{ui.orderHint}</span>
-        <span>{isMobile ? ui.mobileNavHint : ui.desktopNavHint}</span>
+        <span>{isTouchViewport ? ui.mobileNavHint : ui.desktopNavHint}</span>
       </div>
     </aside>
   );
@@ -529,8 +522,8 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     <article
       className="nb-page nb-page-right"
       aria-label={resolvedActive ? resolvedActive.title : 'Reading page'}
-      onTouchStart={isMobile ? handleTouchStart : undefined}
-      onTouchEnd={isMobile ? handleTouchEnd : undefined}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
       {activeEntry && resolvedActive ? (
         <>
@@ -679,21 +672,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
       <div
         ref={spreadRef}
-        className={`nb-spread-anchor ${isMobilePortrait ? 'is-mobile-portrait' : ''} ${viewportMode === 'mobile-landscape' ? 'is-mobile-landscape' : ''} ${mobileShowToc ? 'showing-toc' : 'showing-reading'}`}
+        className={`nb-spread-anchor ${isTouchViewport ? 'is-compact-spread' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="nb-bookmarks" role="tablist" aria-label="Notebook languages and contents">
-          {isMobilePortrait && (
-            <button
-              type="button"
-              className={`nb-bookmark-tab ${mobileShowToc ? 'is-active' : ''} ${activeLang === 'fa' ? 'is-fa' : ''}`}
-              onClick={() => setMobileShowToc((v) => !v)}
-              aria-pressed={mobileShowToc}
-            >
-              <BookOpen size={12} style={{ marginRight: 5 }} />
-              {mobileShowToc ? ui.backToPage : ui.contents}
-            </button>
-          )}
+        <div className="nb-bookmarks" role="tablist" aria-label="Notebook languages">
           {LANG_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -708,27 +690,15 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           ))}
         </div>
 
-        {/* Continuous two-page physical open book on ALL viewports (on mobile portrait, slides smoothly across the oak desk with the opposite page, spine & olive ribbon visibly peeking!) */}
         <div className="nb-book-viewport">
           <div className="nb-book-cover-frame">
             <div className="nb-book-surface">
-              <div
-                className="nb-page-slot nb-slot-left"
-                onClick={isMobilePortrait && !mobileShowToc ? () => setMobileShowToc(true) : undefined}
-              >
-                {renderTocPage()}
-              </div>
+              <div className="nb-page-slot nb-slot-left">{renderTocPage()}</div>
               <div className="nb-spine-shadow" aria-hidden="true" />
               <div className="nb-olive-ribbon" aria-hidden="true" />
-              <div
-                className="nb-page-slot nb-slot-right"
-                onClick={isMobilePortrait && mobileShowToc ? () => setMobileShowToc(false) : undefined}
-              >
-                {renderReadingPage()}
-              </div>
+              <div className="nb-page-slot nb-slot-right">{renderReadingPage()}</div>
               {renderCurvedTurnOverlay()}
             </div>
-            <div className="nb-olive-ribbon-tail" aria-hidden="true" />
           </div>
         </div>
       </div>

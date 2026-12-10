@@ -1400,8 +1400,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       // Frame the open two-page spread comfortably (~74% width / ~72% height) so the oak desk,
       // stoneware coffee mug, brass pen & warm desk lamp remain naturally visible around the edges!
       const isNarrow = w <= 768;
-      const fillW = isNarrow ? 0.86 : 0.67;
-      const fillH = isNarrow ? 0.62 : 0.68;
+      const fillW = isNarrow ? 0.90 : 0.67;
+      const fillH = isNarrow ? 0.72 : 0.68;
       const distForH = (NB_PAGE_D / fillH) / (2 * tanHalfFov);
       const distForW = (NB_SPREAD_W / (fillW * aspect)) / (2 * tanHalfFov);
       const distance = Math.max(distForH, distForW);
@@ -1594,6 +1594,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       camera.fov = asp < 0.85 ? 42 : 35;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
+      if (stateRef.current.notebookVisit === 'open') {
+        focusNotebook(0);
+      }
       controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
       controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
       if (

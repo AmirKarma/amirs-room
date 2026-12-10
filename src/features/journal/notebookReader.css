@@ -748,200 +748,61 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   box-shadow: inset 0 0 0 0.5px rgba(132, 110, 82, 0.14);
 }
 
-/* ==========================================================================
-   MOBILE TRUE OPEN-BOOK EXPERIENCE (Same Laptop Look & Feel on Phone!)
-   - Portrait: Continuous 2-page physical open book resting on the oak desk
-     with dark navy cloth cover, stacked ivory pages, spine shadow & olive
-     ribbon visibly peeking as you glide between Reading Page & Contents!
-   - Landscape: Full side-by-side 2-page open spread identical to laptop!
-   ========================================================================== */
-
-.nb-spread-anchor.is-mobile-portrait {
-  position: fixed;
-  inset: max(62px, env(safe-area-inset-top) + 48px) 0 max(26px, env(safe-area-inset-bottom) + 14px) 0;
-  width: 100vw !important;
-  height: auto !important;
-  transform: none !important;
-  display: flex;
-  flex-direction: column;
-  pointer-events: none;
+/* Compact base metrics when proportionally scaled down onto narrow screens (<= 768px) */
+.nb-spread-anchor.is-compact-spread .nb-page {
+  padding: 16px 18px 12px;
 }
 
-.nb-spread-anchor.is-mobile-portrait .nb-bookmarks {
-  position: relative;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 0 14px;
-  gap: 5px;
-  justify-content: flex-start;
-  pointer-events: none;
-  z-index: 8;
+.nb-spread-anchor.is-compact-spread .nb-page-left {
+  padding-right: 22px;
 }
 
-.nb-spread-anchor.is-mobile-portrait .nb-bookmark-tab {
-  min-height: 34px;
-  padding: 6px 12px 7px;
-  font-size: 11px;
-  flex-shrink: 0;
+.nb-spread-anchor.is-compact-spread .nb-page-right {
+  padding-left: 22px;
 }
 
-.nb-spread-anchor.is-mobile-portrait .nb-book-viewport {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  overflow: visible;
-  pointer-events: auto;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-book-cover-frame {
-  position: relative;
-  width: 172vw;
-  height: 100%;
-  padding: 10px 11px 12px;
-  border-radius: 10px;
-  background:
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 2px, rgba(0,0,0,0.04) 2px 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, rgba(0,0,0,0.045) 2px 4px),
-    linear-gradient(145deg, #1d2f47, #152336);
-  box-shadow:
-    inset 0 0 0 1px rgba(214, 192, 148, 0.16),
-    0 16px 38px rgba(14, 10, 7, 0.56);
-  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-/* Reading mode: right page centered comfortably (86vw) with center spine, olive ribbon & left TOC edge peeking on the left! */
-.nb-spread-anchor.is-mobile-portrait.showing-reading .nb-book-cover-frame {
-  transform: translate3d(-74vw, 0, 0);
-}
-
-/* Contents mode: left TOC page centered comfortably (86vw) with center spine, olive ribbon & right page edge peeking on the right! */
-.nb-spread-anchor.is-mobile-portrait.showing-toc .nb-book-cover-frame {
-  transform: translate3d(2vw, 0, 0);
-}
-
-/* Stacked ivory paper fore-edge layers inside the navy cloth cover */
-.nb-spread-anchor.is-mobile-portrait .nb-book-surface {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  border-radius: 4px;
-  box-shadow:
-    -3px 0 0 #e6d7ba,
-    -5px 0 0 #d9c8a6,
-    3px 0 0 #e6d7ba,
-    5px 0 0 #d9c8a6,
-    0 3px 0 #dfd0b1,
-    inset 0 0 24px rgba(164, 138, 100, 0.16);
-}
-
-/* Olive-green woven ribbon tail draping off the bottom spine onto the oak desk */
-.nb-spread-anchor.is-mobile-portrait .nb-olive-ribbon-tail,
-.nb-spread-anchor.is-mobile-landscape .nb-olive-ribbon-tail {
-  display: block;
-  position: absolute;
-  left: calc(50% - 7px);
-  bottom: -24px;
-  width: 14px;
-  height: 28px;
-  pointer-events: none;
-  z-index: 3;
-  background: repeating-linear-gradient(
-    180deg,
-    #586b4a 0px,
-    #586b4a 2px,
-    #4c5d3f 2px,
-    #4c5d3f 4px
-  );
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
-  filter: drop-shadow(0 4px 6px rgba(18, 12, 8, 0.42));
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-page {
-  padding: 18px 20px 14px;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-page-left {
-  padding-right: 26px;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-page-right {
-  padding-left: 26px;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-prose {
-  font-size: 16px;
-  line-height: 1.76;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-prose[lang='fa'] {
-  font-size: 18.5px;
-  line-height: 2.08;
-}
-
-.nb-spread-anchor.is-mobile-portrait .nb-entry-title {
+.nb-spread-anchor.is-compact-spread .nb-toc-heading {
   font-size: 21px;
+  margin-bottom: 4px;
 }
 
-.nb-spread-anchor.is-mobile-portrait .nb-nav-btn {
-  min-height: 44px;
-  padding: 8px 12px;
-}
-
-/* Mobile Landscape: full side-by-side 2-page open book identical to laptop! */
-.nb-spread-anchor.is-mobile-landscape {
-  position: fixed;
-  inset: max(42px, env(safe-area-inset-top) + 34px) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
-  width: auto !important;
-  height: auto !important;
-  transform: none !important;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: auto;
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-bookmarks {
-  position: relative;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: min(100%, 760px);
-  padding: 0 16px;
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-book-viewport {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: min(100%, 760px);
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-book-cover-frame {
-  width: 100%;
-  height: 100%;
-  padding: 8px 10px 10px;
-  border-radius: 9px;
-  background: linear-gradient(145deg, #1d2f47, #152336);
-  box-shadow: 0 14px 34px rgba(14, 10, 7, 0.56);
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-page {
-  padding: 12px 18px 10px;
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-toc-heading {
-  font-size: 19px;
-}
-
-.nb-spread-anchor.is-mobile-landscape .nb-entry-title {
-  font-size: 18px;
+.nb-spread-anchor.is-compact-spread .nb-toc-intro {
+  font-size: 11.5px;
   margin-bottom: 10px;
 }
 
-.nb-spread-anchor.is-mobile-landscape .nb-prose {
+.nb-spread-anchor.is-compact-spread .nb-toc-btn {
+  padding: 7px 6px 7px 8px;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-toc-title {
   font-size: 13.5px;
-  line-height: 1.62;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-entry-title {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-prose {
+  font-size: 14.5px;
+  line-height: 1.66;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-prose[lang='fa'] {
+  font-size: 17px;
+  line-height: 1.96;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-bookmarks {
+  top: -32px;
+  left: 12px;
+}
+
+.nb-spread-anchor.is-compact-spread .nb-bookmark-tab {
+  min-height: 32px;
+  padding: 5px 12px 6px;
+  font-size: 11.5px;
 }
 
 @media (max-width: 768px) {
@@ -955,8 +816,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   .nb-stage,
   .nb-bookmark-tab,
   .nb-corner-curl,
-  .nb-setdown-btn,
-  .nb-spread-anchor.is-mobile-portrait .nb-book-cover-frame {
+  .nb-setdown-btn {
     transition: none;
   }
 }
