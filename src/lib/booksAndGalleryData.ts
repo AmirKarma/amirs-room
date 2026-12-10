@@ -42,20 +42,25 @@ export const FRAME_WOOD_PALETTE: Record<
   'cream-wood': { face: '#E7DEC9', side: '#C5B89E', grain: '#B9AA8F', highlight: '#F7F1E4' },
 };
 
+const BASE = import.meta.env.BASE_URL || './';
+const withBase = (p: string) =>
+  /^(https?:|data:|blob:)/.test(p) ? p : `${BASE}${p.replace(/^\/+/, '')}`;
+
 const FALLBACK_URLS = [
-  '/gallery/01-mainufer-dusk.svg',
-  '/gallery/02-alborz-sunrise.svg',
-  '/gallery/03-lili-sunbeam.svg',
-  '/gallery/04-heidelberg-bridge.svg',
-  '/gallery/05-flohmarkt-vinyls.svg',
-  '/gallery/06-december-snow.svg',
+  'gallery/01-alpine-lake.jpg',
+  'gallery/02-moon-spire.jpg',
+  'gallery/03-lyon-bridge.jpg',
+  'gallery/04-roemer-christmas.jpg',
+  'gallery/05-main-westhafen.jpg',
+  'gallery/06-mainufer-bridge.jpg',
 ];
 
 const photoList = photosRaw as Array<{ id: string; title: string; imageUrl?: string }>;
 
 function resolvePhotoUrl(idx: number): string {
   const entry = photoList[idx];
-  return entry?.imageUrl && entry.imageUrl.trim().length > 0 ? entry.imageUrl : FALLBACK_URLS[idx] ?? FALLBACK_URLS[0];
+  const raw = entry?.imageUrl && entry.imageUrl.trim().length > 0 ? entry.imageUrl : FALLBACK_URLS[idx] ?? FALLBACK_URLS[0];
+  return withBase(raw);
 }
 
 export const GALLERY_FRAMES: GalleryFrameSpec[] = [
