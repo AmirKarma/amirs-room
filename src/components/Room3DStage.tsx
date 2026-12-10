@@ -1336,6 +1336,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (frame) {
         if (mobile) target.y -= distance * tangent * .29;
         else target.z -= distance * tangent * aspect * .26;
+      } else if (mobile) {
+        // Shift full gallery wall slightly upward on portrait mobile so all 6 frames sit cleanly above the Memories card!
+        target.y -= distance * tangent * .21;
       }
       const position = target.clone().add(new THREE.Vector3(distance, 0, 0));
       setGalleryView(slot ?? 'wall');

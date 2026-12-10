@@ -3273,6 +3273,21 @@
   white-space: nowrap;
 }
 
+.celestial-pin.align-left .star-tag {
+  transform: translateX(30%);
+}
+
+.celestial-pin.align-right .star-tag {
+  transform: translateX(-30%);
+}
+
+@media (max-width: 600px) {
+  .star-tag {
+    font-size: 0.56rem;
+    padding: 0.12rem 0.34rem;
+  }
+}
+
 .eyepiece-coord {
   position: absolute;
   bottom: -2rem;
@@ -3395,12 +3410,20 @@
   position: relative;
 }
 
+.postcard-right > .mono-stamp {
+  display: block;
+  padding-right: 58px;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+}
+
 .stamp-box {
   position: absolute;
   top: 0;
   right: 0;
-  width: 48px;
-  height: 54px;
+  width: 44px;
+  height: 46px;
   border: 1.5px dashed #9C533E;
   background: #EFE4CE;
   display: flex;

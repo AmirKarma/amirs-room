@@ -97,6 +97,7 @@ export const GuestbookDoorOverlay: React.FC<GuestbookDoorOverlayProps> = ({ onCl
 
             <form className="postcard-form" onSubmit={handleSubmit}>
               <input
+                name="visitor-from"
                 type="text"
                 placeholder="Your name / city"
                 value={from}
@@ -104,6 +105,7 @@ export const GuestbookDoorOverlay: React.FC<GuestbookDoorOverlayProps> = ({ onCl
                 maxLength={48}
               />
               <textarea
+                name="visitor-message"
                 placeholder="Leave a short note, song recommendation, or wave at Zuckerwatte…"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}

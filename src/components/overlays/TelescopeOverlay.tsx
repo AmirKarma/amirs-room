@@ -86,11 +86,12 @@ export const TelescopeOverlay: React.FC<TelescopeOverlayProps> = ({ stars, timeP
               {/* Clickable Celestial Curiosity Pins */}
               {stars.map((star) => {
                 const active = star.id === selected.id;
+                const alignClass = star.x < 34 ? 'align-left' : star.x > 66 ? 'align-right' : '';
                 return (
                   <button
                     key={star.id}
                     type="button"
-                    className={`celestial-pin ${active ? 'is-active' : ''}`}
+                    className={`celestial-pin ${active ? 'is-active' : ''} ${alignClass}`}
                     style={{
                       left: `${star.x}%`,
                       top: `${star.y}%`,

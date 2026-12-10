@@ -572,3 +572,58 @@
 
 /* Keep the compact player viewport usable even when the TV is very short. */
 .tv-on-air[data-tv-compact] .tv-smart-chrome { padding-block: 0; }
+
+/* Mobile Portrait TV: give the open TV interface full breathing room so cartoon, channels & all 5 VHS tapes shine! */
+@media (max-width: 680px) {
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) {
+    inset: max(14px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom)) 10px !important;
+    width: auto !important;
+    height: auto !important;
+    transform: none !important;
+    border-radius: 14px;
+    border: 2px solid #352f29;
+    box-shadow: 0 22px 54px rgba(8, 6, 4, 0.72);
+    background: #161513;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .tv-smart-chrome {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .tv-panel-scroll:not(.tv-standby-glass) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .tv-cartoon-slot {
+    aspect-ratio: 16 / 9;
+    min-height: 185px;
+    width: 100%;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .favorite-tapes-shelf {
+    gap: 8px;
+    padding: 14px 8px 8px;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .tv-step-back {
+    padding-inline: 0.65rem;
+  }
+
+  .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .tv-step-back span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    overflow: visible;
+    font-size: 0.72rem;
+  }
+
+  .overlay-stage[data-smart-tv] .tv-physical-power[data-powered='true'] {
+    display: none;
+  }
+}

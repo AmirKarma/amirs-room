@@ -1,4 +1,4 @@
-import type { DiaryBlock, DiaryLang } from '../../lib/diaryLoader';
+import type { DiaryBlock, DiaryLang, DiaryTranslation } from '../../lib/diaryLoader';
 
 export type JournalLang = DiaryLang;
 export type JournalKind = 'poem' | 'thought' | 'entry';
@@ -20,6 +20,29 @@ export interface JournalEntry {
   createdAt?: string;
   updatedAt?: string;
   source: 'supabase' | 'markdown';
+  translations?: Partial<Record<JournalLang, DiaryTranslation>>;
+}
+
+/** Resolve an entry's title, location, blocks, and effective language for the selected reading language. */
+export function resolveEntryForLang(
+  entry: JournalEntry,
+  lang: JournalLang
+): { title: string; location?: string; blocks: DiaryBlock[]; effectiveLang: JournalLang } {
+  const tr = entry.translations?.[lang];
+  if (tr) {
+    return {
+      title: tr.title,
+      location: tr.place || entry.location,
+      blocks: tr.blocks,
+      effectiveLang: lang,
+    };
+  }
+  return {
+    title: entry.title,
+    location: entry.location,
+    blocks: entry.blocks,
+    effectiveLang: entry.lang,
+  };
 }
 
 export interface JournalEntryRow {

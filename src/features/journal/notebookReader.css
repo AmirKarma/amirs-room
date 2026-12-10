@@ -3,13 +3,19 @@
    Aligned directly over the 3D open notebook on Amir's oak desk.
    ========================================================================== */
 
-/* Hide room HUD chrome cleanly while immersed in the physical notebook */
+/* Hide room HUD chrome cleanly while immersed in any spatial view or overlay */
 body:has([data-spatial-notebook]) .hud-corner,
 body:has([data-spatial-notebook]) .hud-bottom-dock,
-body:has([data-spatial-notebook]) .index-drawer-scrim {
+body:has([data-spatial-notebook]) .index-drawer-scrim,
+body:has([data-smart-tv]) .hud-corner,
+body:has([data-smart-tv]) .hud-bottom-dock,
+body:has(.gallery-plaque--visible) .hud-corner,
+body:has(.gallery-plaque--visible) .hud-bottom-dock,
+body:has(.overlay-stage:not(.music-only)) .hud-corner,
+body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 240ms ease;
+  transition: opacity 220ms ease;
 }
 
 .nb-stage {
@@ -298,6 +304,13 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
   margin-bottom: 14px;
 }
 
+.nb-toc-kicker.is-fa {
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .nb-toc-heading {
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
   font-size: clamp(22px, 2.4vw, 30px);
@@ -308,6 +321,13 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
   letter-spacing: -0.01em;
 }
 
+.nb-toc-heading.is-fa {
+  font-family: 'Amiri', 'Vazirmatn', serif;
+  font-size: clamp(24px, 2.5vw, 31px);
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
 .nb-toc-intro {
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
   font-style: italic;
@@ -315,6 +335,13 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
   line-height: 1.5;
   color: #6b5b4b;
   margin: 0 0 14px;
+}
+
+.nb-toc-intro.is-fa {
+  font-family: 'Vazirmatn', 'Amiri', sans-serif;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1.75;
 }
 
 .nb-toc-list {
@@ -357,6 +384,17 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
   border-left-color: #556648;
   background: rgba(85, 102, 72, 0.075);
   color: #1d1510;
+}
+
+.nb-toc-btn.is-rtl-item {
+  text-align: right;
+  padding: 9px 10px 9px 6px;
+  border-left: none;
+  border-right: 2px solid transparent;
+}
+
+.nb-toc-btn.is-rtl-item.is-active {
+  border-right-color: #556648;
 }
 
 .nb-toc-btn:focus-visible {
@@ -696,13 +734,19 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
    ========================================================================== */
 
 @media (max-width: 768px) {
-  /* Hide room HUD chrome cleanly while immersed in the physical notebook */
+  /* Hide room HUD chrome cleanly while immersed in any spatial view or overlay */
 body:has([data-spatial-notebook]) .hud-corner,
 body:has([data-spatial-notebook]) .hud-bottom-dock,
-body:has([data-spatial-notebook]) .index-drawer-scrim {
+body:has([data-spatial-notebook]) .index-drawer-scrim,
+body:has([data-smart-tv]) .hud-corner,
+body:has([data-smart-tv]) .hud-bottom-dock,
+body:has(.gallery-plaque--visible) .hud-corner,
+body:has(.gallery-plaque--visible) .hud-bottom-dock,
+body:has(.overlay-stage:not(.music-only)) .hud-corner,
+body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 240ms ease;
+  transition: opacity 220ms ease;
 }
 
 .nb-stage {
@@ -794,6 +838,20 @@ body:has([data-spatial-notebook]) .index-drawer-scrim {
   .nb-spread-anchor.is-mobile .nb-turn-leaf.from-left {
     left: 0;
     transform-origin: right center;
+  }
+}
+
+/* Landscape phone optimization */
+@media (max-height: 520px) and (max-width: 920px) {
+  .nb-stage {
+    padding: max(48px, env(safe-area-inset-top) + 38px) 16px max(8px, env(safe-area-inset-bottom));
+  }
+  .nb-spread-anchor.is-mobile {
+    height: 82dvh;
+    max-width: 680px;
+  }
+  .nb-spread-anchor.is-mobile .nb-page {
+    padding: 12px 18px 10px;
   }
 }
 

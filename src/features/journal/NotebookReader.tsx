@@ -4,7 +4,7 @@ import { screenTransform } from '../../lib/tvApproach';
 import type { NotebookSpreadProjection, NotebookVisit } from '../../lib/notebookApproach';
 import {
   formatEntryDateLabel,
-  languageBadgeLabel,
+  resolveEntryForLang,
   type JournalEntry,
   type JournalLang,
 } from './types';
@@ -15,26 +15,90 @@ export interface NotebookReaderProps {
   visit: NotebookVisit;
   reducedMotion: boolean;
   initialEntryId: string | null;
-  initialFilter: 'all' | JournalLang;
+  initialFilter: JournalLang;
   projectNotebookRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
   onPageTurnFrame: (progress: number, direction: 1 | -1) => void;
-  onPersistSelection: (entryId: string, filter: 'all' | JournalLang) => void;
+  onPersistSelection: (entryId: string, lang: JournalLang) => void;
   onSetDown: () => void;
 }
 
-const LANG_TABS: { id: 'all' | JournalLang; label: string; isFa?: boolean }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'fa', label: 'فارسی', isFa: true },
-  { id: 'de', label: 'Deutsch' },
+const LANG_TABS: { id: JournalLang; label: string; isFa?: boolean }[] = [
   { id: 'en', label: 'English' },
+  { id: 'de', label: 'Deutsch' },
+  { id: 'fa', label: 'فارسی', isFa: true },
 ];
+
+const UI_COPY: Record<
+  JournalLang,
+  {
+    kicker: string;
+    heading: string;
+    intro: string;
+    entriesWord: (n: number) => string;
+    contents: string;
+    backToPage: string;
+    older: string;
+    newer: string;
+    pageOf: (cur: number, total: number) => string;
+    setDown: string;
+    orderHint: string;
+    desktopNavHint: string;
+    mobileNavHint: string;
+  }
+> = {
+  en: {
+    kicker: 'MY THOUGHTS · NOTEBOOK',
+    heading: 'Pages & Fragments',
+    intro: 'Poems, memories, thoughts, and stories from My Little World—read in English, German, or original Persian.',
+    entriesWord: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`,
+    contents: 'Contents',
+    backToPage: 'Back to page',
+    older: 'Prev',
+    newer: 'Next',
+    pageOf: (cur, total) => `Page ${cur} / ${total}`,
+    setDown: 'Set down',
+    orderHint: '01 → 25',
+    desktopNavHint: '← / → keys to turn',
+    mobileNavHint: 'Swipe left or right to turn',
+  },
+  de: {
+    kicker: 'MEINE GEDANKEN · NOTIZBUCH',
+    heading: 'Seiten & Fragmente',
+    intro: 'Gedichte, Erinnerungen, Gedanken und Geschichten aus meiner kleinen Welt — auf Deutsch, Englisch oder Persisch.',
+    entriesWord: (n) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
+    contents: 'Inhalt',
+    backToPage: 'Zur Seite',
+    older: 'Zurück',
+    newer: 'Weiter',
+    pageOf: (cur, total) => `Seite ${cur} / ${total}`,
+    setDown: 'Weglegen',
+    orderHint: '01 → 25',
+    desktopNavHint: '← / → zum Blättern',
+    mobileNavHint: 'Wischen zum Blättern',
+  },
+  fa: {
+    kicker: 'دفترِ یادداشت · جهانِ کوچکِ من',
+    heading: 'جهان کوچک من',
+    intro: 'گزیده‌ای از شعرها، خاطرات، اندیشه‌ها و داستان‌ها — به فارسی اصلی، انگلیسی و آلمانی.',
+    entriesWord: (n) => `${n} نوشته`,
+    contents: 'فهرست',
+    backToPage: 'بازگشت به متن',
+    older: 'قبلی',
+    newer: 'بعدی',
+    pageOf: (cur, total) => `صفحه ${cur} از ${total}`,
+    setDown: 'بستن دفتر',
+    orderHint: '۰۱ ← ۲۵',
+    desktopNavHint: '← / → برای ورق زدن',
+    mobileNavHint: 'برای ورق زدن بکشید',
+  },
+};
 
 const CURVE_STRIPS = 7;
 
 interface TurnVisualState {
   active: boolean;
-  progress: number; // 0..1
-  direction: 1 | -1; // +1 = forward (next/newer), -1 = backward (prev/older)
+  progress: number;
+  direction: 1 | -1;
   remainingSteps: number;
 }
 
@@ -49,32 +113,28 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   onPersistSelection,
   onSetDown,
 }) => {
-  const [filter, setFilter] = useState<'all' | JournalLang>(initialFilter);
+  const [activeLang, setActiveLang] = useState<JournalLang>(initialFilter || 'en');
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
   const [mobileShowToc, setMobileShowToc] = useState(false);
 
-  const visibleEntries = useMemo(
-    () => (filter === 'all' ? entries : entries.filter((e) => e.lang === filter)),
-    [entries, filter]
-  );
+  const visibleEntries = useMemo(() => entries, [entries]);
 
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
-    const initialList =
-      initialFilter === 'all' ? entries : entries.filter((e) => e.lang === initialFilter);
     if (initialEntryId) {
-      const found = initialList.findIndex((e) => e.id === initialEntryId);
+      const found = entries.findIndex((e) => e.id === initialEntryId);
       if (found >= 0) return found;
     }
     return 0;
   });
 
-  // Keep index valid if entries or filter change
   const safeIndex = Math.min(Math.max(0, currentIndex), Math.max(0, visibleEntries.length - 1));
   const activeEntry: JournalEntry | undefined = visibleEntries[safeIndex];
+  const resolvedActive = activeEntry ? resolveEntryForLang(activeEntry, activeLang) : null;
+  const ui = UI_COPY[activeLang];
 
-  // Refs for smooth multi-page accelerated flip queue (handles rapid clicks cleanly!)
+  // Refs for smooth multi-page accelerated flip queue
   const currentIndexRef = useRef(safeIndex);
   currentIndexRef.current = safeIndex;
   const visibleLenRef = useRef(visibleEntries.length);
@@ -95,28 +155,25 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const spreadRef = useRef<HTMLDivElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
-  // Track responsive viewport breakpoint
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth <= 768);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Persist selected entry ID & language filter so reopening restores the exact page
   useEffect(() => {
     if (activeEntry) {
-      onPersistSelection(activeEntry.id, filter);
+      onPersistSelection(activeEntry.id, activeLang);
     }
-  }, [activeEntry, filter, onPersistSelection]);
+  }, [activeEntry, activeLang, onPersistSelection]);
 
-  // Reset vertical scroll position whenever the selected entry changes
+  // Reset vertical scroll position when switching entries
   useEffect(() => {
     if (readingScrollRef.current) {
       readingScrollRef.current.scrollTop = 0;
     }
   }, [activeEntry?.id]);
 
-  // Stop any running page-turn animation cleanly when closing or unmounting
   const cancelTurnAnimation = useCallback(() => {
     if (turnRafRef.current) {
       cancelAnimationFrame(turnRafRef.current);
@@ -136,7 +193,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
   useEffect(() => () => cancelTurnAnimation(), [cancelTurnAnimation]);
 
-  // Core multi-page physical page-turn runner (accelerates for distant TOC jumps!)
   const runNextStep = useCallback(() => {
     const goal = targetIndexRef.current;
     const len = visibleLenRef.current;
@@ -160,7 +216,12 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
     const direction: 1 | -1 = delta > 0 ? 1 : -1;
     const absSteps = Math.abs(delta);
-    const nextIdx = cur + direction;
+    // For very distant TOC jumps across 25 entries, cap intermediate animated flips at 4 crisp turns
+    const jumpStep = absSteps > 5 ? Math.ceil(absSteps / 4) * direction : direction;
+    const nextIdx =
+      direction === 1
+        ? Math.min(clampedGoal, cur + jumpStep)
+        : Math.max(clampedGoal, cur + jumpStep);
 
     if (reducedMotion) {
       currentIndexRef.current = clampedGoal;
@@ -171,8 +232,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       return;
     }
 
-    // Accelerate multi-page jumps so visitors never wait unnecessarily
-    const durationMs = absSteps === 1 ? 520 : absSteps === 2 ? 320 : 200;
+    const durationMs = absSteps === 1 ? 520 : absSteps === 2 ? 320 : 190;
     turningRef.current = true;
     const startMs = performance.now();
     let swapped = false;
@@ -180,7 +240,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     const tick = (now: number) => {
       const p = Math.min(1, (now - startMs) / durationMs);
 
-      // Reveal the next page underneath as the lifted leaf crosses the spine!
       if (!swapped && p >= 0.42) {
         swapped = true;
         currentIndexRef.current = nextIdx;
@@ -198,7 +257,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           currentIndexRef.current = nextIdx;
           setCurrentIndex(nextIdx);
         }
-        // Check if there are more pages in the queue (or if user clicked a new target mid-flip)
         if (targetIndexRef.current !== null && targetIndexRef.current !== nextIdx) {
           runNextStep();
         } else {
@@ -236,18 +294,15 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     [navigateToIndex]
   );
 
-  const handleSelectLanguage = (nextLang: 'all' | JournalLang) => {
-    if (nextLang === filter) return;
+  const handleSelectLanguage = (nextLang: JournalLang) => {
+    if (nextLang === activeLang) return;
     cancelTurnAnimation();
-    const nextList = nextLang === 'all' ? entries : entries.filter((e) => e.lang === nextLang);
-    const keepIdx = activeEntry ? nextList.findIndex((e) => e.id === activeEntry.id) : -1;
-    setFilter(nextLang);
-    const resolvedIdx = keepIdx >= 0 ? keepIdx : 0;
-    currentIndexRef.current = resolvedIdx;
-    setCurrentIndex(resolvedIdx);
+    setActiveLang(nextLang);
+    if (readingScrollRef.current) {
+      readingScrollRef.current.scrollTop = 0;
+    }
   };
 
-  // Keyboard navigation: Left = older (-1), Right = newer (+1), Escape = Set down
   useEffect(() => {
     if (visit !== 'open') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -266,7 +321,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [visit, stepBy, onSetDown]);
 
-  // Align desktop HTML spread precisely to the projected 3D open notebook corners
   useLayoutEffect(() => {
     const el = spreadRef.current;
     if (!el || isMobile || visit !== 'open') return;
@@ -275,7 +329,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     const align = () => {
       const proj = projectNotebookRef.current?.();
       if (proj && proj.widthPx > 120 && proj.heightPx > 90) {
-        // Choose crisp readable layout box scaled smoothly via matrix3d onto the exact 3D quad
         const layoutW = Math.max(760, Math.min(980, Math.round(proj.widthPx)));
         const layoutH = Math.round(layoutW * (proj.heightPx / Math.max(1, proj.widthPx)));
         el.style.width = `${layoutW}px`;
@@ -284,7 +337,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         const matrix = screenTransform(proj.quad, bounds);
         el.style.transform = matrix;
       } else {
-        // Fallback centered spread matching natural book aspect ratio
         const w = Math.min(920, window.innerWidth * 0.84);
         const h = Math.min(640, w / 1.42, window.innerHeight * 0.78);
         el.style.width = `${w}px`;
@@ -305,7 +357,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     };
   }, [isMobile, visit, projectNotebookRef]);
 
-  // Mobile horizontal swipe detection (strictly separated from vertical scroll!)
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
     touchStartRef.current = {
@@ -323,10 +374,9 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     const dy = e.changedTouches[0].clientY - start.y;
     const dt = performance.now() - start.t;
     if (dt > 700) return;
-    // Horizontal swipe only when clearly horizontal (prevents accidental flips while scrolling!)
-    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0) stepBy(1); // Swipe left -> next newer entry
-      else stepBy(-1); // Swipe right -> previous older entry
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx < 0) stepBy(1);
+      else stepBy(-1);
     }
   };
 
@@ -338,11 +388,11 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const isClosing = visit === 'close' || visit === 'return';
   if (visit === 'idle' || visit === 'approach') return null;
 
-  const isRtl = activeEntry?.lang === 'fa';
+  const isTocRtl = activeLang === 'fa';
+  const isReadingRtl = resolvedActive?.effectiveLang === 'fa';
   const hasPrev = safeIndex > 0;
   const hasNext = safeIndex < visibleEntries.length - 1;
 
-  // Compute multi-strip curved paper leaf visuals for the CSS 3D overlay
   const renderCurvedTurnOverlay = () => {
     if (!turnVisual.active || reducedMotion) return null;
     const p = turnVisual.progress;
@@ -354,7 +404,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
     return (
       <div className="nb-turn-stage" aria-hidden="true">
-        {/* Moving soft shadow cast onto underlying pages */}
         <div
           className="nb-turn-cast-shadow"
           style={{
@@ -365,7 +414,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                 : `linear-gradient(270deg, rgba(44,30,18,${shadowAlpha.toFixed(3)}) 0%, rgba(44,30,18,0) 72%)`,
           }}
         />
-        {/* Articulated multi-strip curved paper sheet */}
         <div
           className={`nb-turn-leaf ${dir === 1 ? 'from-right' : 'from-left'}`}
           style={{
@@ -376,7 +424,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
             const frac = idx / CURVE_STRIPS;
             const stripW = 100 / CURVE_STRIPS + 0.5;
             const leftPct = dir === 1 ? frac * 100 : (1 - (idx + 1) / CURVE_STRIPS) * 100;
-            // Subtle progressive cylindrical shading across strips
             const shade = Math.round(244 - Math.sin(frac * Math.PI) * bend * 28 - frac * bend * 10);
             const gShade = Math.round(234 - Math.sin(frac * Math.PI) * bend * 26 - frac * bend * 9);
             const bShade = Math.round(212 - Math.sin(frac * Math.PI) * bend * 22 - frac * bend * 8);
@@ -400,17 +447,18 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   };
 
   const renderTocPage = () => (
-    <aside className="nb-page nb-page-left" aria-label="Table of contents">
-      <div className="nb-toc-kicker">
-        <span>MY THOUGHTS · NOTEBOOK</span>
-        <span>
-          {visibleEntries.length} {visibleEntries.length === 1 ? 'entry' : 'entries'}
-        </span>
+    <aside
+      className="nb-page nb-page-left"
+      aria-label="Table of contents"
+      dir={isTocRtl ? 'rtl' : 'ltr'}
+      lang={activeLang}
+    >
+      <div className={`nb-toc-kicker ${isTocRtl ? 'is-fa' : ''}`}>
+        <span>{ui.kicker}</span>
+        <span>{ui.entriesWord(visibleEntries.length)}</span>
       </div>
-      <h2 className="nb-toc-heading">Pages &amp; Fragments</h2>
-      <p className="nb-toc-intro">
-        Poems and small observations written at the oak desk—in Persian, German, and English.
-      </p>
+      <h2 className={`nb-toc-heading ${isTocRtl ? 'is-fa' : ''}`}>{ui.heading}</h2>
+      <p className={`nb-toc-intro ${isTocRtl ? 'is-fa' : ''}`}>{ui.intro}</p>
 
       <div
         ref={tocScrollRef}
@@ -421,11 +469,13 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         <ol className="nb-toc-list">
           {visibleEntries.map((entry, idx) => {
             const isActive = entry.id === activeEntry?.id;
+            const localized = resolveEntryForLang(entry, activeLang);
+            const numLabel = entry.order !== undefined ? String(entry.order).padStart(2, '0') : String(idx + 1).padStart(2, '0');
             return (
               <li key={entry.id} className="nb-toc-item">
                 <button
                   type="button"
-                  className={`nb-toc-btn ${isActive ? 'is-active' : ''}`}
+                  className={`nb-toc-btn ${isActive ? 'is-active' : ''} ${localized.effectiveLang === 'fa' ? 'is-rtl-item' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     navigateToIndex(idx);
@@ -433,17 +483,20 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                   }}
                 >
                   <span className="nb-toc-meta">
-                    <span>{formatEntryDateLabel(entry)}</span>
-                    <span className={`nb-toc-lang ${entry.lang === 'fa' ? 'is-fa' : ''}`}>
-                      {languageBadgeLabel(entry.lang)}
+                    <span>
+                      <bdi dir="ltr">{numLabel}</bdi>
+                      {localized.location ? ` · ${localized.location}` : ''}
                     </span>
+                    {entry.writtenDate ? (
+                      <span className="nb-toc-lang">{formatEntryDateLabel(entry)}</span>
+                    ) : null}
                   </span>
                   <span
                     className="nb-toc-title"
-                    lang={entry.lang}
-                    dir={entry.lang === 'fa' ? 'rtl' : 'ltr'}
+                    lang={localized.effectiveLang}
+                    dir={localized.effectiveLang === 'fa' ? 'rtl' : 'ltr'}
                   >
-                    {entry.title}
+                    {localized.title}
                   </span>
                 </button>
               </li>
@@ -452,9 +505,9 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         </ol>
       </div>
 
-      <div className="nb-toc-footer">
-        <span>Oldest → Newest</span>
-        <span>← / → keys to turn</span>
+      <div className="nb-toc-footer" dir="ltr">
+        <span>{ui.orderHint}</span>
+        <span>{isMobile ? ui.mobileNavHint : ui.desktopNavHint}</span>
       </div>
     </aside>
   );
@@ -462,16 +515,20 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const renderReadingPage = () => (
     <article
       className="nb-page nb-page-right"
-      aria-label={activeEntry ? activeEntry.title : 'Reading page'}
+      aria-label={resolvedActive ? resolvedActive.title : 'Reading page'}
       onTouchStart={isMobile ? handleTouchStart : undefined}
       onTouchEnd={isMobile ? handleTouchEnd : undefined}
     >
-      {activeEntry ? (
+      {activeEntry && resolvedActive ? (
         <>
-          <header className="nb-reading-header" dir={isRtl ? 'rtl' : 'ltr'} lang={activeEntry.lang}>
-            <span>{activeEntry.location || 'Frankfurt am Main'}</span>
+          <header
+            className="nb-reading-header"
+            dir={isReadingRtl ? 'rtl' : 'ltr'}
+            lang={resolvedActive.effectiveLang}
+          >
+            <span>{resolvedActive.location || 'My Little World'}</span>
             <span>
-              {activeEntry.persianDate ? (
+              {activeEntry.persianDate && isReadingRtl ? (
                 <>
                   {activeEntry.persianDate}
                   {activeEntry.writtenDate ? (
@@ -482,7 +539,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                   ) : null}
                 </>
               ) : activeEntry.writtenDate ? (
-                formatEntryDateLabel(activeEntry)
+                formatEntryDateLabel({ ...activeEntry, lang: resolvedActive.effectiveLang })
               ) : activeEntry.order !== undefined ? (
                 <bdi dir="ltr">#{String(activeEntry.order).padStart(2, '0')}</bdi>
               ) : null}
@@ -492,20 +549,20 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           <div
             ref={readingScrollRef}
             className="nb-scroll nb-reading-body"
-            dir={isRtl ? 'rtl' : 'ltr'}
-            lang={activeEntry.lang}
+            dir={isReadingRtl ? 'rtl' : 'ltr'}
+            lang={resolvedActive.effectiveLang}
             onWheel={stopRoomWheel}
             onTouchMove={(e) => e.stopPropagation()}
           >
-            <h3 className="nb-entry-title" lang={activeEntry.lang}>
-              {activeEntry.title}
+            <h3 className="nb-entry-title" lang={resolvedActive.effectiveLang}>
+              {resolvedActive.title}
             </h3>
 
             {activeEntry.illustrationUrl && (
               <figure className="nb-entry-illustration">
                 <img
                   src={activeEntry.illustrationUrl}
-                  alt={activeEntry.illustrationAlt || activeEntry.title}
+                  alt={activeEntry.illustrationAlt || resolvedActive.title}
                 />
                 {activeEntry.illustrationAlt && <figcaption>{activeEntry.illustrationAlt}</figcaption>}
               </figure>
@@ -513,9 +570,9 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
             <div
               className={`nb-prose ${activeEntry.kind === 'poem' ? 'is-poem' : ''}`}
-              lang={activeEntry.lang}
+              lang={resolvedActive.effectiveLang}
             >
-              {activeEntry.blocks.map((block, idx) =>
+              {resolvedActive.blocks.map((block, idx) =>
                 block.type === 'beyt' ? (
                   <div key={idx} className="nb-beyt">
                     <span>{block.text}</span>
@@ -537,36 +594,33 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
               className="nb-nav-btn"
               disabled={!hasPrev}
               onClick={() => stepBy(-1)}
-              aria-label="Previous older entry"
+              aria-label="Previous entry"
             >
               <ChevronLeft size={15} />
-              <span>Older</span>
+              <span>{ui.older}</span>
             </button>
 
-            <span className="nb-page-num">
-              Page {safeIndex + 1} / {visibleEntries.length}
-            </span>
+            <span className="nb-page-num">{ui.pageOf(safeIndex + 1, visibleEntries.length)}</span>
 
             <button
               type="button"
               className="nb-nav-btn"
               disabled={!hasNext}
               onClick={() => stepBy(1)}
-              aria-label="Next newer entry"
+              aria-label="Next entry"
             >
-              <span>Newer</span>
+              <span>{ui.newer}</span>
               <ChevronRight size={15} />
             </button>
           </footer>
 
-          {/* Interactive outer page corners (Step 01: lift corner to turn page!) */}
           <button
             type="button"
             className="nb-corner-hit is-prev"
             disabled={!hasPrev}
             onClick={() => stepBy(-1)}
-            aria-label="Turn back to previous older page"
-            title="Turn back (older)"
+            aria-label="Turn back to previous page"
+            title={ui.older}
           >
             <span className="nb-corner-curl" aria-hidden="true" />
           </button>
@@ -576,15 +630,15 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
             className="nb-corner-hit is-next"
             disabled={!hasNext}
             onClick={() => stepBy(1)}
-            aria-label="Turn forward to next newer page"
-            title="Turn forward (newer)"
+            aria-label="Turn forward to next page"
+            title={ui.newer}
           >
             <span className="nb-corner-curl" aria-hidden="true" />
           </button>
         </>
       ) : (
         <div className="nb-scroll nb-reading-body">
-          <p className="nb-prose">No published entries in this language yet.</p>
+          <p className="nb-prose">No published entries yet.</p>
         </div>
       )}
     </article>
@@ -598,7 +652,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       aria-label="Pages & Fragments — Amir's Notebook"
       onWheel={stopRoomWheel}
     >
-      {/* Separate "Set down" button outside the notebook pages */}
       <div className="nb-setdown-bar">
         <button
           type="button"
@@ -607,27 +660,25 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           aria-label="Set down notebook"
         >
           <X size={15} />
-          <span>Set down</span>
+          <span>{ui.setDown}</span>
         </button>
       </div>
 
-      {/* Physical open notebook spread (2 facing pages on desktop, 1 readable page on mobile) */}
       <div
         ref={spreadRef}
         className={`nb-spread-anchor ${isMobile ? 'is-mobile' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Physical paper bookmark tabs along the top edge */}
         <div className="nb-bookmarks" role="tablist" aria-label="Notebook languages and contents">
           {isMobile && (
             <button
               type="button"
-              className={`nb-bookmark-tab ${mobileShowToc ? 'is-active' : ''}`}
+              className={`nb-bookmark-tab ${mobileShowToc ? 'is-active' : ''} ${activeLang === 'fa' ? 'is-fa' : ''}`}
               onClick={() => setMobileShowToc((v) => !v)}
               aria-pressed={mobileShowToc}
             >
               <BookOpen size={12} style={{ marginRight: 5 }} />
-              {mobileShowToc ? 'Back to page' : 'Contents'}
+              {mobileShowToc ? ui.backToPage : ui.contents}
             </button>
           )}
           {LANG_TABS.map((tab) => (
@@ -635,8 +686,8 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
               key={tab.id}
               type="button"
               role="tab"
-              aria-selected={filter === tab.id}
-              className={`nb-bookmark-tab tab-${tab.id} ${filter === tab.id ? 'is-active' : ''} ${tab.isFa ? 'is-fa' : ''}`}
+              aria-selected={activeLang === tab.id}
+              className={`nb-bookmark-tab tab-${tab.id} ${activeLang === tab.id ? 'is-active' : ''} ${tab.isFa ? 'is-fa' : ''}`}
               onClick={() => handleSelectLanguage(tab.id)}
             >
               {tab.label}

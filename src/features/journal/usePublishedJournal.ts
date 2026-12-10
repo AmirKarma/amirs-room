@@ -15,9 +15,7 @@ function loadMarkdownFallbackEntries(): JournalEntry[] {
     mdEntries.map((entry) => ({
       id: entry.id,
       title: entry.title,
-      body: entry.blocks
-        .map((b) => (b.type === 'beyt' ? `::beyt::\n${b.text} | ${b.secondHalf ?? ''}` : b.text))
-        .join('\n\n'),
+      body: entry.body,
       blocks: entry.blocks,
       lang: entry.lang,
       kind: entry.kind === 'poem' ? 'poem' : 'thought',
@@ -27,6 +25,7 @@ function loadMarkdownFallbackEntries(): JournalEntry[] {
       location: entry.place,
       published: true,
       source: 'markdown' as const,
+      translations: entry.translations,
     }))
   );
 }

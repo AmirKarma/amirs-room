@@ -123,7 +123,7 @@ export function App() {
   const notebookSpreadRef = useRef<(() => NotebookSpreadProjection | null) | null>(null);
   const notebookTurnRef = useRef<((progress: number, direction: 1 | -1) => void) | null>(null);
   const lastNotebookEntryRef = useRef<string | null>(null);
-  const lastNotebookFilterRef = useRef<'all' | JournalLang>('all');
+  const lastNotebookFilterRef = useRef<JournalLang>('en');
 
   const reducedMotion = useReducedMotion();
   const pageVisible = usePageVisible();
@@ -307,9 +307,9 @@ export function App() {
     }
   }, [notebookVisit, reducedMotion, restoreFocus]);
 
-  const handlePersistNotebookSelection = useCallback((entryId: string, filter: 'all' | JournalLang) => {
+  const handlePersistNotebookSelection = useCallback((entryId: string, lang: JournalLang) => {
     lastNotebookEntryRef.current = entryId;
-    lastNotebookFilterRef.current = filter;
+    lastNotebookFilterRef.current = lang;
   }, []);
 
   const handleNotebookTurnFrame = useCallback((progress: number, direction: 1 | -1) => {

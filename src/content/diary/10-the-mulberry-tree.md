@@ -1,11 +1,26 @@
 ---
 id: 10-the-mulberry-tree
-title: پیرمرد و درخت توت — The Mulberry Tree
 order: 10
-lang: fa
+lang: en
 kind: note
-place: خاطرات · Memories
+title_en: The Old Man and the Mulberry Tree
+title_de: Der alte Mann und der Maulbeerbaum
+title_fa: پیرمرد و درخت توت
+place_en: Memories
+place_de: Erinnerungen
+place_fa: خاطرات
 ---
+::lang:en::
+Hello, my dear—for a few days now I’ve wanted to write to you, though to be honest I haven’t been feeling quite myself. I don’t know why, but over the past few days I kept thinking of our childhood, back when we were kids playing hide-and-seek through the little alleys, and afterward going to that old man who lived next door to you. He had a small garden full of mulberries and always picked them for us so we’d get our energy back after playing. The poor man couldn’t bear life after his wife passed away and left this world a month later. People aren’t perfect, but that old man was kind. Even on the last day of his life he had picked mulberries for us, waiting for us to come by after playing… Enough about memories—I’m a little scared, you know.
+Once, this world and its people felt colorful to me, like childhood memories. Sometimes in the morning after waking up I scroll a bit online and read people’s comments about the state of the world. People have turned into fighting cocks, dividing themselves into camps and clawing at one another. There is no empathy or compassion to be found in what they write. They try to normalize so many things—racism, for instance—and reading their messages terrifies you. It makes no difference whether they are Western, Eastern, or Asian; everyone seems to feel superior to some group of people. Seeing that, I decided to step away from the internet—yet when you step outside, it’s the same story: looks from high above, as if they’ve seen something disgusting, as if something is wrong with you or you’re a monster. The old men and women aren’t like that kind mulberry man; take one wrong step and their pointing fingers snap straight toward you. You constantly have to be careful not to make a mistake, or in their eyes you’re uncivilized and antisocial. From the gaze and changing tone of the police to late-night shouts of “foreigners out”…
+I am afraid.
+
+::lang:de::
+Hallo mein Lieber, schon seit ein paar Tagen wollte ich dir schreiben, aber ehrlich gesagt ging es mir nicht so gut. Ich weiß nicht warum, doch in den letzten Tagen musste ich an unsere Kindheit denken — als wir klein waren, in den engen Gassen Verstecken spielten und danach zu jenem alten Mann gingen, der euer Nachbar war. Er hatte einen kleinen Garten voller Maulbeeren und pflückte sie immer für uns, damit wir nach dem Spielen wieder Kraft bekamen. Der arme Mann hielt es nach dem Tod seiner Frau nicht aus und verließ einen Monat später diese Welt. Menschen sind nicht vollkommen, aber dieser alte Mann war gütig. Noch an seinem letzten Lebenstag hatte er Maulbeeren für uns gepflückt, damit wir nach dem Spielen wieder zu ihm kommen… Genug der Erinnerungen — ich habe ein wenig Angst, weißt du.
+Früher waren diese Welt und ihre Menschen für mich bunt wie Kindheitserinnerungen. Manchmal scrolle ich morgens nach dem Aufwachen kurz durchs Netz und lese Kommentare über den Zustand der Welt. Die Menschen sind wie Kampfhähne geworden, teilen sich in Lager auf und gehen aufeinander los. In ihren Worten findet man weder Mitgefühl noch Empathie. So vieles versuchen sie zu normalisieren — zum Beispiel Rassismus — und wenn man ihre Nachrichten liest, erschrickt man. Es spielt keine Rolle, ob westlich, östlich oder asiatisch: Alle scheinen sich irgendeiner Gruppe überlegen zu fühlen. Als ich das sah, beschloss ich, aus dem Netz auszusteigen — doch wenn man nach draußen geht, ist es genau dasselbe: Blicke von oben herab, als hätten sie etwas Abstoßendes gesehen, als wäre etwas falsch mit dir oder als wärst du ein Monster. Die alten Männer und Frauen sind nicht wie jener alte Mann mit den Maulbeeren; machst du einen einzigen falschen Schritt, schnellt ihr Zeigefinger sofort auf dich. Immer musst du aufpassen, keinen Fehler zu machen, sonst bist du in ihren Augen kulturlos und gesellschaftsfeindlich. Vom Blick und Tonwechsel der Polizei bis zu nächtlichen „Ausländer raus“-Rufen…
+Ich habe Angst.
+
+::lang:fa::
 سلام نازنیم چند روزی هست که می خواستم برایت بنویسم اما راستش را بخواهی کمی حالم خوش نبود، نمیدانم چرا ولی در این چند روز گذشته یاد دوران بچگی امان افتادم یاد زمانی که بچه بودیم و در کوچه پس‌ کوچه قایم باشک بازی میکردیم، و بعدش می رفتیم پیش آن پیرمرد که همسایه اتان بود، یک باغچه پر از توت داشت و همیشه انها را برایمان می چید که بعد از بازی، دوباره انرژی بگیریم، مردک بیچاره بعد از‌ مرگ همسرش دوام نیاورد و یک ماه بعدش این دنیا را ترک کرد. آدم ها کامل نیستند اما آن پیرمرد مهربان بود. روز آخر زندگی اش برایمان توت چیده بود که دوباره پس از بازی کردنمان پیشش برویم… از خاطرات بگذریم کمی ترسیده ام میدانی
 زمانی این دنیا و مردمش برایم رنگی بودند مانند خاطرات بچگی. گاهی اوقات صبح ها پس از خواب کمی در دنیای مجازی می گردم، نظرات مردم را در ارتباط با شرایط فعلی جهان می خوانم، این مردم شبیه به خروس جنگی شده اند، خودشان را در‌ گروه های مختلف تقسیم کرده اند و به هم دیگر چنگ می زنند. هیچ هم دلی و هم دردی در نوشته هاشون پیدا نیست. خیلی از موارد رو سعی میکنن عادی سازی کنن، بر فرض مثال نژاد پرستی، پیام هایشان را که می خوانی وحشت میکنی. فرقی ندارد که بخواهند غربی باشند یا شرقی یا حتی آسیایی، همه به نوعی به عده ایی از مردم حس برتری دارند. این ها را که دیدم تصمیم گرفتم از فضای مجازی بیرون بیایم، اما وقتی که به بیرون هم می روی همین آش و کاسه است، با نگاه های بالا به پایین و انگار که چیزی چندش دیده اند تورا نگاه میکنند، انگار مشکلی داری یا هیولایی هستی، پیرمرد ها و پیر زن ها مثل آن پیرمرد توت فرنگی نیستند، اگر یک قدم اشتباه برداری دست اشاره اشان را سریع به سمتت می کشند، باید همیشه حواست باشد که خطا نکنی وگرنه از نگاهشان تو یک بی فرهنگ و جامعه ستیز هستی. از نگاه و تغییر صدای پلیس تا فریاد های شبانه خارجی ها بیرون و …
 من می ترسم
