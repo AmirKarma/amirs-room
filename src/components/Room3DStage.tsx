@@ -1321,7 +1321,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
 
     const galleryBounds = new THREE.Box3().setFromObject(booksGallery.galleryGroup);
-    const openGallery = (slot?: number) => {
+    const openGallery = (slot?: number, immediate = false) => {
       if (galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
       if (!gallerySaved) gallerySaved = { position: camera.position.clone(), target: controls.target.clone() };
       gallerySlot = slot;
@@ -1332,20 +1332,32 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const mobile = rect.width <= 680;
       const size = frame ? new THREE.Box3().setFromObject(frame).getSize(new THREE.Vector3()) : galleryBounds.getSize(new THREE.Vector3());
       const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      const distance = Math.max(size.y / (frame ? 1.02 : 1.56), size.z / (aspect * (frame && !mobile ? .85 : 1.60))) / tangent;
+      // Bring clicked photographs noticeably closer for an intimate museum close-up on both mobile & desktop!
+      const distance = frame
+        ? Math.max(
+            size.y / (mobile ? 1.38 : 1.56),
+            size.z / (aspect * (mobile ? 1.82 : 1.18))
+          ) / tangent
+        : Math.max(size.y / 1.56, size.z / (aspect * 1.64)) / tangent;
       const target = center.clone();
       if (frame) {
-        if (mobile) target.y -= distance * tangent * .29;
-        else target.z -= distance * tangent * aspect * .26;
+        if (mobile) target.y -= distance * tangent * 0.22;
+        else target.z -= distance * tangent * aspect * 0.21;
       } else if (mobile) {
         // Shift full gallery wall slightly upward on portrait mobile so all 6 frames sit cleanly above the Memories card!
-        target.y -= distance * tangent * .21;
+        target.y -= distance * tangent * 0.20;
       }
       const position = target.clone().add(new THREE.Vector3(distance, 0, 0));
       setGalleryView(slot ?? 'wall');
-      setGalleryArrived(false);
-      galleryAwaiting = true;
-      transitionTo(position, target, stateRef.current.reducedMotion ? 0 : frame ? 970 : 1140, false, true);
+      if (immediate) {
+        setGalleryArrived(true);
+        galleryAwaiting = false;
+        transitionTo(position, target, 0, false, true);
+      } else {
+        setGalleryArrived(false);
+        galleryAwaiting = true;
+        transitionTo(position, target, stateRef.current.reducedMotion ? 0 : frame ? 970 : 1140, false, true);
+      }
     };
     function closeGallery() {
       if (!gallerySaved) return;
@@ -1597,10 +1609,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (stateRef.current.notebookVisit === 'open') {
         focusNotebook(0);
       }
+      if (gallerySaved) {
+        openGallery(gallerySlot, true);
+      }
       controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
       controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
       if (
         stateRef.current.tvVisit === 'idle' &&
+        stateRef.current.notebookVisit === 'idle' &&
+        !gallerySaved &&
+        !galleryReturning &&
         !savedCamRef.current &&
         !stateRef.current.zoomTarget &&
         !userOrbitedRef.current &&
