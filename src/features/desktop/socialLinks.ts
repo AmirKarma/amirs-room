@@ -17,7 +17,7 @@ export const DEFAULT_DESKTOP: DesktopSettings = {
 
 export function socialUrl(id: SocialAppId, value: string) {
   const input = value.trim();
-  const profileDomain = id === 'instagram' ? 'www.instagram.com' : id === 'telegram' ? 't.me' : null;
+  const profileDomain = { instagram: 'www.instagram.com', telegram: 't.me', whatsapp: 'wa.me', linkedin: null }[id];
   let normalized = input;
   if (profileDomain && /^@[a-z\d_.]+$/i.test(input)) normalized = 'https://' + profileDomain + '/' + input.slice(1);
   else if (/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(input)) normalized = 'https://' + input;
@@ -37,7 +37,7 @@ export function socialUrl(id: SocialAppId, value: string) {
       return /^(t\.me|telegram\.me)$/.test(host) && /^\/[a-z][a-z\d_]{4,31}$/i.test(path)
         ? 'https://t.me' + path : null;
     case 'whatsapp': {
-      if (host === 'wa.me' && /^\/(?:[1-9]\d{6,14}|message\/[a-z\d]{4,40})$/i.test(path)) return 'https://wa.me' + path;
+      if (host === 'wa.me' && /^\/(?:[1-9]\d{6,14}|message\/[a-z\d]{4,40}|(?=[a-z\d_.]*[a-z])[a-z\d_.]{3,35})$/i.test(path)) return 'https://wa.me' + path;
       const number = link.searchParams.get('phone') ?? '';
       return host === 'api.whatsapp.com' && path === '/send' && /^[1-9]\d{6,14}$/.test(number)
         ? 'https://wa.me/' + number : null;

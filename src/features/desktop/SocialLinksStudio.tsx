@@ -7,7 +7,7 @@ const profileHints: Record<SocialAppId, string> = {
   linkedin: 'linkedin.com/in/your-profile',
   instagram: 'instagram.com/your-profile or @username',
   telegram: 't.me/your-username or @username',
-  whatsapp: 'wa.me/your-number',
+  whatsapp: 'wa.me/your-username or wa.me/your-number',
 };
 const urlInputId = (id: SocialAppId) => 'social-url-' + id;
 
@@ -72,7 +72,7 @@ export function SocialLinksStudio() {
 
   return <section className="studio-wall" aria-label="Social Links settings">
     <p>Choose the links visitors can open from the monitor on Amir’s desk.</p>
-    <p>Publishing a WhatsApp contact link may expose your phone number.</p>
+    <p>Publishing a WhatsApp link that contains your phone number makes that number visible.</p>
     <form className="studio-form" onSubmit={save}>
       <div className="studio-social-actions">
         <button className="studio-primary" type="submit" disabled={busy || !version}>{busy ? 'Saving…' : 'Save desktop settings'}</button>
