@@ -1,14 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
+import { isPublishableSupabaseKey } from './supabaseKey';
 import type { FrameCrop } from './types';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
-export const backendConfigured = !!url && !!key && !key.startsWith('sb_secret_') && (() => {
+export const backendConfigured = !!url && !!key && isPublishableSupabaseKey(key) && (() => {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(parsed.hostname)) return false;
-    if (key.startsWith('eyJ')) return JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'anon';
-    return key.startsWith('sb_publishable_');
+    return parsed.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(parsed.hostname);
   } catch { return false; }
 })();
 

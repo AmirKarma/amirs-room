@@ -106,21 +106,34 @@ function Studio() {
   const [hasNext, setHasNext] = useState(false);
   const [journalCounts, setJournalCounts] = useState<{ published: number; drafts: number } | null>(null);
   const [journalCreateSignal, setJournalCreateSignal] = useState(0);
-  async function loadLibrary() {
-    const { data, error } = await client!.from('memories').select('*').order('capture_date', { ascending: false }).order('id')
-      .ilike('title', `%${query.replace(/[%_\\]/g, '\\$&')}%`).range(page * 36, page * 36 + 36);
-    if (error) throw error;
-    setMemories(data.slice(0, 36) as Memory[]); setHasNext(data.length > 36);
-  }
+  const [libraryRevision, setLibraryRevision] = useState(0);
+  const [libraryProblem, setLibraryProblem] = useState('');
+
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     const timer = window.setTimeout(async () => {
-      if (!active) return;
-      try { await loadLibrary(); } catch (error) { if (active) setProblem(errorText(error)); }
+      const pageSize = 36;
+      try {
+        const { data, error } = await client!.from('memories').select('*')
+          .order('capture_date', { ascending: false }).order('id')
+          .ilike('title', `%${query.replace(/[%_\\]/g, '\\$&')}%`)
+          .range(page * pageSize, (page + 1) * pageSize)
+          .abortSignal(controller.signal);
+        if (controller.signal.aborted) return;
+        if (error) throw error;
+        setMemories(data.slice(0, pageSize) as Memory[]);
+        setHasNext(data.length > pageSize);
+        setLibraryProblem('');
+      } catch (error) {
+        if (!controller.signal.aborted) setLibraryProblem(errorText(error));
+      }
     }, 140);
-    return () => { active = false; window.clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, page]);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, page, libraryRevision]);
+
   async function loadFrames() {
     const { data, error } = await client!.from('memory_frames').select('*,memory:memories(*)').order('slot');
     if (error) throw error;
@@ -169,6 +182,7 @@ function Studio() {
           </div></div>}
         </section>
         <section className="studio-library"><div className="studio-heading"><h3>Photography library</h3><label className="studio-search"><Search size={16}/><input aria-label="Search photographs" value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} placeholder="Search by title" /></label></div>
+          {libraryProblem && <p role="alert" className="studio-error">{libraryProblem}</p>}
           {memories.length ? <div className="studio-grid">{memories.map(memory => <Thumbnail key={memory.id} memory={memory} choose={() => setEditor(memory.id)} />)}</div>
             : <p className="studio-empty">{query ? 'No photographs match this search.' : 'Add a photograph to start your library.'}</p>}
           {(page > 0 || hasNext) && <div className="studio-actions"><button disabled={!page} onClick={() => setPage(page - 1)}><ArrowLeft size={16}/> Previous page</button><button disabled={!hasNext} onClick={() => setPage(page + 1)}>Next page <ArrowRight size={16}/></button></div>}
@@ -191,13 +205,17 @@ function Studio() {
           }
         } catch (error) { if (revision) await removeRevision(revision).catch(() => {}); throw error; }
         if (current && revision) await removeRevision(current).catch(() => {});
-        setEditor(null); await Promise.all([loadLibrary(), loadFrames()]);
+        setEditor(null);
+        setLibraryRevision(revision => revision + 1);
+        await loadFrames();
       })}
       remove={current ? async () => apply('Photograph deleted.', async () => {
         const { error, data } = await client!.from('memories').delete().eq('id', current.id).select('id').single();
         if (error || !data) throw error ?? new Error('Could not delete the photograph.');
         await removeRevision(current).catch(() => {});
-        setEditor(null); await Promise.all([loadLibrary(), loadFrames()]);
+        setEditor(null);
+        setLibraryRevision(revision => revision + 1);
+        await loadFrames();
       }) : undefined}
       error={problem} />}
   </main>;

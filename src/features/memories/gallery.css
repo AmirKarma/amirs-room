@@ -1,3 +1,10 @@
+/* The room dock opts its buttons back into pointer events. Hide the controls
+   themselves while the plaque is active so they cannot intercept taps or focus. */
+body:has(.gallery-plaque--visible) .hud-corner,
+body:has(.gallery-plaque--visible) .hud-bottom-dock {
+  visibility: hidden;
+}
+
 .gallery-plaque {
   position: absolute;
   z-index: 23;

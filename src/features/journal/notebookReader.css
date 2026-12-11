@@ -9,8 +9,6 @@ body:has([data-spatial-notebook]) .hud-bottom-dock,
 body:has([data-spatial-notebook]) .index-drawer-scrim,
 body:has([data-smart-tv]) .hud-corner,
 body:has([data-smart-tv]) .hud-bottom-dock,
-body:has(.gallery-plaque--visible) .hud-corner,
-body:has(.gallery-plaque--visible) .hud-bottom-dock,
 body:has(.overlay-stage:not(.music-only)) .hud-corner,
 body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   opacity: 0;

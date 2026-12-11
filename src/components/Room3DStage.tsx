@@ -1668,19 +1668,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       // Smooth cubic ease-out camera transition (natural, consistent across 60Hz & 120Hz!)
       if (camAnim.active) {
-        if (immediate || reduced || camAnim.durationMs <= 16) {
+        const progress = (nowMs - camAnim.startMs) / camAnim.durationMs;
+        if (immediate || reduced || camAnim.durationMs <= 16 || progress >= 1) {
           camera.position.copy(camAnim.toPos);
           controls.target.copy(camAnim.toTarget);
           camAnim.active = false;
         } else {
-          const raw = (nowMs - camAnim.startMs) / camAnim.durationMs;
-          const eased = camAnim.television ? raw * raw * (3 - 2 * raw) : easeOutCubic(raw);
+          const eased = camAnim.television ? progress * progress * (3 - 2 * progress) : easeOutCubic(progress);
           camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, eased);
           if (camAnim.tvArc) camera.position.x += Math.sin(Math.PI * eased) * camAnim.tvArc;
           controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, eased);
-          if (raw >= 1) {
-            camAnim.active = false;
-          }
         }
       }
       if (!camAnim.active && galleryAwaiting) { galleryAwaiting = false; setGalleryArrived(true); }
