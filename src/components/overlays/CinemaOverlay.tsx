@@ -1,5 +1,6 @@
+import { StepBackButton } from '../ui/RoomControls';
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv, X } from 'lucide-react';
+import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv } from 'lucide-react';
 import { screenTransform, TV_HANDOFF_MS, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
 import type { TvChannel } from '../../lib/tvCartoonCanvas';
 import { TvCartoon } from '../TvCartoon';
@@ -371,7 +372,10 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
   return (
     <>
     {visit === 'open' && (
-      <div className="tv-outside-scrim" onClick={onClose} aria-hidden="true" />
+      <>
+        <div className="tv-outside-scrim" onClick={onClose} aria-hidden="true" />
+        <StepBackButton onClick={onClose} />
+      </>
     )}
     <section ref={surfaceRef} className={`tv-smart-surface modern-cinema ${activeTab === 'live' && powered ? 'tv-on-air' : ''} ${powered ? 'is-powered' : 'is-standby'}`}
       data-tv-visit={visit} data-render-mode={renderMode} aria-label="My Cinema — TV, Letterboxd & Bingers" inert={visit !== 'open'}>
@@ -409,10 +413,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               <span>Bingers · Series</span>
             </button>
             </div>
-            <button type="button" className="tv-step-back" onClick={onClose}>
-              <X size={15} aria-hidden="true" />
-              <span>Step back</span>
-            </button>
+
             <CinemaMusicControls music={music} />
           </div>}
 
@@ -620,14 +621,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
 
           </div> : (
             <div className="tv-panel-scroll tv-standby-glass" role="region" aria-label="TV screen off">
-              {visit === 'open' && (
-                <div className="tv-standby-controls">
-                  <button type="button" className="tv-standby-back-pill" onClick={onClose}>
-                    <X size={14} aria-hidden="true" />
-                    <span>Step back</span>
-                  </button>
-                </div>
-              )}
+
             </div>
           )}
 

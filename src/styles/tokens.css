@@ -28,6 +28,15 @@
   --pill-ink: #2F2721;
   --pill-border: rgba(62, 47, 35, 0.16);
 
+  --control-touch: 44px;
+  --control-gap: .45rem;
+  --control-radius: 999px;
+  --control-bg: #f3e7d4;
+  --control-hover: #fff3dc;
+  --control-ink: #36291e;
+  --control-border: #a68b69;
+  --control-focus: #547252;
+
   /* Room dynamic lighting tokens */
   --lamp-opacity: 0.25;
   --sunbeam-opacity: 0.34;

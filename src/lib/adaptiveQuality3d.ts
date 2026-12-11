@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import { getGraphicsPreference, type GraphicsPreference } from './graphicsPreference.ts';
 
 export type QualityTier = 'high' | 'balanced' | 'low';
 
@@ -10,94 +10,73 @@ export interface QualityProfile {
   tvIntervalSec: number;
 }
 
-/**
- * Selects an initial hardware-appropriate 3D quality profile:
- *  - Preserves full 2.0 DPR + 2048px soft shadows on capable desktops & tablets
- *  - Optimizes fill-rate & shadow memory cleanly on narrow mobile phones
- */
-export function getInitialQualityProfile(width: number): QualityProfile {
-  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
-  const mem =
-    typeof navigator !== 'undefined'
-      ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
-      : 8;
-  const isMobile = width < 768;
+const tiers: QualityTier[] = ['high', 'balanced', 'low'];
 
-  if (mem <= 2 || cores <= 2) {
-    return {
-      tier: 'low',
-      pixelRatio: Math.min(dpr, 1.25),
-      shadowMapSize: 1024,
-      maxAnisotropy: 2,
-      tvIntervalSec: 0.066, // 15 fps
-    };
-  }
-
-  if (isMobile || mem <= 4) {
-    return {
-      tier: 'balanced',
-      pixelRatio: Math.min(dpr, 1.75),
-      shadowMapSize: 1024,
-      maxAnisotropy: 2,
-      tvIntervalSec: 0.05, // 20 fps
-    };
-  }
-
-  return {
-    tier: 'high',
-    pixelRatio: Math.min(dpr, 2),
-    shadowMapSize: 2048,
-    maxAnisotropy: 4,
-    tvIntervalSec: 0.032, // 30 fps
-  };
+function profileFor(tier: QualityTier): QualityProfile {
+  const dpr = window.devicePixelRatio || 1;
+  if (tier === 'high') return { tier, pixelRatio: Math.min(dpr, 2), shadowMapSize: 2048, maxAnisotropy: 4, tvIntervalSec: .032 };
+  if (tier === 'balanced') return { tier, pixelRatio: Math.min(dpr, 1.35), shadowMapSize: 1024, maxAnisotropy: 2, tvIntervalSec: .05 };
+  return { tier, pixelRatio: Math.min(dpr, 1), shadowMapSize: 512, maxAnisotropy: 2, tvIntervalSec: .066 };
 }
 
-/**
- * Lightweight runtime adaptive quality governor:
- * Measures real rolling frame duration and steps down pixel ratio / TV cadence
- * ONCE if sustained FPS stays below 36 FPS on a constrained device, without
- * ever downgrading capable hardware.
- */
-export function createAdaptiveQualityMonitor(
-  renderer: THREE.WebGLRenderer,
-  profile: QualityProfile
-) {
-  let current = { ...profile };
-  let sampleFrames = 0;
-  let sampleDurationMs = 0;
-  let steppedDown = current.tier === 'low';
+function isCompact(width: number) {
+  return width < 768 || window.matchMedia('(pointer: coarse)').matches;
+}
 
-  function recordFrame(dtMs: number) {
-    if (steppedDown) return;
-    // Ignore huge spikes from tab switches or GC pauses
-    if (dtMs > 250) return;
+export function getInitialQualityProfile(width: number): QualityProfile {
+  const preference = getGraphicsPreference();
+  if (preference !== 'automatic') return profileFor(preference);
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  if (cores <= 2 || (memory !== undefined && memory <= 2)) return profileFor('low');
+  return profileFor(isCompact(width) || (memory !== undefined && memory <= 4) ? 'balanced' : 'high');
+}
 
-    sampleFrames += 1;
-    sampleDurationMs += dtMs;
+/** Use separate down/up thresholds and wait longer before attempting to recover. */
+export function createAdaptiveQualityMonitor(initial: QualityProfile, width: number) {
+  let profile = initial;
+  let mode = getGraphicsPreference();
+  let elapsed = 0;
+  let slow = 0;
+  let fast = 0;
+  let cooldown = 0;
+  let highest = isCompact(width) ? 1 : 0;
 
-    if (sampleDurationMs >= 2600 && sampleFrames >= 30) {
-      const avgFps = (sampleFrames * 1000) / sampleDurationMs;
-      sampleFrames = 0;
-      sampleDurationMs = 0;
+  function reset() { elapsed = slow = fast = 0; }
 
-      if (avgFps < 36) {
-        steppedDown = true;
-        const nextDpr = Math.max(1, Math.min(current.pixelRatio * 0.72, 1.25));
-        current = {
-          ...current,
-          tier: 'low',
-          pixelRatio: nextDpr,
-          tvIntervalSec: 0.066,
-        };
-        renderer.setPixelRatio(nextDpr);
+  return {
+    recordFrame(ms: number, changingView: boolean): QualityProfile | undefined {
+      if (mode !== 'automatic' || ms <= 0 || ms > 250 || changingView) {
+        reset();
+        return;
       }
-    }
-  }
-
-  function getProfile() {
-    return current;
-  }
-
-  return { recordFrame, getProfile };
+      cooldown = Math.max(0, cooldown - ms);
+      if (cooldown > 0) return;
+      elapsed += ms;
+      // 30 fps is a useful floor on compact devices. Capable desktop stays tuned for 60 fps.
+      const threshold = highest === 1 ? 36 : 24;
+      if (ms > threshold) slow += ms;
+      if (ms <= 19) fast += ms;
+      if (elapsed < 3000) return;
+      const index = tiers.indexOf(profile.tier);
+      let next = index;
+      if (slow / elapsed > .4 && index < tiers.length - 1) next++;
+      else if (elapsed >= 11000 && fast / elapsed > .94 && index > highest) next--;
+      else if (elapsed < 11000 && fast / elapsed > .94 && index > highest) return;
+      reset();
+      if (next === index) return;
+      cooldown = next > index ? 6000 : 16000;
+      profile = profileFor(tiers[next]);
+      return profile;
+    },
+    setPreference(preference: GraphicsPreference, viewportWidth: number) {
+      mode = preference;
+      highest = isCompact(viewportWidth) ? 1 : 0;
+      reset();
+      cooldown = 0;
+      profile = getInitialQualityProfile(viewportWidth);
+      return profile;
+    },
+    getProfile: () => profile,
+  };
 }

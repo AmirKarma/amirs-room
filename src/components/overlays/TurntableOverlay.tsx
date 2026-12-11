@@ -1,3 +1,4 @@
+import { StepBackButton } from '../ui/RoomControls';
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import {
   ChevronLeft,
@@ -229,11 +230,9 @@ export const TurntableOverlay: React.FC<TurntableOverlayProps> = ({
       aria-modal={docked ? undefined : true}
       aria-label="My Soundtrack — Turntable & Record Collection"
     >
+      {!docked && <StepBackButton onClick={event => { event.stopPropagation(); onClose(); }} />}
       <div className="turntable-workspace turntable-collection-shell" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="artifact-close" onClick={onClose} aria-label="Close turntable">
-          <X size={18} />
-          <span>Step back</span>
-        </button>
+        {docked && <StepBackButton inline onClick={onClose} />}
 
         {/* Top Listening Station: Analog Turntable Deck + Liner Notes & Framed YouTube Monitor */}
         <div className="turntable-grid">

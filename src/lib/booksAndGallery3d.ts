@@ -380,7 +380,17 @@ function createFramedPrintCanvasTexture(spec: GalleryFrameSpec, size = 440, prin
     ready?.(true);
   };
   img.onerror = () => ready?.(false);
-  img.src = print?.imageUrl ?? spec.imageUrl;
+  const fallbackPreview = spec.imageUrl.replace(
+    /gallery\/(01-alpine-lake|02-moon-spire|03-lyon-bridge|04-roemer-christmas|05-main-westhafen|06-mainufer-bridge)\.jpg$/,
+    'gallery/previews/$1.webp',
+  );
+  const source = print?.imageUrl || fallbackPreview;
+  img.src = source;
+  tex.addEventListener('dispose', () => {
+    img.onload = null;
+    img.onerror = null;
+    img.removeAttribute('src');
+  });
 
   return tex;
 }
@@ -532,6 +542,18 @@ export function createBooksAndGallery3d(
 
   // Shared unit 1x1x1 BoxGeometry scaled per book! (Super lightweight on GPU memory!)
   const unitBookGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1));
+  // Combine scattered faces sharing a material into contiguous index ranges.
+  // Box face order is right, left, top, bottom, front (spine), back.
+  const faceIndices = Array.from(unitBookGeo.index!.array);
+  const bookFaces = [[0, 1], [2, 3, 5], [4]];
+  const sortedIndices: number[] = [];
+  unitBookGeo.clearGroups();
+  bookFaces.forEach((faces, materialIndex) => {
+    const start = sortedIndices.length;
+    for (const face of faces) sortedIndices.push(...faceIndices.slice(face * 6, face * 6 + 6));
+    unitBookGeo.addGroup(start, sortedIndices.length - start, materialIndex);
+  });
+  unitBookGeo.setIndex(sortedIndices);
 
   /**
    * Builds one individual book mesh in local shelf coordinates:
@@ -546,7 +568,7 @@ export function createBooksAndGallery3d(
     const paperMat = getPaperMat(book.color);
 
     // BoxGeometry faces: 0:+X(cover), 1:-X(cover), 2:+Y(top pages), 3:-Y(bottom pages), 4:+Z(SPINE!), 5:-Z(fore-edge pages)
-    const mesh = castRec(new THREE.Mesh(unitBookGeo, [coverMat, coverMat, paperMat, paperMat, spineMat, paperMat]));
+    const mesh = castRec(new THREE.Mesh(unitBookGeo, [coverMat, paperMat, spineMat]));
 
     if (book.horizontal) {
       // Lying flat horizontally on the shelf (spine facing +Z into the room, cream paper fore-edge visible!)
@@ -588,6 +610,7 @@ export function createBooksAndGallery3d(
   const defaultPrints: THREE.CanvasTexture[] = [];
   const remotePrints = new Map<number, THREE.CanvasTexture>();
   const requested = new Map<number, string>();
+  const pendingPrints = new Map<number, THREE.CanvasTexture>();
   let galleryDisposed = false;
 
   GALLERY_FRAMES.forEach((f) => {
@@ -849,10 +872,12 @@ export function createBooksAndGallery3d(
   });
 
   function setPrint(slot: number, print?: GalleryPrint, detail = false) {
-    const source = detail ? print?.detailUrl ?? print?.imageUrl : print?.imageUrl;
-    const key = source ? JSON.stringify([source, print?.crop]) : '';
+    const source = detail ? print?.detailUrl || print?.imageUrl || GALLERY_FRAMES[slot].imageUrl : print?.imageUrl;
+    const key = source ? JSON.stringify([source, print?.crop, detail]) : '';
     if (requested.get(slot) === key) return;
     requested.set(slot, key);
+    pendingPrints.get(slot)?.dispose();
+    pendingPrints.delete(slot);
     const material = frameMaterials[slot];
     const replace = (texture?: THREE.CanvasTexture) => {
       remotePrints.get(slot)?.dispose();
@@ -862,6 +887,7 @@ export function createBooksAndGallery3d(
     };
     if (!source || !print) { replace(); return; }
     const texture = createFramedPrintCanvasTexture(GALLERY_FRAMES[slot], detail ? 1280 : 640, { ...print, imageUrl: source }, ok => {
+      pendingPrints.delete(slot);
       if (!ok || galleryDisposed || requested.get(slot) !== key) {
         texture.dispose();
         if (!galleryDisposed && requested.get(slot) === key) requested.delete(slot);
@@ -869,10 +895,13 @@ export function createBooksAndGallery3d(
       }
       replace(texture);
     });
+    pendingPrints.set(slot, texture);
   }
 
   function dispose() {
     galleryDisposed = true;
+    pendingPrints.forEach(texture => texture.dispose());
+    pendingPrints.clear();
     remotePrints.forEach(texture => texture.dispose());
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());

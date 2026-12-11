@@ -1,3 +1,5 @@
+import { loadRoom3DStage } from '../lib/loadRoomStage';
+import { StepBackButton } from './ui/RoomControls';
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Heart, Sparkles, Utensils, X } from 'lucide-react';
 import type { TimePhase } from '../lib/frankfurtTime';
@@ -11,9 +13,7 @@ import { CinemaView } from './illustrations/CinemaView';
 import type { LiliAction } from './illustrations/LiliCat';
 import type { TvChannel } from '../lib/tvCartoonCanvas';
 
-const Room3DStage = lazy(() =>
-  import('./Room3DStage').then((m) => ({ default: m.Room3DStage }))
-);
+const Room3DStage = lazy(() => loadRoom3DStage().then((m) => ({ default: m.Room3DStage })));
 
 export type RenderDimension = '2d' | '3d';
 
@@ -43,6 +43,7 @@ interface RoomStageProps {
   liliMenuOpen: boolean;
   liliStatusText: string;
   spideySwinging: boolean;
+  onStopSpidey: () => void;
   spideyQuip: string;
   onSelectObject: (id: HotspotId) => void;
   onFlipView: (next: RoomViewMode, focusTarget?: HotspotId) => void;
@@ -95,6 +96,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   liliMenuOpen,
   liliStatusText,
   spideySwinging,
+  onStopSpidey,
   spideyQuip,
   onSelectObject,
   onFlipView,
@@ -352,19 +354,20 @@ export const RoomStage: React.FC<RoomStageProps> = ({
           aria-modal="true"
           aria-label="Interact with Zuckerwatte the cat"
         >
+          {renderMode === '3d' && <StepBackButton onClick={onCloseLiliMenu} />}
           <div className="lili-pop-head">
             <div>
               <strong>Zuckerwatte</strong>
               <span className="mono-stamp"> · ROOMMATE</span>
             </div>
-            <button
+            {renderMode === '2d' && <button
               type="button"
               className="lili-close-btn"
               onClick={onCloseLiliMenu}
               aria-label="Close Zuckerwatte controls"
             >
               <X size={16} />
-            </button>
+            </button>}
           </div>
           <p className="lili-status-line">{liliStatusText}</p>
           <div className="lili-action-row">
@@ -407,6 +410,9 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       )}
 
       {/* Playful Spider-Man Web-Swing Easter Egg across the Altbau ceiling! */}
+      {renderMode === '3d' && spideySwinging && !hasOverlay && !liliMenuOpen && (
+        <StepBackButton onClick={onStopSpidey} />
+      )}
       {spideySwinging && (
         <div className="spidey-easter-egg" aria-live="polite">
           <div className="spidey-swing-pendulum">

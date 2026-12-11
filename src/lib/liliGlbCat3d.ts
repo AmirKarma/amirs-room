@@ -22,8 +22,8 @@ export function createLiliGlbCat3d(
   mWalnut: THREE.Material,
   mOchre: THREE.Material,
   supportHeight?: (x: number, z: number) => number | undefined,
-): LiliCat3d {
-  // Keep existing procedural cat mounted as instant placeholder until GLB finishes loading (~30ms)
+): LiliCat3d & { loadDetailedModel: () => void } {
+  // Keep the procedural cat visible until the detailed model has loaded and posed.
   const fallback = createLiliCat3d(mTerracotta, mWalnut, mOchre);
   const group = fallback.group;
   const bodyGroup = fallback.bodyGroup;
@@ -374,123 +374,155 @@ export function createLiliGlbCat3d(
   const baseUrl = import.meta.env.BASE_URL || '/';
   const glbUrl = `${baseUrl.replace(/\/$/, '')}/models/lili-cat.glb`;
 
-  loader.load(
-    glbUrl,
-    (gltf) => {
-      if (disposed) return;
-
-      const sceneRoot = gltf.scene;
-      sceneRoot.updateMatrixWorld(true);
-
-      // Collect all 36 bones (normalized without '.' so GLTFLoader sanitization never breaks lookups!)
-      sceneRoot.traverse((obj) => {
-        if (obj instanceof THREE.Bone) {
-          const key = normBoneName(obj.name);
-          bones.set(key, obj);
-          restQuats.set(key, obj.quaternion.clone());
-          restPos.set(key, obj.position.clone());
-          restScale.set(key, obj.scale.clone());
+  function releaseModel(root: THREE.Object3D) {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const skeletons = new Set<THREE.Skeleton>();
+    const textures = new Set<THREE.Texture>();
+    const bitmaps = new Set<ImageBitmap>();
+    root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      geometries.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) textures.add(value);
         }
-        if (obj instanceof THREE.Mesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-          obj.frustumCulled = false;
-          obj.userData.hotspot = 'lili';
+      }
+      if (object instanceof THREE.SkinnedMesh) skeletons.add(object.skeleton);
+    });
+    geometries.forEach(geometry => geometry.dispose());
+    materials.forEach(material => material.dispose());
+    skeletons.forEach(skeleton => skeleton.dispose());
+    textures.forEach(texture => {
+      if (typeof ImageBitmap !== 'undefined' && texture.source.data instanceof ImageBitmap) bitmaps.add(texture.source.data);
+      texture.dispose();
+    });
+    bitmaps.forEach(bitmap => bitmap.close());
+  }
 
-          // Fine-tune materials in Three.js for soft, warm matte coherence with Amir's Room
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            if (m instanceof THREE.MeshStandardMaterial) {
-              if (m.name === 'Lili_Coat' || m.name === 'Lili_InnerEar' || m.name === 'Lili_Eyelid') {
-                m.roughness = 0.93;
-                m.metalness = 0.0;
-                m.envMapIntensity = 0.35;
-              } else if (m.name === 'Lili_Eye_Iris' || m.name === 'Lili_Eye_Pupil') {
-                m.roughness = 0.28;
-                m.metalness = 0.0;
+  let loadStarted = false;
+  function loadDetailedModel() {
+    if (disposed || loadStarted) return;
+    loadStarted = true;
+    loader.load(
+      glbUrl,
+      (gltf) => {
+        if (disposed) { releaseModel(gltf.scene); return; }
+
+        const sceneRoot = gltf.scene;
+        sceneRoot.updateMatrixWorld(true);
+
+        // Collect all 36 bones (normalized without '.' so GLTFLoader sanitization never breaks lookups!)
+        sceneRoot.traverse((obj) => {
+          if (obj instanceof THREE.Bone) {
+            const key = normBoneName(obj.name);
+            bones.set(key, obj);
+            restQuats.set(key, obj.quaternion.clone());
+            restPos.set(key, obj.position.clone());
+            restScale.set(key, obj.scale.clone());
+          }
+          if (obj instanceof THREE.Mesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            obj.frustumCulled = false;
+            obj.userData.hotspot = 'lili';
+
+            // Fine-tune materials in Three.js for soft, warm matte coherence with Amir's Room
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            mats.forEach((m) => {
+              if (m instanceof THREE.MeshStandardMaterial) {
+                if (m.name === 'Lili_Coat' || m.name === 'Lili_InnerEar' || m.name === 'Lili_Eyelid') {
+                  m.roughness = 0.93;
+                  m.metalness = 0.0;
+                  m.envMapIntensity = 0.35;
+                } else if (m.name === 'Lili_Eye_Iris' || m.name === 'Lili_Eye_Pupil') {
+                  m.roughness = 0.28;
+                  m.metalness = 0.0;
+                }
               }
-            }
-          });
+            });
+          }
+        });
+
+        // Orient raw FBX-rest-pose cat upright (+X forward, +Y up, paws down toward -Y!)
+        // Verified visually: raw rest pose after rotateY(+PI/2) has paws at +X, head at +Y, tail at -Y.
+        // Applying rotation.z = -PI/2 puts paws DOWN (-Y), head FORWARD (+X), tail BACKWARD (-X)!
+        const orientWrap = new THREE.Group();
+        orientWrap.rotation.order = 'ZYX';
+        orientWrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
+        orientWrap.add(sceneRoot);
+        orientWrap.updateMatrixWorld(true);
+
+        const rawBox = new THREE.Box3().setFromObject(orientWrap);
+        const rawSize = new THREE.Vector3();
+        const rawCenter = new THREE.Vector3();
+        rawBox.getSize(rawSize);
+        rawBox.getCenter(rawCenter);
+
+        // Authentic adult domestic housecat standing height (paws to ear tips ~ 0.325m relative to 2.0m bed & 0.72m chair)
+        const targetStandingHeight = 0.325;
+        glbModelScale = rawSize.y > 1e-4 ? targetStandingHeight / rawSize.y : 0.00082;
+
+        modelContainer = new THREE.Group();
+        orientWrap.scale.setScalar(glbModelScale);
+        // Center horizontally around torso (slightly shifted forward from tail tip so torso sits on the resting spot!)
+        const torsoCenterX = rawBox.max.x - rawSize.x * 0.34;
+        orientWrap.position.set(
+          -torsoCenterX * glbModelScale,
+          -rawBox.min.y * glbModelScale,
+          -rawCenter.z * glbModelScale
+        );
+        modelContainer.add(orientWrap);
+        glbRoot.add(modelContainer);
+        modelContainer.updateWorldMatrix(true, true);
+        const floor = glbRoot.matrixWorld.elements[13];
+        for (const name of ['foot.F.L_016', 'foot.F.R_025', 'foot.B.L_06', 'foot.B.R_029']) {
+          const bone = bones.get(normBoneName(name));
+          if (bone) paws.push({ bone, soleOffset: bone.matrixWorld.elements[13] - floor });
         }
-      });
+        const pivotChains: ZuckerwattePawContact[] = [];
+        for (const [upper, lower, foot, side, front] of [
+          ['leg.upper.F.L_014', 'leg.lower.FL_015', 'foot.F.L_016', -1, true],
+          ['leg.upper.F.R_024', 'leg.lower.F.R_00', 'foot.F.R_025', 1, true],
+          ['leg.upper.B.L_04', 'leg.lower.B.L_05', 'foot.B.L_06', -1, false],
+          ['leg.upper.B.R_027', 'leg.lower.B.R_028', 'foot.B.R_029', 1, false],
+        ] as const) {
+          const shoulder = bones.get(normBoneName(upper));
+          const forearm = bones.get(normBoneName(lower));
+          const paw = bones.get(normBoneName(foot));
+          if (!shoulder || !forearm || !paw) continue;
+          const chain = new ZuckerwattePawContact(shoulder, forearm, paw);
+          pivotChains.push(chain);
+          (front ? frontPaws : hindPaws).push({ chain, side, soleOffset: paw.matrixWorld.elements[13] - floor });
+        }
+        const hip = bones.get('thighBL_03');
+        const knee = bones.get('legupperBL_04');
+        const rearPaw = bones.get('footBL_06');
+        if (hip && knee && rearPaw) scratchingLeg = new ZuckerwattePawContact(hip, knee, rearPaw);
+        if (pivotChains.length === 4) {
+          pivot = new ZuckerwattePivot(pivotChains);
+          walkContact = new ZuckerwatteWalkContact([...frontPaws, ...hindPaws]);
+        }
+        const walk = gltf.animations.find(clip => clip.name === 'Walk');
+        if (walk) configureWalk(walk);
 
-      // Orient raw FBX-rest-pose cat upright (+X forward, +Y up, paws down toward -Y!)
-      // Verified visually: raw rest pose after rotateY(+PI/2) has paws at +X, head at +Y, tail at -Y.
-      // Applying rotation.z = -PI/2 puts paws DOWN (-Y), head FORWARD (+X), tail BACKWARD (-X)!
-      const orientWrap = new THREE.Group();
-      orientWrap.rotation.order = 'ZYX';
-      orientWrap.rotation.set(0, Math.PI / 2, -Math.PI / 2);
-      orientWrap.add(sceneRoot);
-      orientWrap.updateMatrixWorld(true);
+        // Swap smoothly: hide procedural fallback meshes (keeping interactive bowl/yarn/heart!), show GLB Lili!
+        bodyGroup.children.forEach((child) => {
+          if (child !== glbRoot) child.visible = false;
+        });
+        glbRoot.visible = true;
+        glbReady = true;
 
-      const rawBox = new THREE.Box3().setFromObject(orientWrap);
-      const rawSize = new THREE.Vector3();
-      const rawCenter = new THREE.Vector3();
-      rawBox.getSize(rawSize);
-      rawBox.getCenter(rawCenter);
-
-      // Authentic adult domestic housecat standing height (paws to ear tips ~ 0.325m relative to 2.0m bed & 0.72m chair)
-      const targetStandingHeight = 0.325;
-      glbModelScale = rawSize.y > 1e-4 ? targetStandingHeight / rawSize.y : 0.00082;
-
-      modelContainer = new THREE.Group();
-      orientWrap.scale.setScalar(glbModelScale);
-      // Center horizontally around torso (slightly shifted forward from tail tip so torso sits on the resting spot!)
-      const torsoCenterX = rawBox.max.x - rawSize.x * 0.34;
-      orientWrap.position.set(
-        -torsoCenterX * glbModelScale,
-        -rawBox.min.y * glbModelScale,
-        -rawCenter.z * glbModelScale
-      );
-      modelContainer.add(orientWrap);
-      glbRoot.add(modelContainer);
-      modelContainer.updateWorldMatrix(true, true);
-      const floor = glbRoot.matrixWorld.elements[13];
-      for (const name of ['foot.F.L_016', 'foot.F.R_025', 'foot.B.L_06', 'foot.B.R_029']) {
-        const bone = bones.get(normBoneName(name));
-        if (bone) paws.push({ bone, soleOffset: bone.matrixWorld.elements[13] - floor });
+        // Immediately apply current pose so there's zero bind-pose flash!
+        applyGlbPose(anim.update(0.001, false));
+      },
+      undefined,
+      (err) => {
+        console.warn('[Lili 3D] Could not load lili-cat.glb, preserving fallback model:', err);
       }
-      const pivotChains: ZuckerwattePawContact[] = [];
-      for (const [upper, lower, foot, side, front] of [
-        ['leg.upper.F.L_014', 'leg.lower.FL_015', 'foot.F.L_016', -1, true],
-        ['leg.upper.F.R_024', 'leg.lower.F.R_00', 'foot.F.R_025', 1, true],
-        ['leg.upper.B.L_04', 'leg.lower.B.L_05', 'foot.B.L_06', -1, false],
-        ['leg.upper.B.R_027', 'leg.lower.B.R_028', 'foot.B.R_029', 1, false],
-      ] as const) {
-        const shoulder = bones.get(normBoneName(upper));
-        const forearm = bones.get(normBoneName(lower));
-        const paw = bones.get(normBoneName(foot));
-        if (!shoulder || !forearm || !paw) continue;
-        const chain = new ZuckerwattePawContact(shoulder, forearm, paw);
-        pivotChains.push(chain);
-        (front ? frontPaws : hindPaws).push({ chain, side, soleOffset: paw.matrixWorld.elements[13] - floor });
-      }
-      const hip = bones.get('thighBL_03');
-      const knee = bones.get('legupperBL_04');
-      const rearPaw = bones.get('footBL_06');
-      if (hip && knee && rearPaw) scratchingLeg = new ZuckerwattePawContact(hip, knee, rearPaw);
-      if (pivotChains.length === 4) {
-        pivot = new ZuckerwattePivot(pivotChains);
-        walkContact = new ZuckerwatteWalkContact([...frontPaws, ...hindPaws]);
-      }
-      const walk = gltf.animations.find(clip => clip.name === 'Walk');
-      if (walk) configureWalk(walk);
-
-      // Swap smoothly: hide procedural fallback meshes (keeping interactive bowl/yarn/heart!), show GLB Lili!
-      bodyGroup.children.forEach((child) => {
-        if (child !== glbRoot) child.visible = false;
-      });
-      glbRoot.visible = true;
-      glbReady = true;
-
-      // Immediately apply current pose so there's zero bind-pose flash!
-      applyGlbPose(anim.update(0.001, false));
-    },
-    undefined,
-    (err) => {
-      console.warn('[Lili 3D] Could not load lili-cat.glb, preserving fallback model:', err);
-    }
-  );
+    );
+  }
 
   const update = (t: number, dt: number, action: LiliAction, reduced: boolean, updateRig = true) => {
     if (!glbReady) {
@@ -528,18 +560,8 @@ export function createLiliGlbCat3d(
   const dispose = () => {
     disposed = true;
     authoredWalk?.mixer.stopAllAction();
-    glbRoot.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.geometry.dispose();
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        mats.forEach((m) => {
-          if (m instanceof THREE.MeshStandardMaterial && m.map) {
-            m.map.dispose();
-          }
-          m.dispose();
-        });
-      }
-    });
+    releaseModel(glbRoot);
+    glbRoot.removeFromParent();
     fallback.dispose();
   };
 
@@ -552,6 +574,7 @@ export function createLiliGlbCat3d(
     tailRoot: fallback.tailRoot,
     tailSegments: fallback.tailSegments,
     anim,
+    loadDetailedModel,
     getPettingPoints(head, back) {
       const headBone = bones.get('head_018');
       const spineBone = bones.get(normBoneName('spine.01_012'));

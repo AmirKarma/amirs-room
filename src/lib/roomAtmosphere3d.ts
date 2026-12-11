@@ -483,11 +483,21 @@ export function createRoomAtmosphere3d(params: AtmosphereSetupParams) {
     return sunMoved;
   }
 
+  function setShadowResolution(resolution: number) {
+    if (sunLight.shadow.mapSize.x === resolution) return;
+    sunLight.shadow.dispose();
+    sunLight.shadow.map = null;
+    sunLight.shadow.mapPass = null;
+    sunLight.shadow.mapSize.set(resolution, resolution);
+    renderer.shadowMap.needsUpdate = true;
+  }
+
   function dispose() {
+    sunLight.shadow.dispose();
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
   }
 
-  return { update, dispose };
+  return { update, setShadowResolution, dispose };
 }

@@ -1,20 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TIME_PHASES, type TimePhase } from '../lib/frankfurtTime';
 
 interface DoorEntryProps {
   timePhase: TimePhase;
   frankfurtClock: string;
   onEnter: () => void;
+  onStart?: () => void;
 }
 
-export const DoorEntry: React.FC<DoorEntryProps> = ({ timePhase, frankfurtClock, onEnter }) => {
+export const DoorEntry: React.FC<DoorEntryProps> = ({ timePhase, frankfurtClock, onEnter, onStart }) => {
   const [opening, setOpening] = useState(false);
   const phase = TIME_PHASES[timePhase];
+  const entryTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(entryTimer.current), []);
 
   const handleOpen = () => {
-    if (opening) return;
+    if (entryTimer.current !== undefined) return;
+    onStart?.();
     setOpening(true);
-    window.setTimeout(() => {
+    entryTimer.current = window.setTimeout(() => {
       onEnter();
     }, 820);
   };

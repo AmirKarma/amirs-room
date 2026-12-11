@@ -31,6 +31,7 @@ import { useMediaCoordinator } from './lib/mediaCoordinator';
 import { audioEngine } from './lib/audioEngine';
 import { DoorEntry } from './components/DoorEntry';
 import { type RenderDimension, RoomStage } from './components/RoomStage';
+import { preloadRoom3DStage } from './lib/loadRoomStage';
 import { RoomHud } from './components/RoomHud';
 import type { HotspotId, LiliSpot } from './components/illustrations/SanctuaryView';
 import type { LiliAction } from './components/illustrations/LiliCat';
@@ -252,11 +253,14 @@ export function App() {
   }, [hasEntered, pageVisible, liliMenuOpen, liliAction, activeOverlay]);
 
   const restoreFocus = useCallback(() => {
-    const el = lastFocusRef.current;
-    if (el && document.contains(el)) {
-      window.setTimeout(() => el.focus({ preventScroll: true }), 40);
-    }
+    const previous = lastFocusRef.current;
     lastFocusRef.current = null;
+    requestAnimationFrame(() => {
+      if (lastFocusRef.current) return;
+      const fallback = document.querySelector<HTMLElement>('.hud-index-btn');
+      const target = previous?.isConnected && !previous.closest('[inert]') ? previous : fallback;
+      target?.focus({ preventScroll: true });
+    });
   }, []);
 
   const finishTvReturn = useCallback(() => {
@@ -363,21 +367,29 @@ export function App() {
     setZoomTarget((prev) => (prev === 'lili' ? null : prev));
   }, []);
 
+  const stopSpidey = useCallback(() => {
+    if (spideyTimerRef.current !== null) window.clearTimeout(spideyTimerRef.current);
+    spideyTimerRef.current = null;
+    setSpideySwinging(false);
+  }, []);
+
   // Escape closes any active artifact overlay or Lili popover cleanly
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.repeat && !e.defaultPrevented) {
         if (activeOverlay || zoomTarget) {
           closeOverlay();
         }
         if (liliMenuOpen) {
           closeLiliMenu();
+        } else if (spideySwinging && !activeOverlay && !zoomTarget) {
+          stopSpidey();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeOverlay, zoomTarget, liliMenuOpen, closeOverlay, closeLiliMenu]);
+  }, [activeOverlay, zoomTarget, liliMenuOpen, closeOverlay, closeLiliMenu, spideySwinging, stopSpidey]);
 
   const handleEnterRoom = () => {
     audioEngine.playDoorKnock();
@@ -586,6 +598,7 @@ export function App() {
         <DoorEntry
           timePhase={timePhase}
           frankfurtClock={frankfurtClock}
+          onStart={effectiveRenderMode === '3d' ? preloadRoom3DStage : undefined}
           onEnter={handleEnterRoom}
         />
       ) : (
@@ -617,6 +630,7 @@ export function App() {
             liliMenuOpen={liliMenuOpen}
             liliStatusText={liliStatusText}
             spideySwinging={spideySwinging}
+            onStopSpidey={stopSpidey}
             spideyQuip={SPIDEY_QUIPS[spideyQuipIdx]}
             onSelectObject={handleSelectObject}
             onFlipView={handleFlipView}

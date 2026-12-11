@@ -1,5 +1,6 @@
+import { StepBackButton } from '../../components/ui/RoomControls';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { ArrowLeft, Power } from 'lucide-react';
+import { Power } from 'lucide-react';
 import { SOCIAL_APPS, socialUrl, type SocialAppId } from './socialLinks';
 import { usePublishedDesktop } from './usePublishedDesktop';
 import './monitorDesktop.css';
@@ -102,8 +103,6 @@ export function MonitorDesktop({ surfaceRef, visit, powered, reducedMotion, setP
         <span><Power aria-hidden="true" /></span>
       </button>
     </div>
-    {active && <button type="button" className="desktop-step-back" onClick={stepBack} disabled={visit === 'return'}>
-      <ArrowLeft size={17} aria-hidden="true" /> Step back
-    </button>}
+    {active && <StepBackButton onClick={stepBack} disabled={visit === 'return'} />}
   </>;
 }

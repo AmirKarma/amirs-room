@@ -80,7 +80,11 @@ export function useModalFocusTrap(
       cancelAnimationFrame(rafId);
       document.removeEventListener('keydown', onKeyDown);
       if (restoreOnDeactivate && previouslyFocused && document.contains(previouslyFocused)) {
-        window.setTimeout(() => previouslyFocused.focus({ preventScroll: true }), 20);
+        requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          if (!previouslyFocused.isConnected || (focused && focused !== document.body && !container.contains(focused))) return;
+          previouslyFocused.focus({ preventScroll: true });
+        });
       }
     };
   }, [containerRef, active, restoreOnDeactivate]);

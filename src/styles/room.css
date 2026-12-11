@@ -4229,3 +4229,39 @@
   height: 206px;
   min-width: 206px;
 }
+
+.index-graphics {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .5rem 0;
+  color: var(--ink-soft);
+  font-size: .85rem;
+}
+
+.index-graphics select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: .35rem .65rem;
+  border: 1px solid var(--paper-border);
+  border-radius: .5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.room-performance-panel {
+  position: fixed;
+  inset: auto auto max(5rem, var(--safe-bottom)) max(1rem, var(--safe-left));
+  padding: .6rem .8rem;
+  z-index: 99;
+  pointer-events: none;
+  border-radius: .4rem;
+  background: #222018ed;
+  color: #f4e8d3;
+  font: .72rem/1.5 var(--font-mono);
+  white-space: pre-line;
+}

@@ -1,5 +1,6 @@
+import { StepBackButton } from '../ui/RoomControls';
 import React, { useState } from 'react';
-import { Send, X } from 'lucide-react';
+import { Send } from 'lucide-react';
 
 interface GuestbookDoorOverlayProps {
   onClose: () => void;
@@ -62,11 +63,9 @@ export const GuestbookDoorOverlay: React.FC<GuestbookDoorOverlayProps> = ({ onCl
 
   return (
     <div className="artifact-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Room Door — About and Guestbook">
+      <StepBackButton onClick={event => { event.stopPropagation(); onClose(); }} />
       <div className="postcard-modal" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="artifact-close" onClick={onClose} aria-label="Close postcard">
-          <X size={18} />
-          <span>Back inside</span>
-        </button>
+
 
         <div className="postcard-grid">
           <div className="postcard-left">
