@@ -10,7 +10,7 @@ import { createNotebook3d } from './notebook3d';
  *    recessed apron, two slim mid-century drawers with brushed-brass bar pulls, gently splayed
  *    tapered oak legs with brass foot ferrules & side stretchers)
  *  - Stitched charcoal-taupe wool felt desk blotter mat
- *  - Refined studio monitor (slim bezel, sculpted brushed-aluminum L-stand, warm personal screen canvas)
+ *  - Refined studio monitor (slim bezel, sculpted brushed-aluminum L-stand, matte glass and a physical power indicator)
  *    + compact low-profile tactile keyboard with terracotta accent key
  *  - Open indigo-linen textured diary with visible stacked cream paper page edges, naturally arched
  *    open left/right pages (Persian RTL + German/English handwritten spread), draped terracotta-silk
@@ -162,98 +162,26 @@ function createPageEdgeTexture() {
   return tex;
 }
 
-function createMonitorDesktopTexture() {
-  const w = 512;
-  const h = 304;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-
-  // Warm analog paper-dusk creative desktop wallpaper (anti-AI-slop, warm Frankfurt editorial vibe!)
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#303C4E');
-  bg.addColorStop(0.55, '#595A64');
-  bg.addColorStop(0.85, '#AE7B5C');
-  bg.addColorStop(1, '#D8A679');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  // Soft distant hill silhouette on wallpaper
-  ctx.fillStyle = 'rgba(34, 38, 48, 0.52)';
+function createMonitorGlass() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 144;
+  const ctx = canvas.getContext('2d')!;
+  const glass = ctx.createLinearGradient(22, 0, 174, 145);
+  glass.addColorStop(0, '#43504d');
+  glass.addColorStop(.38, '#232d2a');
+  glass.addColorStop(.52, '#1b231f');
+  glass.addColorStop(1, '#161b18');
+  ctx.fillStyle = glass;
+  ctx.fillRect(0, 0, 256, 144);
+  ctx.fillStyle = '#d7e5df10';
   ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(0, h * 0.72);
-  ctx.quadraticCurveTo(w * 0.25, h * 0.62, w * 0.52, h * 0.74);
-  ctx.quadraticCurveTo(w * 0.78, h * 0.82, w, h * 0.68);
-  ctx.lineTo(w, h);
+  ctx.moveTo(20, 0); ctx.lineTo(112, 0); ctx.lineTo(38, 144); ctx.lineTo(0, 144);
   ctx.closePath();
   ctx.fill();
-
-  // Subtle top menu bar
-  ctx.fillStyle = 'rgba(26, 28, 34, 0.52)';
-  ctx.fillRect(0, 0, w, 18);
-  ctx.fillStyle = 'rgba(246, 236, 218, 0.78)';
-  ctx.fillRect(14, 7, 28, 4);
-  ctx.fillRect(54, 7, 22, 4);
-  ctx.fillRect(w - 46, 7, 32, 4);
-
-  // Open warm cream writing/notes editor window (left-center)
-  ctx.fillStyle = 'rgba(20, 18, 16, 0.25)';
-  ctx.fillRect(42, 42, 244, 198);
-  ctx.fillStyle = '#F8F1E3';
-  ctx.fillRect(36, 36, 244, 198);
-  ctx.fillStyle = '#EAE0CE';
-  ctx.fillRect(36, 36, 244, 20);
-  // Subtle window dots
-  ['#C96D55', '#D6A44E', '#6E8F6B'].forEach((col, i) => {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.arc(48 + i * 11, 46, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-  });
-  // Editorial heading & prose lines inside notes app
-  ctx.fillStyle = '#382E26';
-  ctx.fillRect(54, 70, 96, 7);
-  ctx.fillStyle = '#8F7E6D';
-  for (let i = 0; i < 8; i++) {
-    const lw = i === 3 || i === 7 ? 112 : 178 - (i % 3) * 16;
-    ctx.fillRect(54, 92 + i * 15, lw, 4);
-  }
-
-  // Secondary warm photo / film-still preview card (right side)
-  ctx.fillStyle = 'rgba(20, 18, 16, 0.26)';
-  ctx.fillRect(310, 62, 166, 152);
-  ctx.fillStyle = '#252321';
-  ctx.fillRect(304, 56, 166, 152);
-  const thumb = ctx.createLinearGradient(312, 64, 312, 178);
-  thumb.addColorStop(0, '#3E576B');
-  thumb.addColorStop(0.65, '#C48158');
-  thumb.addColorStop(1, '#F1C584');
-  ctx.fillStyle = thumb;
-  ctx.fillRect(312, 64, 150, 114);
-  // Tiny warm buildings in photo card
-  ctx.fillStyle = '#282628';
-  ctx.fillRect(326, 128, 28, 50);
-  ctx.fillRect(358, 112, 34, 66);
-  ctx.fillRect(398, 134, 42, 44);
-  ctx.fillStyle = '#D5C7B2';
-  ctx.fillRect(312, 188, 76, 4);
-  ctx.fillStyle = '#8A7E70';
-  ctx.fillRect(312, 197, 48, 3);
-
-  // Minimal centered dock pill along bottom
-  ctx.fillStyle = 'rgba(28, 26, 24, 0.56)';
-  ctx.fillRect(184, h - 24, 144, 16);
-  ['#C87A56', '#E5C07B', '#6A8B74', '#5F7A99', '#D6B898'].forEach((col, i) => {
-    ctx.fillStyle = col;
-    ctx.fillRect(198 + i * 24, h - 21, 14, 10);
-  });
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 function createStonewareMugTexture() {
@@ -463,7 +391,7 @@ export function createWritingDesk3d() {
   trackTex(oakTex.bumpMap);
 
   const pageEdgeTex = trackTex(createPageEdgeTexture());
-  const monitorScreenTex = trackTex(createMonitorDesktopTexture());
+  const monitorScreenTex = trackTex(createMonitorGlass());
   const mugTex = trackTex(createStonewareMugTexture());
   const feltTex = trackTex(createFeltMatTexture());
   const polaroidTex = trackTex(createPolaroidTexture());
@@ -510,11 +438,10 @@ export function createWritingDesk3d() {
   const mMonitorScreen = trackMat(
     new THREE.MeshStandardMaterial({
       map: monitorScreenTex,
-      emissive: new THREE.Color('#FFF1DC'),
-      emissiveMap: monitorScreenTex,
-      emissiveIntensity: 0.24,
-      roughness: 0.24,
-      metalness: 0.04,
+      emissive: new THREE.Color('#819061'),
+      emissiveIntensity: 0,
+      roughness: 0.41,
+      metalness: 0.12,
     })
   );
   const mFelt = trackMat(
@@ -711,19 +638,24 @@ export function createWritingDesk3d() {
   chinTrim.position.set(0, -0.168, 0.001);
   displayTilt.add(chinTrim);
 
-  // Warm illuminated personal desktop canvas screen facing +Z
-  const screenMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.556, 0.314)), mMonitorScreen);
+  const monitorSize = { width: .556, height: .314 };
+  const displayCutout = trackMat(new THREE.MeshBasicMaterial({ color: '#000000', opacity: 0, blending: THREE.NoBlending }));
+  const screenMesh = new THREE.Mesh<THREE.PlaneGeometry, THREE.Material>(
+    trackGeo(new THREE.PlaneGeometry(monitorSize.width, monitorSize.height)), mMonitorScreen);
   screenMesh.position.set(0, 0.008, 0.012);
   displayTilt.add(screenMesh);
 
   // Tiny warm standby/active LED pinpoint on lower right corner
   const led = new THREE.Mesh(
     trackGeo(new THREE.SphereGeometry(0.0032, 6, 6)),
-    trackMat(new THREE.MeshBasicMaterial({ color: '#E8BC74' }))
+    trackMat(new THREE.MeshBasicMaterial({ color: '#464942' }))
   );
   led.position.set(0.258, -0.168, 0.013);
   displayTilt.add(led);
 
+  const screenGlow = new THREE.PointLight('#d5d4a2', 0, .68, 2);
+  screenGlow.position.set(0, -.044, .145);
+  displayTilt.add(screenGlow);
   monitorGroup.add(displayTilt);
   desk.add(monitorGroup);
 
@@ -898,9 +830,6 @@ export function createWritingDesk3d() {
   // ANIMATION UPDATE & CLEANUP
   // =========================================================================
   function update(t: number, lampGlow: number) {
-    // Gentle warm screen luminance shift (subtle in sunlit day, cozy ambient reading glow at midnight!)
-    mMonitorScreen.emissiveIntensity = 0.16 + lampGlow * 0.42;
-
     // Slow rising & dissolving organic coffee steam wisps
     steamWisps.forEach((s) => {
       const cycle = ((t * 0.15 + s.phase) % 1 + 1) % 1; // 0 -> 1 loop
@@ -924,6 +853,17 @@ export function createWritingDesk3d() {
   return {
     desk,
     notebook,
+    monitor: {
+      group: monitorGroup,
+      screen: screenMesh,
+      size: monitorSize,
+      update(power: number, projected: boolean) {
+        screenMesh.material = projected ? displayCutout : mMonitorScreen;
+        mMonitorScreen.emissiveIntensity = power * .34;
+        screenGlow.intensity = power * .115;
+        led.material.color.setRGB(.061 + power * .64, .066 + power * .48, .056 + power * .22);
+      },
+    },
     update,
     dispose,
   };

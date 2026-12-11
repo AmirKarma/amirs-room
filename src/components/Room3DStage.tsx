@@ -1,3 +1,4 @@
+import { DESKTOP_HEIGHT, DESKTOP_WIDTH, MonitorDesktop, type MonitorVisit } from '../features/desktop/MonitorDesktop';
 import { CABINET_CENTER, CABINET_VIEW, cabinetShelfPoint, createGiftCabinet } from '../features/gifts/cabinet';
 import { CabinetShelf, GiftMemoryTag, type ShelfPoint } from '../features/gifts/CabinetShelf';
 import { type PublishedGift } from '../features/gifts/catalog';
@@ -61,7 +62,7 @@ import {
   createRugTexture,
   createWoodTexture,
 } from '../lib/textures3d';
-import { measureScreenQuad, tvViewingFrame, TV_APPROACH_MS, type ScreenQuad, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
+import { measureScreenQuad, screenTransform, tvViewingFrame, TV_APPROACH_MS, type ScreenQuad, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
 import { renderTvCartoonFrame, tvCartoonClock, type TvChannel } from '../lib/tvCartoonCanvas';
 import {
   renderFarSkylineLayer,
@@ -246,6 +247,23 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const hoveredIdRef = useRef<HotspotId | null>(null);
   const [galleryView, setGalleryView] = useState<number | 'wall' | null>(null);
   const [galleryArrived, setGalleryArrived] = useState(false);
+  const [monitorVisit, setMonitorVisit] = useState<MonitorVisit>('idle');
+  const [monitorPowered, setMonitorPowered] = useState(false);
+  const monitorPowerRef = useRef(false);
+  const monitorSurfaceRef = useRef<HTMLDivElement>(null);
+  const monitorLaunchRef = useRef<HTMLButtonElement>(null);
+  const monitorReturnFocus = useRef(false);
+  const monitorControl = useRef<{ open: () => void; close: () => void; cancel: () => void; checkPointer: (x: number, y: number) => boolean } | null>(null);
+  function setMonitorPower(power: boolean) {
+    monitorPowerRef.current = power;
+    setMonitorPowered(power);
+  }
+  useEffect(() => {
+    if (monitorVisit === 'idle' && monitorReturnFocus.current) {
+      monitorReturnFocus.current = false;
+      monitorLaunchRef.current?.focus({ preventScroll: true });
+    }
+  }, [monitorVisit]);
   const [cabinetVisit, setCabinetVisit] = useState(false);
   const [cabinetReady, setCabinetReady] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
@@ -374,6 +392,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     if (viewChanged || zoomTarget) {
       galleryControl.current?.cancel();
       cabinetControl.current?.cancel();
+      monitorControl.current?.cancel();
     }
     if (viewChanged) {
       // Explicit room turn clears any prior saved orbit
@@ -1018,6 +1037,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (point) selectionRing.position.copy(point).add(new THREE.Vector3(0, .003, -.06));
     };
     let hitGiftId: string | undefined;
+    let monitorPhase: MonitorVisit = 'idle';
+    let monitorSaved: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    let monitorLight = 0;
+    let monitorCutout = false;
+    let monitorTransform = '';
     let cabinetPhase: 'closed' | 'approach' | 'open' | 'return' = 'closed';
     let cabinetSaved: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
     let cabinetAccessFocus: HTMLElement | null = null;
@@ -1177,6 +1201,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     lighting.deskLamp.position.set(rx(2.22), 0.78, rz(0.18));
     deskGroup.add(lighting.deskLamp);
     tagHotspot(deskGroup, 'diary');
+    writingDesk.monitor.group.traverse(object => { object.userData.hotspot = 'desk-monitor'; });
 
     const dChair = new THREE.Group();
     dChair.position.set(rx(1.66), 0, rz(1.24));
@@ -1350,7 +1375,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lili: liliGroup,
     };
 
-    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | null => {
+    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | null => {
       hitFrame = undefined;
       hitGiftId = undefined;
       if (stateRef.current.hasOverlay) return null;
@@ -1374,7 +1399,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         if (visible && hit.object.userData.hotspot) {
           hitFrame = hit.object.userData.gallerySlot as number | undefined;
           hitGiftId = hit.object.userData.giftId as string | undefined;
-          return hit.object.userData.hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter';
+          return hit.object.userData.hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor';
         }
       }
       return null;
@@ -1390,7 +1415,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         return;
       }
       const target = getHitHotspot(e.clientX, e.clientY);
-      const hit = target === 'tv-power' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' ? null : target;
+      const hit = target === 'tv-power' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' || target === 'desk-monitor' ? null : target;
       renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
       hoveredIdRef.current = hit;
       if (hit) {
@@ -1438,6 +1463,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (moved > 7 || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
 
       const hit = getHitHotspot(e.clientX, e.clientY);
+      if (monitorPhase !== 'idle') return;
       if (cabinetPhase !== 'closed') {
         if (cabinetPhase === 'open' && hit === 'gift-miniature' && hitGiftId) {
           setLetterOpen(false);
@@ -1455,6 +1481,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         else if (gallerySaved || galleryReturning) return;
         else if (hit === 'tv-power') onToggleTvPower();
         else if (hit === 'gift-cabinet' || hit === 'gift-miniature' || hit === 'gift-letter') openCabinet();
+        else if (hit === 'desk-monitor') openMonitor();
         else if (hit === 'gift-placed') setPlacedGift(hitGiftId ? placedEntries.get(hitGiftId) : undefined);
         else onSelectRef.current(hit);
       }
@@ -1505,6 +1532,132 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       camAnim.active = true;
     };
 
+    const monitorScreen = writingDesk.monitor.screen;
+    const screenSize = writingDesk.monitor.size;
+    const monitorBounds = new DOMRect(0, 0, DESKTOP_WIDTH, DESKTOP_HEIGHT);
+    const monitorCorners = [
+      new THREE.Vector3(-screenSize.width / 2, screenSize.height / 2, 0),
+      new THREE.Vector3(screenSize.width / 2, screenSize.height / 2, 0),
+      new THREE.Vector3(screenSize.width / 2, -screenSize.height / 2, 0),
+      new THREE.Vector3(-screenSize.width / 2, -screenSize.height / 2, 0),
+    ];
+    const monitorSample = new THREE.Vector3();
+    const monitorFacing = new THREE.Vector3();
+    const monitorCenter = new THREE.Vector3();
+    const monitorRay = new THREE.Raycaster();
+    const monitorPointer = new THREE.Vector2();
+    const monitorLastProjection = {
+      position: new THREE.Vector3(Infinity, Infinity, Infinity),
+      orientation: new THREE.Quaternion(),
+      width: 0, height: 0, fov: 0, transform: '',
+    };
+
+    function frameMonitor(duration: number) {
+      const portrait = camera.aspect < .85;
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const horizontal = screenSize.width / (2 * tangent * camera.aspect * (portrait ? .94 : .77));
+      const vertical = screenSize.height / (2 * tangent * (portrait ? .58 : .50));
+      monitorScreen.updateWorldMatrix(true, false);
+      const forward = new THREE.Vector3(0, 0, 1).transformDirection(monitorScreen.matrixWorld);
+      const center = monitorScreen.getWorldPosition(new THREE.Vector3());
+      const target = center.clone().add(new THREE.Vector3(0, portrait ? -.044 : -.105, 0));
+      const position = center.clone().addScaledVector(forward, Math.max(horizontal, vertical));
+      position.y += portrait ? .08 : .14;
+      transitionTo(position, target, duration, false, true);
+    }
+
+    function openMonitor() {
+      const current = stateRef.current;
+      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
+          current.hasOverlay || current.zoomTarget || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
+      monitorReturnFocus.current = document.activeElement === monitorLaunchRef.current;
+      monitorSaved = { position: camera.position.clone(), target: controls.target.clone() };
+      monitorPhase = 'approach';
+      const duration = current.reducedMotion ? 0 : 940;
+      controls.enabled = false;
+      frameMonitor(duration);
+      setHoveredInfo(null);
+      setPlacedGift(undefined);
+      setMonitorVisit('approach');
+      setMonitorPower(true);
+    }
+
+    function closeMonitor() {
+      if (!monitorSaved || monitorPhase === 'return') return;
+      monitorPhase = 'return';
+      setMonitorVisit('return');
+      const duration = stateRef.current.reducedMotion ? 0 : 940;
+      transitionTo(monitorSaved.position, monitorSaved.target, duration, false, true);
+    }
+
+    function finishMonitor() {
+      if (monitorPhase === 'idle') return;
+      monitorPhase = 'idle';
+      monitorSaved = null;
+      setMonitorVisit('idle');
+    }
+
+    function projectMonitor() {
+      const width = container?.clientWidth ?? 0;
+      const height = container?.clientHeight ?? 0;
+      if (!width || !height || (monitorPhase === 'idle' && !monitorPowerRef.current)) return '';
+      const cached = monitorLastProjection;
+      if (cached.position.equals(camera.position) && cached.orientation.equals(camera.quaternion)
+          && cached.width === width && cached.height === height && cached.fov === camera.fov) return cached.transform;
+      cached.position.copy(camera.position);
+      cached.orientation.copy(camera.quaternion);
+      cached.width = width;
+      cached.height = height;
+      cached.fov = camera.fov;
+      cached.transform = '';
+      monitorScreen.updateWorldMatrix(true, false);
+      camera.updateMatrixWorld();
+      monitorScreen.getWorldPosition(monitorCenter);
+      monitorFacing.set(0, 0, 1).transformDirection(monitorScreen.matrixWorld);
+      if (monitorSample.subVectors(camera.position, monitorCenter).dot(monitorFacing) <= .08) return '';
+      const points: DOMPointReadOnly[] = [];
+      for (const corner of monitorCorners) {
+        monitorSample.copy(corner).applyMatrix4(monitorScreen.matrixWorld);
+        if (monitorCenter.copy(monitorSample).applyMatrix4(camera.matrixWorldInverse).z >= -camera.near - .01) return '';
+        monitorSample.project(camera);
+        points.push(new DOMPointReadOnly((monitorSample.x * .5 + .5) * width, (.5 - monitorSample.y * .5) * height));
+      }
+      const quad = points as unknown as ScreenQuad;
+      const metrics = measureScreenQuad(quad);
+      if (!metrics.windingPositive || metrics.minWidthPx < 10) return '';
+      const transform = screenTransform(quad, monitorBounds);
+      cached.transform = transform === 'none' ? '' : transform;
+      return cached.transform;
+    }
+
+    // The alpha cutout handles visual occlusion. Apply the same rule to pointer input behind the canvas.
+    function monitorPointerVisible(x: number, y: number) {
+      if (monitorPhase !== 'open') return false;
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return false;
+      monitorPointer.set(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height);
+      monitorRay.setFromCamera(monitorPointer, camera);
+      const screenHit = monitorRay.intersectObject(monitorScreen, false)[0];
+      if (!screenHit) return false;
+      monitorRay.far = screenHit.distance - .001;
+      const covered = monitorRay.intersectObjects([...occluderRoots, liliGroup], true).some(({ object }) => {
+        for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+        const material = (object as THREE.Mesh).material;
+        return material && (Array.isArray(material) ? material : [material])
+          .some(mat => mat.visible && (!mat.transparent || mat.opacity > .65));
+      });
+      monitorRay.far = Infinity;
+      return !covered;
+    }
+
+    monitorControl.current = { open: openMonitor, close: closeMonitor, cancel: finishMonitor, checkPointer: monitorPointerVisible };
+    const monitorEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || monitorPhase === 'idle') return;
+      event.preventDefault();
+      closeMonitor();
+    };
+    window.addEventListener('keydown', monitorEscape);
+
     function frameCabinet(duration: number) {
       const w = container?.clientWidth || window.innerWidth;
       const h = container?.clientHeight || window.innerHeight;
@@ -1520,7 +1673,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     }
     function openCabinet() {
       const current = stateRef.current;
-      if (cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
+      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
           current.hasOverlay || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       cabinetAccessFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       cabinetSaved = { position: camera.position.clone(), target: controls.target.clone() };
@@ -1582,7 +1735,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     const galleryBounds = new THREE.Box3().setFromObject(booksGallery.galleryGroup);
     const openGallery = (slot?: number, immediate = false) => {
-      if (cabinetPhase !== 'closed' || galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
+      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
       if (!gallerySaved) gallerySaved = { position: camera.position.clone(), target: controls.target.clone() };
       gallerySlot = slot;
       const frame = slot === undefined ? undefined : booksGallery.galleryGroup.children[slot];
@@ -1872,6 +2025,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (gallerySaved) {
         openGallery(gallerySlot, true);
       }
+      if (monitorPhase === 'open') frameMonitor(0);
+      else if (monitorPhase === 'approach') frameMonitor(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
       if (cabinetPhase === 'open') { frameCabinet(0); projectCabinetTags(); }
       controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
       controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
@@ -1880,7 +2035,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         stateRef.current.notebookVisit === 'idle' &&
         !gallerySaved &&
         !galleryReturning &&
-        cabinetPhase === 'closed' &&
+        cabinetPhase === 'closed' && monitorPhase === 'idle' &&
         !savedCamRef.current &&
         !stateRef.current.zoomTarget &&
         !userOrbitedRef.current &&
@@ -1943,7 +2098,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
       }
       if (!camAnim.active && galleryAwaiting) { galleryAwaiting = false; setGalleryArrived(true); }
-      const tvLocked = st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || !!gallerySaved || galleryReturning || cabinetPhase !== 'closed';
+      const tvLocked = st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || !!gallerySaved || galleryReturning || cabinetPhase !== 'closed' || monitorPhase !== 'idle';
       const finishedGalleryReturn = galleryReturning && !camAnim.active;
       if (tvLocked) {
         if (controls.enabled) {
@@ -1964,6 +2119,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
 
       if (finishedGalleryReturn) galleryReturning = false;
+      if (!camAnim.active && monitorPhase === 'approach') { monitorPhase = 'open'; setMonitorVisit('open'); }
+      if (!camAnim.active && monitorPhase === 'return') finishMonitor();
+
       if (!camAnim.active && cabinetPhase === 'approach') {
         cabinetPhase = 'open';
         projectCabinetTags();
@@ -2233,6 +2391,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
       }
 
+      const nextTransform = projectMonitor();
+      const surface = monitorSurfaceRef.current;
+      if (surface && nextTransform !== monitorTransform) {
+        monitorTransform = nextTransform;
+        surface.style.visibility = nextTransform ? 'visible' : 'hidden';
+        surface.style.transform = nextTransform || 'none';
+      }
+      const cutout = Boolean(surface && nextTransform);
+      const power = monitorPowerRef.current ? 1 : 0;
+      const nextLight = reduced ? power : THREE.MathUtils.damp(monitorLight, power, 8, dt);
+      if (cutout !== monitorCutout || Math.abs(nextLight - monitorLight) > .0001) {
+        monitorCutout = cutout;
+        monitorLight = nextLight;
+        writingDesk.monitor.update(monitorLight, monitorCutout);
+      }
       renderer.render(scene, camera);
     };
 
@@ -2312,6 +2485,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           labTransition = undefined;
           labAutonomous = true;
           liliAgent.commandGoToNode(liliAgent.currentNodeId, 'sitting_observing');
+        },
+      };
+      (window as Window & { __roomMonitor?: unknown }).__roomMonitor = {
+        state: () => ({ phase: monitorPhase, powered: monitorPowerRef.current, position: camera.position.toArray(), target: controls.target.toArray() }),
+        point: () => {
+          const rect = container.getBoundingClientRect();
+          const point = monitorScreen.getWorldPosition(new THREE.Vector3()).project(camera);
+          return { x: rect.left + (.5 + point.x / 2) * rect.width, y: rect.top + (.5 - point.y / 2) * rect.height };
         },
       };
       (window as Window & { __giftCabinet?: unknown }).__giftCabinet = {
@@ -2464,6 +2645,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       plants.dispose();
       lighting.dispose();
       writingDesk.dispose();
+      window.removeEventListener('keydown', monitorEscape);
+      monitorControl.current = null;
+      if (import.meta.env.DEV) delete (window as Window & { __roomMonitor?: unknown }).__roomMonitor;
+
       window.removeEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
       window.removeEventListener('keydown', galleryEscape);
       galleryControl.current = null;
@@ -2529,7 +2714,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   };
 
   return (
-    <div className={`room-3d-wrap ${isActive ? '' : 'is-hidden'}`} aria-hidden={!isActive} data-gift-cabinet={isActive && cabinetVisit ? '' : undefined}>
+    <div className={`room-3d-wrap ${isActive ? '' : 'is-hidden'}`} aria-hidden={!isActive} data-gift-cabinet={isActive && cabinetVisit ? '' : undefined}
+      data-monitor-visit={isActive && monitorVisit !== 'idle' ? monitorVisit : undefined}
+      data-monitor-powered={isActive && monitorPowered ? '' : undefined}>
+      {isActive && <MonitorDesktop surfaceRef={monitorSurfaceRef} visit={monitorVisit}
+        powered={monitorPowered} reducedMotion={reducedMotion} setPower={setMonitorPower}
+        stepBack={() => monitorControl.current?.close()}
+        checkPointer={(x, y) => monitorControl.current?.checkPointer(x, y) ?? false} />}
       <div
         ref={mountRef}
         className={`room-3d-canvas ${isReady ? 'is-ready' : ''}`}
@@ -2537,11 +2728,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       />
 
       {/* Keyboard-only accessible focus layer for 3D objects (invisible until Tabbed!) */}
-      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && (
+      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && (
         <div className="room-3d-a11y-layer" role="region" aria-label="Interactive objects in 3D room">
           <button type="button" className="room-3d-a11y-btn" onClick={onToggleTvPower}>
             {tvPowered ? 'Power off TV' : 'Power on TV'}
           </button>
+          <button ref={monitorLaunchRef} type="button" className="room-3d-a11y-btn" onClick={() => monitorControl.current?.open()}>Desk monitor</button>
           <button type="button" className="room-3d-a11y-btn" onClick={() => cabinetControl.current?.open()}>Wooden cabinet</button>
           {cabinetFeed.memories.filter(gift => gift.slot !== 'cabinet').map(gift => (
             <button type="button" className="room-3d-a11y-btn" key={gift.id} onClick={() => setPlacedGift(gift)}>
@@ -2603,7 +2795,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         </div>
       )}
 
-      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && (
+      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && (
         <div className="room-3d-hint mono-stamp" aria-hidden="true">
           <span className="hud-label-full">Drag to orbit 360° · Scroll to zoom · Click any object</span>
           <span className="hud-label-short">Drag to orbit · Pinch to zoom · Tap objects</span>
@@ -2614,7 +2806,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         <ZuckerwatteLab snapshot={debugHud} controls={labRef.current} close={closeLabRef.current} />
       )}
 
-      {isActive && !hasOverlay && !cabinetVisit && hoveredInfo && (
+      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && hoveredInfo && (
         <div
           className="hover-3d-tag"
           style={{ left: hoveredInfo.x, top: hoveredInfo.y - 18 }}

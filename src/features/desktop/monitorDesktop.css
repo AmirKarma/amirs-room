@@ -1,0 +1,210 @@
+body:has([data-monitor-visit]) .hud-corner,
+body:has([data-monitor-visit]) .hud-bottom-dock { visibility: hidden; }
+
+[data-monitor-visit] .room-3d-canvas,
+[data-monitor-powered] .room-3d-canvas { position: relative; z-index: 1; }
+[data-monitor-visit] .room-3d-canvas { pointer-events: none; }
+
+.room-desktop-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  visibility: hidden;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: #171d17;
+  color: #ffefd5;
+  font: 20px/1.18 var(--font-sans, system-ui, sans-serif);
+  user-select: none;
+  touch-action: manipulation;
+  isolation: isolate;
+}
+
+.desktop-wallpaper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(122deg, #fff4c417, transparent 37%),
+    radial-gradient(ellipse at 79% 27%, #d2b778 0 7%, transparent 7.3%),
+    radial-gradient(ellipse 52% 32% at 91% 86%, #424b30 99%, transparent),
+    radial-gradient(ellipse 62% 31% at 83% 92%, #626745 99%, transparent),
+    radial-gradient(ellipse 81% 40% at 31% 103%, #404b33 99%, transparent),
+    linear-gradient(119deg, #2d3829 13%, #596345 66%, #848058);
+  opacity: 0;
+  transition: opacity .38s ease;
+}
+.desktop-wallpaper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(45deg, transparent 0 3px, #efe2b607 3px 4px);
+}
+.room-desktop-surface[data-powered='true'] .desktop-wallpaper { opacity: 1; }
+
+.desktop-content {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .28s ease, transform .34s cubic-bezier(.18,.78,.28,1);
+  transform: translateY(8px);
+}
+.room-desktop-surface[data-ready='true'] .desktop-content { opacity: 1; transform: none; }
+
+.desktop-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 45px;
+  padding: 0 84px 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #202c20a6;
+  border-bottom: 1px solid #e6d9aa36;
+  color: #f3e7c6;
+  font-size: 19px;
+  letter-spacing: .018em;
+}
+.desktop-status time { margin-left: .3em; font-variant-numeric: tabular-nums; }
+
+.desktop-intro { margin: 65px 30px 15px; }
+.desktop-intro h1 {
+  margin: 0;
+  font: 600 46px/.98 var(--font-serif, Georgia, serif);
+  overflow-wrap: anywhere;
+  color: #fff1d7;
+}
+.desktop-intro p { margin: .40em 0 0; font: italic 24px/1.04 var(--font-serif, Georgia, serif); color: #eadbaf; overflow-wrap: anywhere; }
+.desktop-intro:has(h1[data-long]) h1 { font-size: 36px; }
+.desktop-intro p[data-long] { font-size: 20px; }
+
+.desktop-apps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 84px;
+  gap: 8px 13px;
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 20px;
+}
+.desktop-app {
+  display: grid;
+  grid-template-columns: 55px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid #f4e8b044;
+  border-radius: 12px;
+  background: #252f24cf;
+  color: #faefd2;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+a.desktop-app:hover { background: #42523c; border-color: #efdb9e; transform: translateY(-2px); }
+.desktop-app:focus-visible, .desktop-power:focus-visible { outline: 3px solid #fff3bd; outline-offset: -3px; }
+.desktop-app:disabled { background: #283126db; color: #e2d9be; border-color: #e1d4a533; cursor: default; }
+.desktop-app-icon {
+  display: grid;
+  place-items: center;
+  width: 53px;
+  height: 53px;
+  background: #8d9996;
+  color: #1b2c2d;
+  border-radius: 11px;
+  box-shadow: inset 0 1px #ffffff42, 0 2px 6px #10161055;
+}
+.desktop-app-icon--instagram { background: #d3a18d; color: #472b28; }
+.desktop-app-icon--telegram { background: #a4b7c2; color: #253e4b; }
+.desktop-app-icon--whatsapp { background: #aab893; color: #263d2b; }
+.desktop-app:disabled .desktop-app-icon { filter: saturate(.72); }
+.desktop-app-icon svg { width: 33px; height: 33px; }
+.desktop-brand-letter { font: 750 39px/.95 system-ui, sans-serif; letter-spacing: -.08em; margin-right: .07em; }
+.desktop-app-text { min-width: 0; }
+.desktop-app strong { display: inline-block; font-size: 25px; line-height: 1.08; }
+.desktop-app small { display: block; margin-top: 3px; font-size: 19px; line-height: 1.06; color: #eee3c5; overflow-wrap: anywhere; }
+.desktop-app:disabled small { color: #d7cdac; }
+.desktop-app-unavailable { margin-left: .5em; color: #d3c7a6; font-size: 14px; white-space: nowrap; }
+
+.desktop-power {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 85px;
+  height: 80px;
+  place-items: start center;
+  padding: 7px 0 0;
+  border: 0;
+  background: transparent;
+  color: #ffedc5;
+  cursor: pointer;
+}
+.desktop-power span { display: grid; width: 33px; height: 33px; place-items: center; border: 1px solid #e9d8a277; border-radius: 50%; }
+.desktop-power svg { width: 20px; height: 20px; }
+.desktop-power:hover span { background: #fff2cc28; }
+.room-desktop-surface[data-powered='false'] .desktop-power {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  place-items: center;
+  padding: 0;
+  color: #decaa4;
+}
+.room-desktop-surface[data-powered='false'] .desktop-power span { width: 58px; height: 58px; }
+.room-desktop-surface[data-powered='false'] .desktop-power svg { width: 29px; height: 29px; }
+
+.desktop-startup {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  background: #242d22bc;
+  color: #eee2bb;
+  font: 500 25px var(--font-serif, Georgia, serif);
+  pointer-events: none;
+  animation: desktop-startup 1.08s ease both;
+}
+.desktop-startup-light { background: #ebcb86; width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 17px #e5bf74ad; }
+@keyframes desktop-startup { 0% { opacity: 0; } 28%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+.desktop-step-back {
+  position: absolute;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  left: max(.9rem, env(safe-area-inset-left));
+  top: max(.9rem, env(safe-area-inset-top));
+  min-height: 44px;
+  padding: .5rem .85rem;
+  border: 1px solid #a69273;
+  border-radius: 999px;
+  background: #f2e7d4;
+  color: #392f26;
+  box-shadow: 0 3px 10px #291e143a;
+  cursor: pointer;
+}
+.desktop-step-back:disabled { visibility: hidden; }
+.desktop-step-back:focus-visible { outline: 2px solid #526845; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-wallpaper, .desktop-content, .desktop-app { transition: none; }
+  .desktop-startup { animation: none; }
+  a.desktop-app:hover { transform: none; }
+}
+
+@media (max-width: 370px) {
+  .desktop-intro { margin-top: 55px; }
+  .desktop-intro h1, .desktop-intro:has(h1[data-long]) h1 { font-size: 35px; }
+  .desktop-intro p { font-size: 21px; }
+  .desktop-apps { grid-auto-rows: 98px; }
+  .desktop-power { width: 98px; height: 98px; }
+}
