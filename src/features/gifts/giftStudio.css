@@ -1,0 +1,24 @@
+.studio-gift-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: .6rem;
+}
+.studio-gift-entry {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .8rem;
+  min-height: 64px;
+  text-align: left;
+}
+.studio-gift-entry strong, .studio-gift-entry small { display: block; }
+.studio-gift-entry strong { font-family: var(--font-serif, Georgia, serif); font-size: 1.15rem; }
+.studio-gift-entry small { margin-top: .2rem; }
+.studio-gift-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem 1rem; }
+.studio-gift-form .studio-actions { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .studio-gift-form { grid-template-columns: 1fr; }
+}
+.gift-studio .studio-gift-form { border: 0; padding: 0; margin: 0; min-width: 0; }
+.gift-studio .studio-gift-form legend { padding: .65rem 0; font-weight: 600; }
+.studio-gift-entry .gift-memory-photo { width: 54px; height: 54px; object-fit: cover; }

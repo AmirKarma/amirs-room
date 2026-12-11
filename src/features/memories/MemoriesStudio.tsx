@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowRight, BookOpenText, ImagePlus, LogOut, Search, X } from 'lucide-react';
 import { GALLERY_FRAMES } from '../../lib/booksAndGalleryData';
+import { GiftStudio } from '../gifts/GiftStudio';
 import { JournalStudioPanel } from '../journal/JournalStudioPanel';
 import { assetPath, cropFromFrame, mediaBucket, studioClient, type Memory, type MemoryFrame, type MediaVariant } from './backend';
 import { imageAccept, preparePhoto, removeRevision, uploadRevision } from './media';
@@ -9,7 +10,7 @@ import { printRect } from './types';
 import './studio.css';
 
 const client = studioClient;
-const modules = ['Overview', 'Memories', 'Journal', 'Soundtrack', 'Cinema', 'Bookshelf', 'Guestbook', 'Settings'];
+const modules = ['Overview', 'Memories', 'Journal', 'Room Gifts', 'Soundtrack', 'Cinema', 'Bookshelf', 'Guestbook', 'Settings'];
 const errorText = (error: unknown) => typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Something went wrong.';
 const initialFields = { title: '', capture_date: '', location: '', alt_text: '', story: '', published: false };
 
@@ -168,13 +169,13 @@ function Studio() {
     void saveFrames(next);
   }
   return <main className="studio studio-shell"><aside className="studio-nav"><a href="#"><ArrowLeft size={16}/> Amir’s Room</a><h1>Content Studio</h1>
-    <nav aria-label="Content modules">{modules.map((name, index) => <button key={name} disabled={index > 2} aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}>{name}{index > 2 && <small>Later</small>}</button>)}</nav>
+    <nav aria-label="Content modules">{modules.map((name, index) => <button key={name} disabled={index > 3} aria-current={tab === name ? 'page' : undefined} onClick={() => setTab(name)}>{name}{index > 3 && <small>Later</small>}</button>)}</nav>
     <button className="studio-quiet" onClick={() => void client!.auth.signOut({ scope: 'local' })}><LogOut size={16}/> Sign out</button></aside>
-    <section className="studio-content"><header><p className="studio-kicker">Owner workspace</p><div className="studio-heading"><h2>{tab}</h2>{tab === 'Journal' ? <button className="studio-primary" onClick={() => setJournalCreateSignal(s => s + 1)}><BookOpenText size={19}/> New journal entry</button> : <button className="studio-primary" onClick={() => {setTab('Memories');setEditor('new');}}><ImagePlus size={19}/> Add photograph</button>}</div></header>
+    <section className="studio-content"><header><p className="studio-kicker">Owner workspace</p><div className="studio-heading"><h2>{tab}</h2>{tab === 'Room Gifts' ? null : tab === 'Journal' ? <button className="studio-primary" onClick={() => setJournalCreateSignal(s => s + 1)}><BookOpenText size={19}/> New journal entry</button> : <button className="studio-primary" onClick={() => {setTab('Memories');setEditor('new');}}><ImagePlus size={19}/> Add photograph</button>}</div></header>
       {tab !== 'Journal' && notice && <p role="status" className="studio-notice">{notice}</p>}{tab !== 'Journal' && problem && <p role="alert" className="studio-error">{problem}</p>}
       {tab === 'Overview' ? <><section className="studio-wall"><h3>Gallery wall</h3><p>{assigned.filter(photo => photo.published).length} of 6 frames show published photographs.</p><button onClick={() => setTab('Memories')}>Manage memories</button></section>
         <section className="studio-wall"><h3>Pages &amp; Fragments (Journal)</h3><p>{journalCounts ? `${journalCounts.published} published entries · ${journalCounts.drafts} private drafts.` : 'Manage multilingual poems, thoughts, and journal entries for the desk notebook.'}</p><button onClick={() => setTab('Journal')}>Manage journal</button></section></>
-      : tab === 'Journal' ? <JournalStudioPanel onCountChange={setJournalCounts} externalCreateSignal={journalCreateSignal} /> : <>
+      : tab === 'Room Gifts' ? <GiftStudio /> : tab === 'Journal' ? <JournalStudioPanel onCountChange={setJournalCounts} externalCreateSignal={journalCreateSignal} /> : <>
         <section className="studio-wall"><h3>On the wall</h3><div className="studio-slots" aria-label="Physical gallery frames">{frames.map(frame => <button key={frame.slot} aria-pressed={slot === frame.slot} onClick={() => setSlot(frame.slot)}><span>Frame {frame.slot + 1}</span><strong>{options.find(memory => memory.id === frame.memory_id)?.title ?? 'Original print'}</strong></button>)}</div>
           {selected && <div className="studio-assignment"><PrintPreview frame={selected} memory={currentPrint}/><div><h4>Frame {selected.slot + 1}</h4>
             <label>Photograph<select disabled={pending} value={selected.memory_id ?? ''} onChange={event => assign(event.target.value)}><option value="">Original print</option>{options.map(photo => <option key={photo.id} value={photo.id}>{photo.title}{photo.published ? '' : ' (draft)'}</option>)}</select></label>
