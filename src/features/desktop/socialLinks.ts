@@ -16,8 +16,13 @@ export const DEFAULT_DESKTOP: DesktopSettings = {
 };
 
 export function socialUrl(id: SocialAppId, value: string) {
+  const input = value.trim();
+  const profileDomain = id === 'instagram' ? 'www.instagram.com' : id === 'telegram' ? 't.me' : null;
+  let normalized = input;
+  if (profileDomain && /^@[a-z\d_.]+$/i.test(input)) normalized = 'https://' + profileDomain + '/' + input.slice(1);
+  else if (/^[a-z0-9-]+(?:\.[a-z0-9-]+)+\//i.test(input)) normalized = 'https://' + input;
   let link: URL;
-  try { link = new URL(value.trim()); } catch { return null; }
+  try { link = new URL(normalized); } catch { return null; }
   if (link.protocol !== 'https:' || link.username || link.password || link.port) return null;
   const host = link.hostname.toLowerCase();
   const path = link.pathname.replace(/\/$/, '');

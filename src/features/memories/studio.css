@@ -27,3 +27,18 @@ body:has(.studio){overflow:auto;background:#f6f0e2}
   padding: .7rem;
 }
 .studio-social-fields legend { padding-inline: .35rem; font-weight: 600; }
+
+.studio-social-actions {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .8rem;
+  padding: .6rem 0;
+  background: #eae0ca;
+}
+.studio-social-actions p { margin: 0; }
+.studio-social-fields input { scroll-margin-top: 6rem; }
+.studio-social-fields input[aria-invalid="true"] { border-color: #945442; }
