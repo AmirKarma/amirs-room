@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { TV_PLAYER_MIN_PX } from '../../lib/tvApproach';
 import { loadYouTubePlayer } from '../../lib/youtubePlayer';
 import type { TrailerTransport } from '../../lib/mediaCoordinator';
 import { FavoriteTapePoster, type FavoriteTape } from './FavoriteTapes';
 
-const PLAYER_MIN = 200;
 const FIT_TOLERANCE = 2;
 
 export function TapeTrailer({
@@ -82,8 +82,8 @@ export function TapeTrailer({
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const inViewport =
-          rect.width >= PLAYER_MIN - FIT_TOLERANCE &&
-          rect.height >= PLAYER_MIN - FIT_TOLERANCE &&
+          Math.min(rect.right, vw) - Math.max(rect.left, 0) >= TV_PLAYER_MIN_PX &&
+          Math.min(rect.bottom, vh) - Math.max(rect.top, 0) >= TV_PLAYER_MIN_PX &&
           rect.left >= -FIT_TOLERANCE &&
           rect.top >= -FIT_TOLERANCE &&
           rect.right <= vw + FIT_TOLERANCE &&
@@ -96,7 +96,9 @@ export function TapeTrailer({
         const frame = surface?.hasAttribute('data-tv-compact') ? chrome : panel;
         if (frame) {
           const bounds = frame.getBoundingClientRect();
-          fitsContainer = bounds.height + FIT_TOLERANCE >= rect.height;
+          const visibleWidth = Math.min(rect.right, bounds.right, vw) - Math.max(rect.left, bounds.left, 0);
+          const visibleHeight = Math.min(rect.bottom, bounds.bottom, vh) - Math.max(rect.top, bounds.top, 0);
+          fitsContainer = visibleWidth >= TV_PLAYER_MIN_PX && visibleHeight >= TV_PLAYER_MIN_PX;
         }
         next = inViewport && fitsContainer;
       }

@@ -12,6 +12,7 @@ export interface TvScreenProjection {
 
 export const TV_APPROACH_MS = 840;
 export const TV_HANDOFF_MS = 220;
+export const TV_PLAYER_MIN_PX = 200;
 
 // Map the HTML surface onto the four projected screen corners, in clockwise order.
 export function screenTransform(quad: ScreenQuad, bounds: DOMRect): string {
