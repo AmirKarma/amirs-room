@@ -65,11 +65,14 @@ export function CabinetShelf({ entries, points, selected, letterPoint, letterOpe
     {letterOpen && <aside id="gift-cabinet-letter" className="gift-object-tag gift-letter" aria-labelledby="gift-letter-title">
       <button type="button" className="gift-tag-close" onClick={toggleLetter} aria-label="Fold the letter">×</button>
       <h2 id="gift-letter-title">Little Things from You</h2>
-      <p>This room grows with the people who visit it. If you'd like, you can contribute a little and suggest something for me to add to my room — both here and in real life.</p>
-      <p className="gift-letter-ideas">A candle, a little plant, a movie poster, a book, something for Zuckerwatte, coffee, dinner, or something entirely unexpected.</p>
-      <p>Choose your own amount on PayPal and add what the gift is for in the payment note, where available.</p>
-      <small>Gifts are voluntary. You receive nothing in return, and I may choose whether to buy or display a suggested object.</small>
-      {paypalMe && <a className="gift-letter-link" href={paypalMe} target="_blank" rel="noopener noreferrer">Send a gift with PayPal <span aria-hidden="true">↗</span></a>}
+      <p className="gift-letter-intro">A little corner of my room, shaped by you.</p>
+      <p>Want to get me a little something?</p>
+      <p>A coffee, a book, a candle, a poster — or something entirely unexpected.</p>
+      <p>Send a gift through PayPal, choose your own amount and tell me what it's for.</p>
+      <p>Some gifts may find their way into my real room, and become part of this little digital world too.</p>
+      {paypalMe && <a className="gift-letter-link" href={paypalMe} target="_blank" rel="noopener noreferrer">Send a gift with PayPal</a>}
+      <p className="gift-letter-signoff">Thank you for making this room a little more <span>special. ♡</span></p>
+      <footer>Gifts are voluntary. Specific purchases and placements are not guaranteed.</footer>
     </aside>}
   </section>;
 }
