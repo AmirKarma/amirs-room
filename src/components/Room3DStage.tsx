@@ -1,3 +1,5 @@
+import { usePublicLibrary } from '../features/library/usePublicLibrary';
+import '../features/library/library.css';
 import { ErrorState, LoadingIndicator, StepBackButton } from './ui/RoomControls';
 import { DESKTOP_HEIGHT, DESKTOP_WIDTH, MonitorDesktop, type MonitorVisit } from '../features/desktop/MonitorDesktop';
 import { CABINET_CENTER, CABINET_VIEW, cabinetShelfPoint, createGiftCabinet } from '../features/gifts/cabinet';
@@ -42,7 +44,7 @@ import { createRoomAtmosphere3d } from '../lib/roomAtmosphere3d';
 import { getGraphicsPreference, onGraphicsPreferenceChange } from '../lib/graphicsPreference';
 import type { QualityProfile } from '../lib/adaptiveQuality3d';
 import { createAdaptiveQualityMonitor, getInitialQualityProfile } from '../lib/adaptiveQuality3d';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -75,6 +77,8 @@ import {
 } from '../lib/frankfurtExterior';
 import type { HotspotId, LiliSpot } from './illustrations/SanctuaryView';
 import type { LiliAction } from './illustrations/LiliCat';
+
+const LibraryVisit = lazy(() => import('../features/library/LibraryVisit'));
 
 interface Room3DStageProps {
   isActive: boolean;
@@ -235,9 +239,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   onSelectObject,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId; x: number; y: number } | null>(null);
+  const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf'; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const librarySettings = usePublicLibrary(isReady && isActive);
+  const libraryEnabled = useRef(false);
+  libraryEnabled.current = librarySettings.visible;
+  const [libraryVisit, setLibraryVisit] = useState<'idle' | 'approach' | 'open' | 'return'>('idle');
+  const libraryControl = useRef<{ open: () => void; close: () => void; cancel: () => void } | null>(null);
   const [graphicsError, setGraphicsError] = useState<string>();
   const [debugHud, setDebugHud] = useState<LiliBehaviorSnapshot | null>(null);
   const labRef = useRef<ZuckerwatteLabControls | null>(null);
@@ -248,7 +257,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   isActiveRef.current = isActive;
   const pageVisibleRef = useRef(pageVisible);
   pageVisibleRef.current = pageVisible;
-  const hoveredIdRef = useRef<HotspotId | null>(null);
+  const hoveredIdRef = useRef<HotspotId | 'bookshelf' | null>(null);
   const [galleryView, setGalleryView] = useState<number | 'wall' | null>(null);
   const [galleryArrived, setGalleryArrived] = useState(false);
   const [monitorVisit, setMonitorVisit] = useState<MonitorVisit>('idle');
@@ -404,6 +413,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       galleryControl.current?.cancel();
       cabinetControl.current?.cancel();
       monitorControl.current?.cancel();
+      libraryControl.current?.cancel();
     }
     if (viewChanged) {
       // Explicit room turn clears any prior saved orbit
@@ -1218,6 +1228,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     // Tall Solid-Oak Bookcase (x 0.52..1.40, z 5.82..6.18) with curated books & opal accent lamp
     wallNearGroup.add(booksGallery.bookcaseGroup);
+    const libraryBounds = new THREE.Box3().setFromObject(booksGallery.bookcaseGroup);
+    booksGallery.bookcaseGroup.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      object.userData.hotspot = 'bookshelf';
+      interactiveMeshes.push(object);
+    });
+    let libraryPhase: typeof libraryVisit = 'idle';
+    let librarySaved: ReturnType<typeof getCameraSnapshot> | undefined;
+    let libraryFocus: HTMLElement | null = null;
     lighting.bookcaseLamp.position.set(rx(1.2), 2.12, rz(5.98));
     wallNearGroup.add(lighting.bookcaseLamp);
 
@@ -1438,7 +1457,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lili: liliGroup,
     };
 
-    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | null => {
+    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf' | null => {
       hitFrame = undefined;
       hitGiftId = undefined;
       if (stateRef.current.hasOverlay) return null;
@@ -1459,10 +1478,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           }
           cur = cur.parent;
         }
+        if (hit.object.userData.hotspot === 'bookshelf' && !libraryEnabled.current) continue;
         if (visible && hit.object.userData.hotspot) {
           hitFrame = hit.object.userData.gallerySlot as number | undefined;
           hitGiftId = hit.object.userData.giftId as string | undefined;
-          return hit.object.userData.hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor';
+          return hit.object.userData.hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf';
         }
       }
       return null;
@@ -1470,7 +1490,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     const handlePointerMove = (e: PointerEvent) => {
       // Never leave sticky hover labels on touchscreens or while orbiting/dragging
-      if (e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
+      if (libraryPhase !== 'idle' || e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
         if (hoveredIdRef.current) {
           hoveredIdRef.current = null;
           setHoveredInfo(null);
@@ -1526,7 +1546,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (moved > 7 || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
 
       const hit = getHitHotspot(e.clientX, e.clientY);
-      if (monitorPhase !== 'idle') return;
+      if (monitorPhase !== 'idle' || libraryPhase !== 'idle') return;
       if (cabinetPhase !== 'closed') {
         if (cabinetPhase === 'open' && hit === 'gift-miniature' && hitGiftId) {
           showCabinetLetter(false);
@@ -1545,6 +1565,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         else if (hit === 'tv-power') onToggleTvPower();
         else if (hit === 'gift-cabinet' || hit === 'gift-miniature' || hit === 'gift-letter') openCabinet();
         else if (hit === 'desk-monitor') openMonitor();
+        else if (hit === 'bookshelf') openLibrary();
         else if (hit === 'gift-placed') setPlacedGift(hitGiftId ? placedEntries.get(hitGiftId) : undefined);
         else onSelectRef.current(hit);
       }
@@ -1595,6 +1616,59 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       camAnim.active = true;
     };
 
+    function frameLibrary(duration: number) {
+      const width = container!.clientWidth || window.innerWidth;
+      const height = container!.clientHeight || window.innerHeight;
+      const aspect = width / Math.max(1, height);
+      const portrait = width <= 720 && aspect < 1;
+      const center = libraryBounds.getCenter(new THREE.Vector3());
+      const size = libraryBounds.getSize(new THREE.Vector3());
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const distance = Math.max(size.y / (portrait ? 1.46 : 1.81), size.x / (aspect * 1.25)) / tangent;
+      const target = center.clone().add(new THREE.Vector3(portrait ? 0 : -.77, portrait ? -.58 : 0, 0));
+      const position = target.clone().add(new THREE.Vector3(portrait ? .47 : 1.27, .23, -distance));
+      transitionTo(position, target, duration, false, true);
+    }
+
+    function openLibrary() {
+      const current = stateRef.current;
+      if (!libraryEnabled.current || libraryPhase !== 'idle' || monitorPhase !== 'idle' || cabinetPhase !== 'closed'
+          || gallerySaved || galleryReturning || current.hasOverlay || current.zoomTarget
+          || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
+      libraryFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      librarySaved = getCameraSnapshot();
+      libraryPhase = 'approach';
+      setLibraryVisit('approach');
+      setHoveredInfo(null);
+      setPlacedGift(undefined);
+      frameLibrary(current.reducedMotion ? 0 : 930);
+    }
+
+    function closeLibrary() {
+      if (!librarySaved || libraryPhase === 'return') return;
+      libraryPhase = 'return';
+      setLibraryVisit('return');
+      transitionTo(librarySaved.pos, librarySaved.target, stateRef.current.reducedMotion ? 0 : 930, false, true);
+    }
+
+    function finishLibrary(restoreFocus: boolean) {
+      if (libraryPhase === 'idle') return;
+      const previous = libraryFocus;
+      libraryPhase = 'idle';
+      librarySaved = undefined;
+      libraryFocus = null;
+      setLibraryVisit('idle');
+      if (restoreFocus) requestAnimationFrame(() => { if (!disposed) restoreRoomFocus(previous); });
+    }
+
+    const libraryEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.repeat || libraryPhase === 'idle') return;
+      event.preventDefault();
+      closeLibrary();
+    };
+    window.addEventListener('keydown', libraryEscape);
+    libraryControl.current = { open: openLibrary, close: closeLibrary, cancel: () => finishLibrary(false) };
+
     const monitorScreen = writingDesk.monitor.screen;
     const screenSize = writingDesk.monitor.size;
     const monitorBounds = new DOMRect(0, 0, DESKTOP_WIDTH, DESKTOP_HEIGHT);
@@ -1631,7 +1705,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     function openMonitor() {
       const current = stateRef.current;
-      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
+      if (libraryPhase !== 'idle' || monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
           current.hasOverlay || current.zoomTarget || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       monitorReturnFocus.current = document.activeElement === monitorLaunchRef.current;
       monitorSaved = getCameraSnapshot();
@@ -1736,7 +1810,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     }
     function openCabinet() {
       const current = stateRef.current;
-      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
+      if (libraryPhase !== 'idle' || monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
           current.hasOverlay || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       cabinetAccessFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       cabinetSaved = getCameraSnapshot();
@@ -1806,7 +1880,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     const galleryBounds = new THREE.Box3().setFromObject(booksGallery.galleryGroup);
     const openGallery = (slot?: number, immediate = false) => {
-      if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
+      if (libraryPhase !== 'idle' || monitorPhase !== 'idle' || cabinetPhase !== 'closed' || galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
       if (!gallerySaved) {
         galleryAccessFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         gallerySaved = getCameraSnapshot();
@@ -2091,6 +2165,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (stateRef.current.notebookVisit === 'open') {
         focusNotebook(0);
       }
+      if (libraryPhase === 'open') frameLibrary(0);
+      else if (libraryPhase === 'approach') frameLibrary(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
       if (gallerySaved) {
         openGallery(gallerySlot, true);
       }
@@ -2104,7 +2180,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         stateRef.current.notebookVisit === 'idle' &&
         !gallerySaved &&
         !galleryReturning &&
-        cabinetPhase === 'closed' && monitorPhase === 'idle' &&
+        cabinetPhase === 'closed' && monitorPhase === 'idle' && libraryPhase === 'idle' &&
         !savedCamRef.current &&
         !stateRef.current.zoomTarget &&
         !userOrbitedRef.current &&
@@ -2172,7 +2248,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
       }
       if (!camAnim.active && galleryAwaiting) { galleryAwaiting = false; setGalleryArrived(true); }
-      const tvLocked = st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || !!gallerySaved || galleryReturning || cabinetPhase !== 'closed' || monitorPhase !== 'idle';
+      const tvLocked = st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || !!gallerySaved || galleryReturning || cabinetPhase !== 'closed' || monitorPhase !== 'idle' || libraryPhase !== 'idle';
       const finishedGalleryReturn = galleryReturning && !camAnim.active;
       if (tvLocked) {
         if (controls.enabled) {
@@ -2197,6 +2273,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         restoreRoomFocus(galleryAccessFocus);
         galleryAccessFocus = null;
       }
+      if (!camAnim.active && libraryPhase === 'approach') {
+        libraryPhase = 'open';
+        setLibraryVisit('open');
+      }
+      if (!camAnim.active && libraryPhase === 'return') finishLibrary(true);
       if (!camAnim.active && monitorPhase === 'approach') { monitorPhase = 'open'; setMonitorVisit('open'); }
       if (!camAnim.active && monitorPhase === 'return') finishMonitor();
 
@@ -2766,6 +2847,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       plants.dispose();
       lighting.dispose();
       writingDesk.dispose();
+      window.removeEventListener('keydown', libraryEscape);
+      libraryControl.current = null;
       window.removeEventListener('keydown', monitorEscape);
       monitorControl.current = null;
       if (import.meta.env.DEV) delete (window as Window & { __roomMonitor?: unknown }).__roomMonitor;
@@ -2839,6 +2922,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
   return (
     <div className={`room-3d-wrap ${isActive ? '' : 'is-hidden'}`} aria-hidden={!isActive} data-gift-cabinet={isActive && cabinetVisit ? '' : undefined}
+      data-library-visit={isActive && libraryVisit !== 'idle' ? libraryVisit : undefined}
       data-monitor-visit={isActive && monitorVisit !== 'idle' ? monitorVisit : undefined}
       data-monitor-powered={isActive && monitorPowered ? '' : undefined}>
       {isActive && <MonitorDesktop surfaceRef={monitorSurfaceRef} visit={monitorVisit}
@@ -2851,12 +2935,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         aria-label="Interactive 3D Cozy Diorama of Amir's Room"
       />
 
+      {isActive && libraryVisit === 'open' && <Suspense fallback={<StepBackButton onClick={() => libraryControl.current?.close()} />}>
+        <LibraryVisit settings={librarySettings} back={() => libraryControl.current?.close()} />
+      </Suspense>}
+
       {/* Keyboard-only accessible focus layer for 3D objects (invisible until Tabbed!) */}
-      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && (
+      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && (
         <div className="room-3d-a11y-layer" role="region" aria-label="Interactive objects in 3D room">
           <button type="button" className="room-3d-a11y-btn" onClick={onToggleTvPower}>
             {tvPowered ? 'Power off TV' : 'Power on TV'}
           </button>
+          {librarySettings.visible && <button type="button" className="room-3d-a11y-btn" onClick={() => libraryControl.current?.open()}>Bookshelf — My Library</button>}
           <button ref={monitorLaunchRef} type="button" className="room-3d-a11y-btn" onClick={() => monitorControl.current?.open()}>Desk monitor</button>
           <button type="button" className="room-3d-a11y-btn" onClick={() => cabinetControl.current?.open()}>Wooden cabinet</button>
           {cabinetFeed.memories.filter(gift => gift.slot !== 'cabinet').map(gift => (
@@ -2924,7 +3013,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         </div>
       )}
 
-      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && (
+      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && (
         <div className="room-3d-hint mono-stamp" aria-hidden="true">
           <span className="hud-label-full">Drag to orbit 360° · Scroll to zoom · Click any object</span>
           <span className="hud-label-short">Drag to orbit · Pinch to zoom · Tap objects</span>
@@ -2935,14 +3024,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         <ZuckerwatteLab snapshot={debugHud} controls={labRef.current} close={closeLabRef.current} />
       )}
 
-      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && hoveredInfo && (
+      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && hoveredInfo && (
         <div
           className="hover-3d-tag"
           style={{ left: hoveredInfo.x, top: hoveredInfo.y - 18 }}
           aria-hidden="true"
         >
-          <strong>{LABELS[hoveredInfo.id].title}</strong>
-          <span>{LABELS[hoveredInfo.id].sub}</span>
+          <strong>{hoveredInfo.id === 'bookshelf' ? 'My Library' : LABELS[hoveredInfo.id].title}</strong>
+          <span>{hoveredInfo.id === 'bookshelf' ? 'Bookshelf · Goodreads' : LABELS[hoveredInfo.id].sub}</span>
         </div>
       )}
     </div>
