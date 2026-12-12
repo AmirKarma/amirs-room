@@ -21,22 +21,24 @@ export function useGiftCabinet(enabled: boolean) {
       if (!client || pending || document.hidden) return;
       pending = true;
       try {
-        const [memories, link] = await Promise.all([
-          client.rpc('room_gift_memories_public'), client.rpc('room_gift_link_public'),
+        await Promise.allSettled([
+          Promise.resolve(client.rpc('room_gift_memories_public')).then(result => {
+            if (!active || result.error || !Array.isArray(result.data)) return;
+            const memories = (result.data as MemoryRow[]).map(row => ({
+              id: row.id, name: row.name, story: row.story, model: row.model, slot: row.slot,
+              publicName: row.public_name ?? undefined, message: row.message || undefined,
+              receivedOn: row.received_on ?? undefined, modelUrl: row.model_path ?? undefined,
+              photoPath: row.photo_path ?? undefined, rotation: row.rotation, scale: row.scale,
+            }));
+            setFeed(current => JSON.stringify(current.memories) === JSON.stringify(memories)
+              ? current : { ...current, memories });
+          }),
+          Promise.resolve(client.rpc('room_gift_link_public')).then(result => {
+            if (!active || result.error) return;
+            const paypalMe = typeof result.data === 'string' ? paypalMeLink(result.data) : null;
+            setFeed(current => current.paypalMe === paypalMe ? current : { ...current, paypalMe });
+          }),
         ]);
-        if (!active || memories.error || link.error) return;
-        const next = {
-          paypalMe: typeof link.data === 'string' ? paypalMeLink(link.data) : null,
-          memories: (memories.data as MemoryRow[]).map(row => ({
-            id: row.id, name: row.name, story: row.story, model: row.model, slot: row.slot,
-            publicName: row.public_name ?? undefined, message: row.message || undefined,
-            receivedOn: row.received_on ?? undefined, modelUrl: row.model_path ?? undefined,
-            photoPath: row.photo_path ?? undefined, rotation: row.rotation, scale: row.scale,
-          })),
-        };
-        setFeed(current => JSON.stringify(current) === JSON.stringify(next) ? current : next);
-      } catch {
-        // Keep the last published feed, or the empty shelf if the network is down.
       } finally { pending = false; }
     }
     void refresh();
