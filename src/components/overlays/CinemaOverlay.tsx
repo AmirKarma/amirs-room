@@ -1,7 +1,7 @@
 import { StepBackButton } from '../ui/RoomControls';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv } from 'lucide-react';
-import { screenTransform, TV_HANDOFF_MS, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
+import { screenTransform, TV_HANDOFF_MS, TV_PLAYER_MIN_PX, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
 import type { TvChannel } from '../../lib/tvCartoonCanvas';
 import { TvCartoon } from '../TvCartoon';
 import { formatStars } from '../../lib/letterboxd';
@@ -130,14 +130,28 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
 
   useLayoutEffect(() => {
     if (!showTrailer || !isFocused) return;
-    const slot = slotRef.current;
-    const viewport = surfaceRef.current?.hasAttribute('data-tv-compact') ? chromeRef.current : scrollRef.current;
-    if (!slot || !viewport) return;
-    const bounds = viewport.getBoundingClientRect();
-    const screen = slot.getBoundingClientRect();
-    if (screen.top < bounds.top || screen.bottom > bounds.bottom) {
-      viewport.scrollTop += screen.top - bounds.top;
+    function revealSlot() {
+      const slot = slotRef.current;
+      const viewport = surfaceRef.current?.hasAttribute('data-tv-compact') ? chromeRef.current : scrollRef.current;
+      if (!slot || !viewport) return;
+      const bounds = viewport.getBoundingClientRect();
+      const screen = slot.getBoundingClientRect();
+      if (screen.top < bounds.top || screen.bottom > bounds.bottom) {
+        viewport.scrollTop += screen.top - bounds.top;
+      }
     }
+    let frame = 0;
+    function afterResize() {
+      cancelAnimationFrame(frame);
+      // Wait for the resized TV projection and its scroll container to settle.
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(revealSlot); });
+    }
+    revealSlot();
+    window.addEventListener('resize', afterResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', afterResize);
+    };
   }, [showTrailer, isFocused, tapeRevision]);
 
   function selectTape(tape: FavoriteTape) {
@@ -196,10 +210,13 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
           projection.minHeightPx >= 54
       );
 
+      if (visit !== 'open') {
+        updateRoomCompliance(Boolean(compliant && projection &&
+          projection.minWidthPx >= TV_PLAYER_MIN_PX && projection.minHeightPx >= TV_PLAYER_MIN_PX));
+      }
       if (isRoomMode) {
-        updateRoomCompliance(compliant);
         if (!compliant || !projection) {
-          // Hide projected HTML surface cleanly when behind TV, cutaway, occluded, off-screen, or < 200x200px
+          // Hide the projected surface when its screen is too small or out of view.
           surface.style.visibility = 'hidden';
           surface.style.opacity = '0';
           surface.style.transform = 'none';
@@ -216,7 +233,6 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
         return;
       }
 
-      updateRoomCompliance(true);
       if (!projection) {
         surface.style.visibility = 'hidden';
         surface.style.opacity = '0';
@@ -232,7 +248,8 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
       }
       surface.style.visibility = 'visible';
       surface.style.opacity = '1';
-      surface.toggleAttribute('data-tv-compact', window.innerWidth <= 860 || height < 300);
+      const shortViewport = window.innerWidth <= 1049 && window.innerHeight <= 768;
+      surface.toggleAttribute('data-tv-compact', window.innerWidth <= 860 || shortViewport || height < 300);
       surface.style.width = `${width}px`;
       surface.style.height = `${height}px`;
       surface.style.transform = screenTransform(projection.quad, new DOMRect(0, 0, width, height));
@@ -249,13 +266,14 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
       const scrollViewport = activeTab === 'live' && surface?.hasAttribute('data-tv-compact') ? chrome : scrollRef.current;
       const viewport = scrollViewport?.getBoundingClientRect();
       if (!slot || !bounds || !viewport || !surface || !bounds.width || !bounds.height) return null;
-      const scaleX = surface.clientWidth / bounds.width;
-      const scaleY = surface.clientHeight / bounds.height;
+      // The projection includes the border, but absolute child offsets start inside it.
+      const scaleX = surface.offsetWidth / bounds.width;
+      const scaleY = surface.offsetHeight / bounds.height;
       const topClip = Math.max(0, viewport.top - slot.top) * scaleY;
       const bottomClip = Math.max(0, slot.bottom - viewport.bottom) * scaleY;
       return {
-        left: `${(slot.left - bounds.left) * scaleX}px`,
-        top: `${(slot.top - bounds.top) * scaleY}px`,
+        left: `${(slot.left - bounds.left) * scaleX - surface.clientLeft}px`,
+        top: `${(slot.top - bounds.top) * scaleY - surface.clientTop}px`,
         width: `${slot.width * scaleX}px`,
         height: `${slot.height * scaleY}px`,
         clipPath: `inset(${topClip}px 0 ${bottomClip}px 0 round 5px)`,
@@ -268,6 +286,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
     function syncLayers() {
       if (!cartoon) return;
       if (visit === 'open') {
+        updateRoomCompliance(true);
         const slotStyle = measureSlot() ?? { ...full, opacity: 0 };
         Object.assign(cartoon.style, slotStyle);
         if (trailerLayer) Object.assign(trailerLayer.style, slotStyle);
@@ -642,7 +661,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               startSeconds={tapeStartSeconds}
               epoch={powerEpoch}
               surfaceMode={isFocused ? 'focused' : 'room'}
-              spatialVisible={isFocused || roomCompliant}
+              spatialVisible={roomCompliant}
               reducedMotion={reducedMotion}
               transportRef={trailerTransportRef}
               onPositionChange={onSaveTapePosition}
