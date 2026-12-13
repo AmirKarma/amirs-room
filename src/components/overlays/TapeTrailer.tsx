@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { TV_PLAYER_MIN_PX } from '../../lib/tvApproach';
 import { loadYouTubePlayer } from '../../lib/youtubePlayer';
 import type { TrailerTransport } from '../../lib/mediaCoordinator';
 import { FavoriteTapePoster, type FavoriteTape } from './FavoriteTapes';
 
-const PLAYER_MIN = 200;
 const FIT_TOLERANCE = 2;
 
 export function TapeTrailer({
@@ -82,8 +82,8 @@ export function TapeTrailer({
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const inViewport =
-          rect.width >= PLAYER_MIN - FIT_TOLERANCE &&
-          rect.height >= PLAYER_MIN - FIT_TOLERANCE &&
+          Math.min(rect.right, vw) - Math.max(rect.left, 0) >= TV_PLAYER_MIN_PX &&
+          Math.min(rect.bottom, vh) - Math.max(rect.top, 0) >= TV_PLAYER_MIN_PX &&
           rect.left >= -FIT_TOLERANCE &&
           rect.top >= -FIT_TOLERANCE &&
           rect.right <= vw + FIT_TOLERANCE &&
@@ -96,7 +96,9 @@ export function TapeTrailer({
         const frame = surface?.hasAttribute('data-tv-compact') ? chrome : panel;
         if (frame) {
           const bounds = frame.getBoundingClientRect();
-          fitsContainer = bounds.height + FIT_TOLERANCE >= rect.height;
+          const visibleWidth = Math.min(rect.right, bounds.right, vw) - Math.max(rect.left, bounds.left, 0);
+          const visibleHeight = Math.min(rect.bottom, bounds.bottom, vh) - Math.max(rect.top, bounds.top, 0);
+          fitsContainer = visibleWidth >= TV_PLAYER_MIN_PX && visibleHeight >= TV_PLAYER_MIN_PX;
         }
         next = inViewport && fitsContainer;
       }
@@ -134,28 +136,34 @@ export function TapeTrailer({
       }
     }
 
-    const observer = new ResizeObserver(checkCompliance);
-    observer.observe(host);
-    const onVis = () => checkCompliance();
-    const onResize = () => checkCompliance();
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('resize', onResize);
-
-    let active = true;
-    const tick = () => {
-      if (!active) return;
-      checkCompliance();
-      raf = requestAnimationFrame(tick);
+    const scheduleCheck = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; checkCompliance(); });
     };
+    const observer = new ResizeObserver(scheduleCheck);
+    observer.observe(host);
+    const surface = host.closest('.tv-smart-surface');
+    if (surface) observer.observe(surface);
+    const chrome = surface?.querySelector('.tv-smart-chrome');
+    if (chrome) observer.observe(chrome);
+
+    document.addEventListener('visibilitychange', checkCompliance);
+    window.addEventListener('resize', scheduleCheck);
+    // Scroll events on both the panel and page can move the iframe out of view.
+    window.addEventListener('scroll', scheduleCheck, true);
+    window.visualViewport?.addEventListener('resize', scheduleCheck);
+    window.visualViewport?.addEventListener('scroll', scheduleCheck);
     checkCompliance();
-    raf = requestAnimationFrame(tick);
+    scheduleCheck();
 
     return () => {
-      active = false;
       cancelAnimationFrame(raf);
       observer.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', checkCompliance);
+      window.removeEventListener('resize', scheduleCheck);
+      window.removeEventListener('scroll', scheduleCheck, true);
+      window.visualViewport?.removeEventListener('resize', scheduleCheck);
+      window.visualViewport?.removeEventListener('scroll', scheduleCheck);
     };
   }, [surfaceMode, spatialVisible]);
 

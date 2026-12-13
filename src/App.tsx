@@ -31,6 +31,7 @@ import { useMediaCoordinator } from './lib/mediaCoordinator';
 import { audioEngine } from './lib/audioEngine';
 import { DoorEntry } from './components/DoorEntry';
 import { type RenderDimension, RoomStage } from './components/RoomStage';
+import { preloadRoom3DStage } from './lib/loadRoomStage';
 import { RoomHud } from './components/RoomHud';
 import type { HotspotId, LiliSpot } from './components/illustrations/SanctuaryView';
 import type { LiliAction } from './components/illustrations/LiliCat';
@@ -252,11 +253,14 @@ export function App() {
   }, [hasEntered, pageVisible, liliMenuOpen, liliAction, activeOverlay]);
 
   const restoreFocus = useCallback(() => {
-    const el = lastFocusRef.current;
-    if (el && document.contains(el)) {
-      window.setTimeout(() => el.focus({ preventScroll: true }), 40);
-    }
+    const previous = lastFocusRef.current;
     lastFocusRef.current = null;
+    requestAnimationFrame(() => {
+      if (lastFocusRef.current) return;
+      const fallback = document.querySelector<HTMLElement>('.hud-index-btn');
+      const target = previous?.isConnected && !previous.closest('[inert]') ? previous : fallback;
+      target?.focus({ preventScroll: true });
+    });
   }, []);
 
   const finishTvReturn = useCallback(() => {
@@ -366,7 +370,7 @@ export function App() {
   // Escape closes any active artifact overlay or Lili popover cleanly
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.repeat && !e.defaultPrevented) {
         if (activeOverlay || zoomTarget) {
           closeOverlay();
         }
@@ -437,7 +441,7 @@ export function App() {
       return;
     }
     if (id === 'spiderman') {
-      triggerSpidey();
+      if (effectiveRenderMode === '2d') triggerSpidey();
       return;
     }
 
@@ -482,7 +486,7 @@ export function App() {
       handleSelectObject(id);
       return;
     }
-    const cinemaItems: HotspotId[] = ['turntable', 'tv', 'spiderman', 'door'];
+    const cinemaItems: HotspotId[] = ['turntable', 'tv', 'door'];
     const targetSide: RoomViewMode = cinemaItems.includes(id) ? 'cinema' : 'sanctuary';
 
     if (viewMode !== targetSide) {
@@ -549,7 +553,7 @@ export function App() {
   const handleLiliAction = (action: Exclude<LiliAction, 'idle'>) => {
     setLiliAction(action);
     if (action === 'pet') {
-      audioEngine.playCatPurr();
+      if (effectiveRenderMode === '2d') audioEngine.playCatPurr();
       setLiliStatusText('Zuckerwatte closes her eyes and purrs softly against your hand.');
     } else if (action === 'feed') {
       setLiliStatusText('Crunch, crunch… terracotta treat bowl emptied in record time.');
@@ -586,11 +590,12 @@ export function App() {
         <DoorEntry
           timePhase={timePhase}
           frankfurtClock={frankfurtClock}
+          onStart={effectiveRenderMode === '3d' ? preloadRoom3DStage : undefined}
           onEnter={handleEnterRoom}
         />
       ) : (
         <>
-          <div className="room-input-scope" inert={tvVisit !== 'idle' || notebookVisit !== 'idle'}>
+          <div className={`room-input-scope ${effectiveRenderMode === '3d' && liliMenuOpen ? 'is-cat-visit' : ''}`} inert={tvVisit !== 'idle' || notebookVisit !== 'idle'}>
           <RoomStage
             renderMode={effectiveRenderMode}
             viewMode={viewMode}

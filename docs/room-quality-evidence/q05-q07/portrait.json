@@ -1,0 +1,96 @@
+{
+  "day": {
+    "position": {
+      "cat": [
+        1.8549999999999995,
+        0.6493644601555526,
+        -1.78
+      ],
+      "camera": [
+        0.454892135375109,
+        1.8932479796301909,
+        -0.46695564247882837
+      ]
+    },
+    "head": [
+      167.4138624506662,
+      333.3611819389663
+    ],
+    "back": [
+      224.11617744722335,
+      313.2459951987768
+    ],
+    "uiBack": {
+      "top": 14.390625,
+      "left": 14.390625
+    },
+    "dockTop": 699.015625,
+    "perf": "52 FPS · 19.4 ms/frame\nbalanced · DPR 1 · shadow 1024px\n49 draw calls · 47,942 triangles\n368 geometries · 147 textures\nJS heap 92.3 MiB\nScene built in 569 ms · 0 ms\nFirst room frame · 802 ms",
+    "state": {
+      "activity": "lying",
+      "timePhase": "afternoon",
+      "animState": "sleep",
+      "temperament": "receptive",
+      "purrLevel": 0,
+      "energy": 0.62,
+      "curiosity": 0.44,
+      "restlessness": 0.24,
+      "comfort": 0.92,
+      "currentNodeId": "bed_mid",
+      "targetNodeId": "bed_mid",
+      "surface": "bed",
+      "stepKind": "idle",
+      "remainingSteps": 0,
+      "statusLine": "Resting peacefully.",
+      "sleepPosture": "curled"
+    },
+    "restored": true
+  },
+  "night": {
+    "position": {
+      "cat": [
+        1.8549999999999995,
+        0.6493644601555526,
+        -1.78
+      ],
+      "camera": [
+        0.45527945323646146,
+        1.8932279975467325,
+        -0.4671759677565057
+      ]
+    },
+    "head": [
+      167.35986197560825,
+      333.2963873378474
+    ],
+    "back": [
+      224.26214548233744,
+      313.3264470799458
+    ],
+    "uiBack": {
+      "top": 14.390625,
+      "left": 14.390625
+    },
+    "dockTop": 699.015625,
+    "perf": "60 FPS · 16.7 ms/frame\nbalanced · DPR 1 · shadow 1024px\n49 draw calls · 47,942 triangles\n369 geometries · 147 textures\nJS heap 107.8 MiB\nScene built in 569 ms · 0 ms\nFirst room frame · 802 ms",
+    "state": {
+      "activity": "lying",
+      "timePhase": "midnight",
+      "animState": "sleep",
+      "temperament": "receptive",
+      "purrLevel": 0,
+      "energy": 0.62,
+      "curiosity": 0.44,
+      "restlessness": 0.24,
+      "comfort": 0.92,
+      "currentNodeId": "bed_mid",
+      "targetNodeId": "bed_mid",
+      "surface": "bed",
+      "stepKind": "idle",
+      "remainingSteps": 0,
+      "statusLine": "Resting peacefully.",
+      "sleepPosture": "curled"
+    },
+    "restored": true
+  }
+}

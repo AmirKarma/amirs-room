@@ -1,5 +1,6 @@
+import { StepBackButton } from '../ui/RoomControls';
 import React, { useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import type { TimePhase } from '../../lib/frankfurtTime';
 
 export interface CuriosityStar {
@@ -42,11 +43,9 @@ export const TelescopeOverlay: React.FC<TelescopeOverlayProps> = ({ stars, timeP
 
   return (
     <div className="artifact-backdrop dark-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Telescope — My Curiosity">
+      <StepBackButton onClick={event => { event.stopPropagation(); onClose(); }} />
       <div className="telescope-layout" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="artifact-close light-close" onClick={onClose} aria-label="Step back from telescope">
-          <X size={18} />
-          <span>Step back</span>
-        </button>
+
 
         {/* Circular Matte-Brass Eyepiece */}
         <div

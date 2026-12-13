@@ -1,0 +1,290 @@
+[
+  {
+    "surface": "floor_center",
+    "pose": "curled",
+    "yaw_radians": -0.20730091830127584,
+    "footprint_support_m2": 0.0682,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 4,
+    "load_site_minima_mm": {
+      "spine01_012": 0,
+      "footFL_016": 1,
+      "footFR_025": 4,
+      "footBL_06": 1,
+      "footBR_029": 1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "floor_center",
+    "pose": "loaf",
+    "yaw_radians": -1.3853981633974484,
+    "footprint_support_m2": 0.0551,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 19,
+    "load_site_minima_mm": {
+      "spine01_012": 19,
+      "leglowerFL_015": 7,
+      "leglowerFR_00": 4,
+      "footBL_06": 8,
+      "footBR_029": 10
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "floor_center",
+    "pose": "chin_down",
+    "yaw_radians": -0.6,
+    "footprint_support_m2": 0.0782,
+    "penetration_mm": 4,
+    "largest_load_site_gap_mm": 7,
+    "load_site_minima_mm": {
+      "head_018": 4,
+      "mouth_021": 7,
+      "spine01_012": 2,
+      "footFL_016": -2,
+      "footFR_025": 2
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "floor_center",
+    "pose": "side",
+    "yaw_radians": -0.6,
+    "footprint_support_m2": 0.1026,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 9,
+    "load_site_minima_mm": {
+      "head_018": 3,
+      "leglowerFR_00": 4,
+      "legupperFR_024": 9,
+      "torso_02": 3,
+      "thighBR_026": 1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "floor_center",
+    "pose": "extended",
+    "yaw_radians": -0.6,
+    "footprint_support_m2": 0.1248,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 56,
+    "load_site_minima_mm": {
+      "legupperFL_014": 17,
+      "footFL_016": 5,
+      "legupperBL_04": 24,
+      "footBL_06": 11,
+      "torso_02": 56
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_mid",
+    "pose": "curled",
+    "yaw_radians": -2.85,
+    "footprint_support_m2": 0.0682,
+    "penetration_mm": 5,
+    "largest_load_site_gap_mm": 6,
+    "load_site_minima_mm": {
+      "spine01_012": 0,
+      "footFL_016": 1,
+      "footFR_025": 6,
+      "footBL_06": -5,
+      "footBR_029": 2
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_mid",
+    "pose": "loaf",
+    "yaw_radians": -2.85,
+    "footprint_support_m2": 0.0551,
+    "penetration_mm": 6,
+    "largest_load_site_gap_mm": 7,
+    "load_site_minima_mm": {
+      "spine01_012": -4,
+      "leglowerFL_015": -6,
+      "leglowerFR_00": -1,
+      "footBL_06": 4,
+      "footBR_029": 7
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_mid",
+    "pose": "chin_down",
+    "yaw_radians": -2.85,
+    "footprint_support_m2": 0.0782,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 6,
+    "load_site_minima_mm": {
+      "head_018": 3,
+      "mouth_021": 6,
+      "spine01_012": 0,
+      "footFL_016": 0,
+      "footFR_025": 1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_mid",
+    "pose": "side",
+    "yaw_radians": -2.85,
+    "footprint_support_m2": 0.1026,
+    "penetration_mm": 4,
+    "largest_load_site_gap_mm": 14,
+    "load_site_minima_mm": {
+      "head_018": 6,
+      "leglowerFR_00": 5,
+      "legupperFR_024": 14,
+      "torso_02": 0,
+      "thighBR_026": -4
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_mid",
+    "pose": "extended",
+    "yaw_radians": -2.85,
+    "footprint_support_m2": 0.1248,
+    "penetration_mm": 12,
+    "largest_load_site_gap_mm": 18,
+    "load_site_minima_mm": {
+      "legupperFL_014": 17,
+      "footFL_016": 6,
+      "legupperBL_04": -12,
+      "footBL_06": 2,
+      "torso_02": 18
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_foot",
+    "pose": "curled",
+    "yaw_radians": -2.35,
+    "footprint_support_m2": 0.0682,
+    "penetration_mm": 6,
+    "largest_load_site_gap_mm": 4,
+    "load_site_minima_mm": {
+      "spine01_012": -3,
+      "footFL_016": 2,
+      "footFR_025": 4,
+      "footBL_06": 1,
+      "footBR_029": -6
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_foot",
+    "pose": "loaf",
+    "yaw_radians": -2.35,
+    "footprint_support_m2": 0.0551,
+    "penetration_mm": 6,
+    "largest_load_site_gap_mm": 7,
+    "load_site_minima_mm": {
+      "spine01_012": -3,
+      "leglowerFL_015": 2,
+      "leglowerFR_00": -6,
+      "footBL_06": 7,
+      "footBR_029": -1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_foot",
+    "pose": "chin_down",
+    "yaw_radians": -2.35,
+    "footprint_support_m2": 0.0782,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 7,
+    "load_site_minima_mm": {
+      "head_018": 4,
+      "mouth_021": 7,
+      "spine01_012": 1,
+      "footFL_016": 1,
+      "footFR_025": 1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "bed_foot",
+    "pose": "extended",
+    "yaw_radians": -2.35,
+    "footprint_support_m2": 0.1248,
+    "penetration_mm": 3,
+    "largest_load_site_gap_mm": 24,
+    "load_site_minima_mm": {
+      "legupperFL_014": 21,
+      "footFL_016": 7,
+      "legupperBL_04": -3,
+      "footBL_06": 1,
+      "torso_02": 24
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "chair_seat",
+    "pose": "curled",
+    "yaw_radians": 0.55,
+    "footprint_support_m2": 0.0682,
+    "penetration_mm": 3,
+    "largest_load_site_gap_mm": 4,
+    "load_site_minima_mm": {
+      "spine01_012": -3,
+      "footFL_016": 1,
+      "footFR_025": 4,
+      "footBL_06": 1,
+      "footBR_029": -1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "chair_seat",
+    "pose": "loaf",
+    "yaw_radians": 0.55,
+    "footprint_support_m2": 0.0551,
+    "penetration_mm": 3,
+    "largest_load_site_gap_mm": 8,
+    "load_site_minima_mm": {
+      "spine01_012": 0,
+      "leglowerFL_015": 4,
+      "leglowerFR_00": 0,
+      "footBL_06": 8,
+      "footBR_029": 7
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "stool_top",
+    "pose": "curled",
+    "yaw_radians": -2.892699081698724,
+    "footprint_support_m2": 0.0682,
+    "penetration_mm": 3,
+    "largest_load_site_gap_mm": 2,
+    "load_site_minima_mm": {
+      "spine01_012": 1,
+      "footFL_016": -3,
+      "footFR_025": 2,
+      "footBL_06": 0,
+      "footBR_029": -1
+    },
+    "unsupported_vertices": 0
+  },
+  {
+    "surface": "stool_top",
+    "pose": "loaf",
+    "yaw_radians": -2.892699081698724,
+    "footprint_support_m2": 0.0551,
+    "penetration_mm": 0,
+    "largest_load_site_gap_mm": 8,
+    "load_site_minima_mm": {
+      "spine01_012": 0,
+      "leglowerFL_015": 3,
+      "leglowerFR_00": 5,
+      "footBL_06": 8,
+      "footBR_029": 7
+    },
+    "unsupported_vertices": 0
+  }
+]

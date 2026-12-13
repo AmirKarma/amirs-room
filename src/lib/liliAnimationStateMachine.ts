@@ -10,6 +10,7 @@ export type LiliAnimState =
   | 'lie'
   | 'sleep'
   | 'settle_sleep'
+  | 'wake_rise'
   | 'wake_stretch'
   | 'yawn'
   | 'groom'
@@ -231,7 +232,8 @@ export class LiliAnimationStateMachine {
   private _previousSleepPosture: SleepPosture = 'curled';
   private _sleepShiftTime = 9;
   private readonly _sleepPose = createNeutralPose();
-  private _sittingBeforeSleep = false;
+  private _beforeSleep: 'stand' | 'sit' | 'lie' = 'lie';
+  private readonly _sleepEntry = createNeutralPose();
   private _eyesAlreadyClosed = false;
   private _totalTime = 0;
   private _blendDuration = 0.42;
@@ -324,6 +326,7 @@ export class LiliAnimationStateMachine {
   public setInteractionAction(action: LiliAction): void {
     if (this._action === action || this._state === 'jump') return;
     this._action = action;
+    if (this._state === 'sleep' || this._state === 'settle_sleep') return;
     if (action === 'feed' || action === 'play') {
       this.setState('sit', { blendDuration: 0.45 });
     } else if (action === 'pet' && this._state === 'walk') {
@@ -342,9 +345,11 @@ export class LiliAnimationStateMachine {
     this._outgoingPoseDt = this._lastPoseDt;
     blendPoseInPlace(this._filteredPose, this._currentPose, 1);
 
-    if (next === 'settle_sleep') this._sittingBeforeSleep = this._state !== 'lie';
+    if (next === 'settle_sleep') {
+      this._beforeSleep = this._state === 'stand' ? 'stand' : this._state === 'lie' ? 'lie' : 'sit';
+    }
     if (next === 'sleep') this._eyesAlreadyClosed = this._state === 'settle_sleep';
-    if (next === 'yawn' || next === 'wake_stretch' || next === 'sniff' || next === 'scratch') {
+    if (next === 'yawn' || next === 'wake_rise' || next === 'wake_stretch' || next === 'sniff' || next === 'scratch') {
       this._returnState =
         options?.returnState ??
         (this._state === 'sleep' ? 'sit' : this._state === 'yawn' || this._state === 'wake_stretch' ? 'lie' : this._state);
@@ -386,6 +391,8 @@ export class LiliAnimationStateMachine {
     // Auto-complete one-shot animations smoothly back to their resting state
     if (this._state === 'settle_sleep' && this._stateTime >= SETTLE_SLEEP_DURATION) {
       this.setState('sleep', { blendDuration: .45 });
+    } else if (this._state === 'wake_rise' && this._stateTime >= .9) {
+      this.setState('stand', { blendDuration: .24 });
     } else if (this._state === 'wake_stretch' && this._stateTime >= WAKE_STRETCH_DURATION) {
       this.setState(this._returnState, { blendDuration: 0.6 });
     } else if (this._state === 'yawn' && this._stateTime >= 3.1) {
@@ -423,8 +430,10 @@ export class LiliAnimationStateMachine {
     if (transition < 1) {
       blendPoseInPlace(this._currentPose, this._transitionStart, 1);
       // Carry a little outgoing velocity through the start of the crossfade.
-      const carry = Math.min(1.25, .038 * -Math.expm1(-this._stateTime / .038) / this._outgoingPoseDt);
-      blendPoseInPlace(this._currentPose, this._outgoingPrevious, -carry);
+      if (this._state !== 'settle_sleep') {
+        const carry = Math.min(1.25, .038 * -Math.expm1(-this._stateTime / .038) / this._outgoingPoseDt);
+        blendPoseInPlace(this._currentPose, this._outgoingPrevious, -carry);
+      }
     }
     blendPoseInPlace(this._currentPose, this._filteredPose, transition);
     return this._currentPose;
@@ -484,6 +493,19 @@ export class LiliAnimationStateMachine {
     p.earLRot.x = 0.24; p.earLRot.y = -0.22; p.earLRot.z = -0.06;
     p.earRRot.x = -0.24; p.earRRot.y = 0.22; p.earRRot.z = -0.06;
 
+    if (state === 'wake_rise') {
+      this.evaluateStatePose('stand', st, reduced);
+      const old = this._transitionStart;
+      const chest = smoothstep(.08, .68, st);
+      const hips = smoothstep(.24, .83, st);
+      blendPoseInPlace(p, old, 1 - chest);
+      p.pelvisPosY = lerp(old.pelvisPosY, .135, hips);
+      p.eyeClosed = old.eyeClosed * (1 - smoothstep(.02, .38, st));
+      p.headRot.z += .14 * Math.sin(Math.PI * smoothstep(0, .66, st));
+      p.jumpFrontContact = 1 - smoothstep(.54, .88, st);
+      return;
+    }
+
     if (state === 'sit') {
       p.seatedWeight = 1;
       // Poised feline sit: pelvis lowered to resting haunches, spine pitched gracefully up, front paws planted!
@@ -507,6 +529,11 @@ export class LiliAnimationStateMachine {
       const w = Math.sin(t * 0.85);
       p.tailY = [0.28 + w * 0.04, 0.36 + w * 0.06, 0.34 + w * 0.08, 0.26 + w * 0.10, 0.18 + w * 0.12, 0.12 + w * 0.14];
       p.tailZ = [-0.28, -0.12, 0.04, 0.08, 0.12, 0.10];
+      const transfer = reduced ? 0 : Math.sin(Math.PI * smoothstep(.02, .7, st));
+      p.pelvisPosX -= .018 * transfer;
+      p.chestRot.z -= .13 * transfer;
+      p.headRot.z += .08 * transfer;
+      p.jumpFrontContact = transfer;
       return;
     }
 
@@ -534,24 +561,72 @@ export class LiliAnimationStateMachine {
       const w2 = Math.cos(t * 0.52);
       p.tailY = [0.16 + w * 0.04, 0.20 + w * 0.06, 0.18 + w * 0.08, 0.14 + w * 0.10, 0.10 + w * 0.12, 0.08 + w * 0.13];
       p.tailZ = [-0.26 + w2 * 0.02, -0.18 + w2 * 0.03, -0.06, 0.08, 0.16, 0.18];
+      const descent = reduced ? 0 : Math.sin(Math.PI * smoothstep(.06, .82, st));
+      p.frontL.midZ += .23 * descent;
+      p.chestRot.z -= .12 * descent;
+      p.jumpFrontContact = descent;
       return;
     }
 
     if (state === 'settle_sleep') {
-      this.evaluateStatePose(this._sittingBeforeSleep ? 'sit' : 'lie', st, reduced);
-      applyZuckerwatteSleepingShape(this._sleepPose, this._sleepPosture);
-      // Inspect the surface first, fold the limbs under the chest, then lower the chin and lids.
-      const lower = smoothstep(.49, 2.93, st);
-      blendPoseInPlace(p, this._sleepPose, lower);
-      const inspect = smoothstep(.10, .53, st) * (1 - smoothstep(.81, 1.44, st));
-      const shift = Math.sin(lower * Math.PI);
-      p.neckRot.z -= inspect * .22;
-      p.headRot.z -= inspect * .14;
-      p.pelvisPosX -= shift * .019;
-      p.pelvisPosZ += shift * .012;
-      p.frontL.midZ += shift * .16;
-      p.frontR.midZ -= shift * .10;
-      p.eyeClosed = smoothstep(1.74, SETTLE_SLEEP_DURATION, st);
+      this.evaluateStatePose(this._beforeSleep, st, reduced);
+      blendPoseInPlace(this._sleepEntry, p, 1);
+      const entry = this._sleepEntry;
+      const rest = this._sleepPose;
+      applyZuckerwatteSleepingShape(rest, this._sleepPosture);
+
+      // Let the haunches take weight before the chest descends. Fold the
+      // forelegs in succession, then release the neck and finally the tail.
+      const hips = smoothstep(.20, 1.77, st);
+      const chest = smoothstep(.45, 2.19, st);
+      const head = smoothstep(1.34, 2.90, st);
+      const left = smoothstep(.65, 1.58, st);
+      const right = smoothstep(1.18, 2.13, st);
+      const tail = smoothstep(1.72, 3.32, st);
+      blendPoseInPlace(p, rest, chest);
+      p.pelvisPosY = lerp(entry.pelvisPosY, rest.pelvisPosY, hips);
+      Object.assign(p.pelvisRot, entry.pelvisRot);
+      lerpVec3(p.pelvisRot, rest.pelvisRot, hips);
+      const elbowFold = smoothstep(1.02, 1.34, st) * (1 - smoothstep(1.56, 1.98, st));
+      p.spineMidRot.z += elbowFold * .13;
+      p.chestRot.y -= elbowFold * .09;
+      Object.assign(p.neckRot, entry.neckRot);
+      Object.assign(p.headRot, entry.headRot);
+      lerpVec3(p.neckRot, rest.neckRot, head);
+      lerpVec3(p.headRot, rest.headRot, head);
+      p.neckRot.z -= .12 * smoothstep(.10, .45, st) * (1 - smoothstep(.50, 1.27, st));
+      Object.assign(p.frontL, entry.frontL);
+      Object.assign(p.frontR, entry.frontR);
+      Object.assign(p.hindL, entry.hindL);
+      Object.assign(p.hindR, entry.hindR);
+      lerpLeg(p.frontL, rest.frontL, left);
+      lerpLeg(p.frontR, rest.frontR, right);
+      lerpLeg(p.hindL, rest.hindL, hips);
+      lerpLeg(p.hindR, rest.hindR, hips);
+
+      if (this._beforeSleep === 'stand') {
+        // Start from the bind stance. Each paw travels only while it is
+        // unloaded, while the other feet keep their support targets.
+        const folds = [left, right, smoothstep(.25, 1.13, st), smoothstep(.58, 1.46, st)];
+        p.sleepContact = smoothstep(0, .35, st);
+        for (let i = 0; i < p.sleepPaws.length; i++) {
+          const fold = folds[i];
+          const target = rest.sleepPaws[i];
+          const paw = p.sleepPaws[i];
+          const front = i < 2;
+          const side = i % 2 === 0 ? -1 : 1;
+          paw.x = lerp(front ? .065 : -.116, target.x, fold);
+          const toesClear = smoothstep(.18, .42, st) * (1 - smoothstep(.60, .98, st));
+          paw.y = target.y * fold + Math.sin(Math.PI * fold) * .014 + toesClear * (front ? 0 : .011);
+          paw.z = lerp(side * (front ? .040 : .050), target.z, fold);
+        }
+      }
+      for (let i = 0; i < p.tailY.length; i++) {
+        const follow = Math.pow(tail, 1 + .26 * i);
+        p.tailY[i] = lerp(entry.tailY[i], rest.tailY[i], follow);
+        p.tailZ[i] = lerp(entry.tailZ[i], rest.tailZ[i], follow);
+      }
+      p.eyeClosed = smoothstep(1.74, 3.2, st);
       return;
     }
 
@@ -560,10 +635,30 @@ export class LiliAnimationStateMachine {
       if (!reduced && this._sleepShiftTime < 3.1) {
         applyZuckerwatteSleepingShape(this._sleepPose, this._previousSleepPosture);
         const shift = smoothstep(0, 3.1, this._sleepShiftTime);
-        // Support remains on the surface as the spine rolls and the paws find their new positions.
         blendPoseInPlace(p, this._sleepPose, 1 - shift);
-        p.pelvisPosY += Math.sin(shift * Math.PI) * .017;
-        p.neckRot.z += Math.sin(shift * Math.PI) * .11;
+        if (this._previousSleepPosture === 'curled' && this._sleepPosture === 'side') {
+          // Uncoil over the lower elbow first. The shoulder turns before
+          // the cheek descends and the tip of the tail follows the pelvis.
+          const brace = smoothstep(.15, .95, this._sleepShiftTime) *
+            (1 - smoothstep(1.22, 2.55, this._sleepShiftTime));
+          p.neckRot.z += brace * .17;
+          p.headRot.z += brace * .22;
+          const passFront = smoothstep(.58, 1.17, this._sleepShiftTime) *
+            (1 - smoothstep(1.90, 2.45, this._sleepShiftTime));
+          const passHind = smoothstep(.80, 1.62, this._sleepShiftTime) *
+            (1 - smoothstep(2.07, 2.77, this._sleepShiftTime));
+          p.sleepPaws[1].y += passFront * .018;
+          p.sleepPaws[3].y += passHind * .019;
+          p.frontR.pawZ += passFront * .10;
+          p.hindR.pawZ += passHind * .10;
+          p.pelvisRot.z += passHind * .15;
+          const tailDelay = smoothstep(.70, 3.1, this._sleepShiftTime);
+          for (let i = 0; i < p.tailY.length; i++) {
+            const follow = Math.pow(tailDelay, 1 + .19 * i);
+            p.tailY[i] = lerp(this._sleepPose.tailY[i], p.tailY[i], follow);
+            p.tailZ[i] = lerp(this._sleepPose.tailZ[i], p.tailZ[i], follow);
+          }
+        }
       }
       const wake = reduced ? 0 : smoothstep(0, 1, this._wake);
       const doze = reduced || this._eyesAlreadyClosed ? 1 : smoothstep(.12, 1.65, st);
@@ -973,7 +1068,7 @@ export class LiliAnimationStateMachine {
         // Phase 4: Front-paw touchdown & soft impact absorption (front paws first!)
         const ld = (u - JUMP_FRONT_CONTACT) / (JUMP_HIND_CONTACT - JUMP_FRONT_CONTACT);
         const absorb = Math.sin(ld * Math.PI);
-        p.pelvisPosY = lerp(0.135, 0.105, absorb);
+        p.pelvisPosY = lerp(0.135, 0.118, ld) - .024 * absorb;
         p.pelvisRot.z = lerp(pitch * 0.5, -0.18, ld);
         p.spineMidRot.z = 0.10 * absorb;
         p.chestRot.z = 0.14 * absorb;
@@ -992,7 +1087,7 @@ export class LiliAnimationStateMachine {
         // Phase 5: Hind-leg landing & smooth recovery to standing poise
         const rec = smoothstep(JUMP_HIND_CONTACT, 1.0, u);
         const settle = Math.sin((1 - rec) * Math.PI) * 0.5;
-        p.pelvisPosY = lerp(0.135, 0.134, rec) - settle * .018;
+        p.pelvisPosY = lerp(0.118, 0.134, rec) - settle * .012;
         p.pelvisRot.z = lerp(-0.18, 0, rec);
         p.spineMidRot.z = 0;
         p.chestRot.z = 0;
@@ -1053,6 +1148,15 @@ export class LiliAnimationStateMachine {
       p.eyeClosed = Math.max(p.eyeClosed, blinkVal);
     }
 
+    if (this._state === 'sleep' || this._state === 'settle_sleep') {
+      if (this._action !== 'idle') {
+        const response = this._action === 'pet' ? .4 : .22;
+        p.eyeClosed *= 1 - response;
+        p.earRRot.y += response * .28;
+        p.earLRot.x += response * .1;
+      }
+      return;
+    }
     if (this._action === 'pet') {
       p.eyeClosed = Math.max(p.eyeClosed, 0.72);
       p.headRot.z += 0.10 + Math.sin(t * 1.5) * 0.035;
@@ -1065,8 +1169,10 @@ export class LiliAnimationStateMachine {
       p.headRot.y += Math.sin(t * 2.4) * 0.20;
       p.earLRot.y += 0.14;
       p.earRRot.y -= 0.14;
-      p.frontR.upperZ += 0.55 + Math.sin(t * 4.5) * 0.28;
-      p.frontR.midZ += 0.35;
+      const bat = Math.sin(t * 2.45) ** 4;
+      p.frontR.upperZ += .24 + bat * .41;
+      p.frontR.midZ += .22 * bat;
+      p.pelvisRot.y -= .07 * bat;
     }
   }
 }

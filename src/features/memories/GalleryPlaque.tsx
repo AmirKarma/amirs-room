@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { GalleryPrint } from './types';
 import './gallery.css';
 
-export function GalleryPlaque({ print, visible, select, back }: {
+export function GalleryPlaque({ print, visible, select }: {
   print?: GalleryPrint;
   visible: boolean;
   select: (slot: number) => void;
-  back: () => void;
 }) {
   const [story, setStory] = useState(false);
   const metaLine = print ? [print.date, print.location].filter(Boolean).join(' · ') : '';
@@ -22,10 +21,7 @@ export function GalleryPlaque({ print, visible, select, back }: {
         <>
           <div className="gallery-plaque__top">
             <p className="gallery-plaque__label">Memories · {print.slot + 1} / 6</p>
-            <button type="button" className="gallery-plaque__close" onClick={back} aria-label="Back to gallery wall">
-              <X size={14} />
-              <span>All frames</span>
-            </button>
+
           </div>
           <h2>{print.title}</h2>
           {metaLine && <p className="gallery-plaque__meta">{metaLine}</p>}
@@ -83,10 +79,7 @@ export function GalleryPlaque({ print, visible, select, back }: {
               <p className="gallery-plaque__label">Photo Wall · 6 Prints</p>
               <h2>Memories</h2>
             </div>
-            <button type="button" className="gallery-plaque__close" onClick={back} aria-label="Step back to room">
-              <X size={14} />
-              <span>Step back</span>
-            </button>
+
           </div>
           <div className="gallery-plaque__slots" role="group" aria-label="Choose a frame">
             {Array.from({ length: 6 }, (_, slot) => (

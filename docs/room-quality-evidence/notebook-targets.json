@@ -1,0 +1,32 @@
+[
+  {
+    "label": "Step back",
+    "h": 44,
+    "w": 115
+  },
+  {
+    "label": "English",
+    "h": 17,
+    "w": 45
+  },
+  {
+    "label": "Deutsch",
+    "h": 17,
+    "w": 45
+  },
+  {
+    "label": "\u0641\u0627\u0631\u0633\u06cc",
+    "h": 17,
+    "w": 31
+  },
+  {
+    "label": "Previous entry",
+    "h": 22,
+    "w": 42
+  },
+  {
+    "label": "Next entry",
+    "h": 22,
+    "w": 43
+  }
+]

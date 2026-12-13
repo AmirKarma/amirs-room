@@ -1,0 +1,18 @@
+{
+  "mode": "android",
+  "checks": [
+    "entered 3D room",
+    "manual quality switches on the mounted 3D canvas",
+    "print → gallery → room",
+    "notebook approach and return",
+    "two-finger zoom leaves the room active without opening an object",
+    "portrait to landscape without horizontal page overflow"
+  ],
+  "memory": [
+    {
+      "label": "settled first entry",
+      "heapMiB": 14.94,
+      "renderer": null
+    }
+  ]
+}

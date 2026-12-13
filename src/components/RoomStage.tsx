@@ -1,3 +1,5 @@
+import { loadRoom3DStage } from '../lib/loadRoomStage';
+import { StepBackButton } from './ui/RoomControls';
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Heart, Sparkles, Utensils, X } from 'lucide-react';
 import type { TimePhase } from '../lib/frankfurtTime';
@@ -11,9 +13,7 @@ import { CinemaView } from './illustrations/CinemaView';
 import type { LiliAction } from './illustrations/LiliCat';
 import type { TvChannel } from '../lib/tvCartoonCanvas';
 
-const Room3DStage = lazy(() =>
-  import('./Room3DStage').then((m) => ({ default: m.Room3DStage }))
-);
+const Room3DStage = lazy(() => loadRoom3DStage().then((m) => ({ default: m.Room3DStage })));
 
 export type RenderDimension = '2d' | '3d';
 
@@ -157,6 +157,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
     }
   }, [renderMode, tvVisit, viewMode, tvFramingMonitor]);
 
+  const [liveLiliStatus, setLiveLiliStatus] = useState('');
   const liliPopoverRef = useRef<HTMLDivElement | null>(null);
 
   useModalFocusTrap(liliPopoverRef, liliMenuOpen, true);
@@ -232,7 +233,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={() => {
-        if (liliMenuOpen) onCloseLiliMenu();
+        if (liliMenuOpen && renderMode === '2d') onCloseLiliMenu();
       }}
     >
       {hasMounted3D && (
@@ -268,7 +269,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             pageVisible={pageVisible}
             liliSpot={liliSpot}
             liliAction={liliAction}
-            spideySwinging={spideySwinging}
+            onLiliStatus={setLiveLiliStatus}
             onSelectObject={handleSelectWithTrack}
           />
         </Suspense>
@@ -346,27 +347,28 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       {liliMenuOpen && (
         <div
           ref={liliPopoverRef}
-          className="lili-companion-popover"
+          className={`lili-companion-popover ${renderMode === '3d' ? 'lili-companion-popover--3d' : ''}`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
           aria-label="Interact with Zuckerwatte the cat"
         >
+          {renderMode === '3d' && <StepBackButton onClick={onCloseLiliMenu} />}
           <div className="lili-pop-head">
             <div>
               <strong>Zuckerwatte</strong>
               <span className="mono-stamp"> · ROOMMATE</span>
             </div>
-            <button
+            {renderMode === '2d' && <button
               type="button"
               className="lili-close-btn"
               onClick={onCloseLiliMenu}
               aria-label="Close Zuckerwatte controls"
             >
               <X size={16} />
-            </button>
+            </button>}
           </div>
-          <p className="lili-status-line">{liliStatusText}</p>
+          <p className="lili-status-line" role="status">{renderMode === '3d' ? liveLiliStatus : liliStatusText}</p>
           <div className="lili-action-row">
             <button
               type="button"
@@ -407,7 +409,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       )}
 
       {/* Playful Spider-Man Web-Swing Easter Egg across the Altbau ceiling! */}
-      {spideySwinging && (
+      {ENABLE_2D_MODE && renderMode === '2d' && spideySwinging && (
         <div className="spidey-easter-egg" aria-live="polite">
           <div className="spidey-swing-pendulum">
             <div className="spidey-silk-line" />

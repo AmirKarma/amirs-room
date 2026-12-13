@@ -1,5 +1,6 @@
+import { EmptyState, StepBackButton } from '../../components/ui/RoomControls';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { screenTransform } from '../../lib/tvApproach';
 import type { NotebookSpreadProjection, NotebookVisit } from '../../lib/notebookApproach';
 import {
@@ -311,7 +312,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         stepBy(1);
-      } else if (e.key === 'Escape') {
+      } else if (e.key === 'Escape' && !e.repeat) {
         e.preventDefault();
         onSetDown();
       }
@@ -644,7 +645,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         </>
       ) : (
         <div className="nb-scroll nb-reading-body">
-          <p className="nb-prose">No published entries yet.</p>
+          <EmptyState>No published entries yet.</EmptyState>
         </div>
       )}
     </article>
@@ -658,17 +659,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       aria-label="Pages & Fragments — Amir's Notebook"
       onWheel={stopRoomWheel}
     >
-      <div className="nb-setdown-bar">
-        <button
-          type="button"
-          className="nb-setdown-btn"
-          onClick={onSetDown}
-          aria-label="Set down notebook"
-        >
-          <X size={15} />
-          <span>{ui.setDown}</span>
-        </button>
-      </div>
+      <StepBackButton onClick={onSetDown} disabled={!isVisible} />
 
       <div
         ref={spreadRef}

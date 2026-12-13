@@ -1,0 +1,345 @@
+[
+  {
+    "mobile": false,
+    "run": "cold",
+    "entryMs": 1035,
+    "firstRenderAfterKnockMs": 1557,
+    "visibleAfterKnockMs": 1800,
+    "firstSuccessfulInteractionMs": 1873,
+    "indexLatencyMs": 39,
+    "blockingMs": 308,
+    "longTaskCount": 3,
+    "initialJsBytes": 223007,
+    "preRoomTransferBytes": 682460,
+    "preRoomBodyBytes": 678860,
+    "byAsset": [
+      {
+        "file": "/amirs-room/assets/rolldown-runtime-Dl_DZoUm.js",
+        "transferSize": 657,
+        "encodedBodySize": 357
+      },
+      {
+        "file": "/amirs-room/assets/index-Crd5RrPo.js",
+        "transferSize": 222950,
+        "encodedBodySize": 222650
+      },
+      {
+        "file": "/amirs-room/assets/index-Dpnq5Rx5.css",
+        "transferSize": 23471,
+        "encodedBodySize": 23171
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-Fej6pstH.js",
+        "transferSize": 176727,
+        "encodedBodySize": 176427
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-DomlBasv.css",
+        "transferSize": 4227,
+        "encodedBodySize": 3927
+      },
+      {
+        "file": "/amirs-room/assets/placement-BjRy7_JX.js",
+        "transferSize": 94782,
+        "encodedBodySize": 94482
+      },
+      {
+        "file": "/amirs-room/gallery/previews/01-alpine-lake.webp",
+        "transferSize": 52798,
+        "encodedBodySize": 52498
+      },
+      {
+        "file": "/amirs-room/gallery/previews/06-mainufer-bridge.webp",
+        "transferSize": 30406,
+        "encodedBodySize": 30106
+      },
+      {
+        "file": "/amirs-room/gallery/previews/03-lyon-bridge.webp",
+        "transferSize": 22086,
+        "encodedBodySize": 21786
+      },
+      {
+        "file": "/amirs-room/gallery/previews/02-moon-spire.webp",
+        "transferSize": 8750,
+        "encodedBodySize": 8450
+      },
+      {
+        "file": "/amirs-room/gallery/previews/05-main-westhafen.webp",
+        "transferSize": 17572,
+        "encodedBodySize": 17272
+      },
+      {
+        "file": "/amirs-room/gallery/previews/04-roemer-christmas.webp",
+        "transferSize": 28034,
+        "encodedBodySize": 27734
+      }
+    ],
+    "renderer": null,
+    "estimatedTextureBytes": 61705760,
+    "trackedTextures": 125,
+    "fps": 60,
+    "p95": 16.8,
+    "heapMiB": 15.33
+  },
+  {
+    "mobile": false,
+    "run": "warm",
+    "entryMs": 57,
+    "firstRenderAfterKnockMs": 1416,
+    "visibleAfterKnockMs": 1807,
+    "firstSuccessfulInteractionMs": 1840,
+    "indexLatencyMs": 5,
+    "blockingMs": 171,
+    "longTaskCount": 2,
+    "initialJsBytes": 223007,
+    "preRoomTransferBytes": 0,
+    "preRoomBodyBytes": 1122528,
+    "byAsset": [
+      {
+        "file": "/amirs-room/assets/index-Crd5RrPo.js",
+        "transferSize": 0,
+        "encodedBodySize": 222650
+      },
+      {
+        "file": "/amirs-room/assets/rolldown-runtime-Dl_DZoUm.js",
+        "transferSize": 0,
+        "encodedBodySize": 357
+      },
+      {
+        "file": "/amirs-room/assets/index-Dpnq5Rx5.css",
+        "transferSize": 0,
+        "encodedBodySize": 23171
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-Fej6pstH.js",
+        "transferSize": 0,
+        "encodedBodySize": 176427
+      },
+      {
+        "file": "/amirs-room/assets/placement-BjRy7_JX.js",
+        "transferSize": 0,
+        "encodedBodySize": 94482
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-DomlBasv.css",
+        "transferSize": 0,
+        "encodedBodySize": 3927
+      },
+      {
+        "file": "/amirs-room/gallery/previews/01-alpine-lake.webp",
+        "transferSize": 0,
+        "encodedBodySize": 52498
+      },
+      {
+        "file": "/amirs-room/gallery/previews/02-moon-spire.webp",
+        "transferSize": 0,
+        "encodedBodySize": 8450
+      },
+      {
+        "file": "/amirs-room/gallery/previews/03-lyon-bridge.webp",
+        "transferSize": 0,
+        "encodedBodySize": 21786
+      },
+      {
+        "file": "/amirs-room/gallery/previews/04-roemer-christmas.webp",
+        "transferSize": 0,
+        "encodedBodySize": 27734
+      },
+      {
+        "file": "/amirs-room/gallery/previews/05-main-westhafen.webp",
+        "transferSize": 0,
+        "encodedBodySize": 17272
+      },
+      {
+        "file": "/amirs-room/gallery/previews/06-mainufer-bridge.webp",
+        "transferSize": 0,
+        "encodedBodySize": 30106
+      },
+      {
+        "file": "/amirs-room/models/lili-cat.glb",
+        "transferSize": 0,
+        "encodedBodySize": 443668
+      }
+    ],
+    "renderer": null,
+    "estimatedTextureBytes": 61705760,
+    "trackedTextures": 125,
+    "fps": 60,
+    "p95": 16.8,
+    "heapMiB": 15.31
+  },
+  {
+    "mobile": true,
+    "run": "cold",
+    "entryMs": 989,
+    "firstRenderAfterKnockMs": 1809,
+    "visibleAfterKnockMs": 2136,
+    "firstSuccessfulInteractionMs": 2265,
+    "indexLatencyMs": 79,
+    "blockingMs": 619,
+    "longTaskCount": 2,
+    "initialJsBytes": 223007,
+    "preRoomTransferBytes": 1126428,
+    "preRoomBodyBytes": 1122528,
+    "byAsset": [
+      {
+        "file": "/amirs-room/assets/rolldown-runtime-Dl_DZoUm.js",
+        "transferSize": 657,
+        "encodedBodySize": 357
+      },
+      {
+        "file": "/amirs-room/assets/index-Dpnq5Rx5.css",
+        "transferSize": 23471,
+        "encodedBodySize": 23171
+      },
+      {
+        "file": "/amirs-room/assets/index-Crd5RrPo.js",
+        "transferSize": 222950,
+        "encodedBodySize": 222650
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-Fej6pstH.js",
+        "transferSize": 176727,
+        "encodedBodySize": 176427
+      },
+      {
+        "file": "/amirs-room/assets/placement-BjRy7_JX.js",
+        "transferSize": 94782,
+        "encodedBodySize": 94482
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-DomlBasv.css",
+        "transferSize": 4227,
+        "encodedBodySize": 3927
+      },
+      {
+        "file": "/amirs-room/gallery/previews/01-alpine-lake.webp",
+        "transferSize": 52798,
+        "encodedBodySize": 52498
+      },
+      {
+        "file": "/amirs-room/gallery/previews/02-moon-spire.webp",
+        "transferSize": 8750,
+        "encodedBodySize": 8450
+      },
+      {
+        "file": "/amirs-room/gallery/previews/03-lyon-bridge.webp",
+        "transferSize": 22086,
+        "encodedBodySize": 21786
+      },
+      {
+        "file": "/amirs-room/gallery/previews/04-roemer-christmas.webp",
+        "transferSize": 28034,
+        "encodedBodySize": 27734
+      },
+      {
+        "file": "/amirs-room/gallery/previews/05-main-westhafen.webp",
+        "transferSize": 17572,
+        "encodedBodySize": 17272
+      },
+      {
+        "file": "/amirs-room/gallery/previews/06-mainufer-bridge.webp",
+        "transferSize": 30406,
+        "encodedBodySize": 30106
+      },
+      {
+        "file": "/amirs-room/models/lili-cat.glb",
+        "transferSize": 443968,
+        "encodedBodySize": 443668
+      }
+    ],
+    "renderer": null,
+    "estimatedTextureBytes": 46332044,
+    "trackedTextures": 125,
+    "fps": 60,
+    "p95": 16.8,
+    "heapMiB": 15.31
+  },
+  {
+    "mobile": true,
+    "run": "warm",
+    "entryMs": 154,
+    "firstRenderAfterKnockMs": 1840,
+    "visibleAfterKnockMs": 2152,
+    "firstSuccessfulInteractionMs": 2224,
+    "indexLatencyMs": 21,
+    "blockingMs": 623,
+    "longTaskCount": 2,
+    "initialJsBytes": 223007,
+    "preRoomTransferBytes": 0,
+    "preRoomBodyBytes": 1122528,
+    "byAsset": [
+      {
+        "file": "/amirs-room/assets/index-Crd5RrPo.js",
+        "transferSize": 0,
+        "encodedBodySize": 222650
+      },
+      {
+        "file": "/amirs-room/assets/rolldown-runtime-Dl_DZoUm.js",
+        "transferSize": 0,
+        "encodedBodySize": 357
+      },
+      {
+        "file": "/amirs-room/assets/index-Dpnq5Rx5.css",
+        "transferSize": 0,
+        "encodedBodySize": 23171
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-Fej6pstH.js",
+        "transferSize": 0,
+        "encodedBodySize": 176427
+      },
+      {
+        "file": "/amirs-room/assets/placement-BjRy7_JX.js",
+        "transferSize": 0,
+        "encodedBodySize": 94482
+      },
+      {
+        "file": "/amirs-room/assets/Room3DStage-DomlBasv.css",
+        "transferSize": 0,
+        "encodedBodySize": 3927
+      },
+      {
+        "file": "/amirs-room/gallery/previews/01-alpine-lake.webp",
+        "transferSize": 0,
+        "encodedBodySize": 52498
+      },
+      {
+        "file": "/amirs-room/gallery/previews/02-moon-spire.webp",
+        "transferSize": 0,
+        "encodedBodySize": 8450
+      },
+      {
+        "file": "/amirs-room/gallery/previews/03-lyon-bridge.webp",
+        "transferSize": 0,
+        "encodedBodySize": 21786
+      },
+      {
+        "file": "/amirs-room/gallery/previews/04-roemer-christmas.webp",
+        "transferSize": 0,
+        "encodedBodySize": 27734
+      },
+      {
+        "file": "/amirs-room/gallery/previews/05-main-westhafen.webp",
+        "transferSize": 0,
+        "encodedBodySize": 17272
+      },
+      {
+        "file": "/amirs-room/gallery/previews/06-mainufer-bridge.webp",
+        "transferSize": 0,
+        "encodedBodySize": 30106
+      },
+      {
+        "file": "/amirs-room/models/lili-cat.glb",
+        "transferSize": 0,
+        "encodedBodySize": 443668
+      }
+    ],
+    "renderer": null,
+    "estimatedTextureBytes": 46332044,
+    "trackedTextures": 125,
+    "fps": 60,
+    "p95": 16.8,
+    "heapMiB": 15.3
+  }
+]

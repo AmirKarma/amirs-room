@@ -4,7 +4,9 @@ import type { LiliSpot } from '../components/illustrations/SanctuaryView';
 import { SETTLE_SLEEP_DURATION, WAKE_STRETCH_DURATION, type LiliAnimationStateMachine } from './liliAnimationStateMachine';
 import type { ZuckerwatteHeight } from './zuckerwatteSurfaces';
 import { JUMP_FRONT_CONTACT, JUMP_RELEASE, jumpFlightTime } from './zuckerwatteJump';
-import { SLEEP_POSTURES, type SleepPosture } from './zuckerwatteSleep';
+import type { TimePhase } from './frankfurtTime';
+import { CAT_ROUTINE, chooseCatWake, type CatWake } from './zuckerwatteRoutine';
+import { findRestFits, type RestFit } from './zuckerwatteRestSupport';
 import { LiliSocialBehavior, type LiliSocialContext, type LiliTemperament } from './liliSocialBehavior';
 import {
   findNavPath,
@@ -20,6 +22,10 @@ import {
   type NavPathStep,
 } from './liliNavGraph';
 
+function targetAcceleration(speed: number, exitSpeed: number): number {
+  return speed > exitSpeed + .04 ? .68 : .95;
+}
+
 export type LiliActivity =
   | 'sleeping'
   | 'lying'
@@ -28,14 +34,22 @@ export type LiliActivity =
   | 'grooming'
   | 'investigating'
   | 'scratching'
+  | 'playing'
+  | 'waking'
   | 'stretching'
   | 'yawning'
   | 'window_watching'
   | 'exploring'
   | 'moving_to_rest';
 
+export type ZuckerwatteFloorMotion = (
+  position: THREE.Vector3, dx: number, dz: number, yaw: number,
+) => { dx: number; dz: number; height: number; blocked: boolean } | null;
+
 export interface LiliBehaviorSnapshot {
   activity: LiliActivity;
+  lastWake?: CatWake;
+  timePhase: TimePhase;
   animState: string;
   temperament: LiliTemperament;
   purrLevel: number;
@@ -115,7 +129,9 @@ export class LiliBehaviorAgent {
   private _jumpEnd: NavNode | undefined;
   private readonly supportHeight?: ZuckerwatteHeight;
   private _groundSpeed = 0;
-  private _riseTime = 0;
+  private returningToWaypoint = false;
+  private floorProbe = false;
+  public floorMotion?: ZuckerwatteFloorMotion;
   private _groomCooldown = 0;
   private _sleepShiftAt = 0;
 
@@ -130,6 +146,15 @@ export class LiliBehaviorAgent {
   // Reusable scratch vector (zero GC pressure!)
   private readonly _tmpJumpPos = new THREE.Vector3();
   private _lastInteractionAction: LiliAction = 'idle';
+
+  public timePhase: TimePhase = 'afternoon';
+  public lastWake?: CatWake;
+  private firstUpdate = true;
+  private peekTime = 0;
+  private toyCooldown = 0;
+  private previousArrival?: string;
+  private restFit?: RestFit;
+  private aligningToRest = false;
 
   constructor(initialNodeId = 'bed_foot', supportHeight?: ZuckerwatteHeight) {
     this.supportHeight = supportHeight;
@@ -177,6 +202,8 @@ export class LiliBehaviorAgent {
     return this._path;
   }
 
+  public get stationary(): boolean { return this._stepPhase === 'idle'; }
+
   public get currentStepIndex(): number {
     return this._stepIndex;
   }
@@ -199,7 +226,8 @@ export class LiliBehaviorAgent {
   }
 
   public get wakeProgress(): number {
-    return this.activity === 'sleeping' ? clamp01(1 - this._activityTimer / 1.65) : 0;
+    return this.peekTime > 0 ? Math.sin(Math.PI * (1 - this.peekTime / 2.4)) * .64
+      : this.activity === 'sleeping' ? clamp01(1 - this._activityTimer / 1.65) : 0;
   }
 
   public get currentSurface(): LiliSurfaceType {
@@ -210,6 +238,8 @@ export class LiliBehaviorAgent {
   public commandGoToNode(nodeId: string, arrivalActivity?: LiliActivity): boolean {
     const goal = getNavNode(nodeId);
     if (!goal) return false;
+    this.restFit = undefined;
+    this.aligningToRest = false;
 
     // Finish the active segment before replanning so all paths start at a real waypoint.
     const activeStep = this._stepPhase === 'walk' || this._stepPhase === 'jump'
@@ -234,7 +264,6 @@ export class LiliBehaviorAgent {
       this._stepIndex = 0;
       this._stepPhase = 'turn';
       this._stepProgress = 0;
-      this._riseTime = 0;
     }
 
     this.targetNodeId = nodeId;
@@ -243,6 +272,20 @@ export class LiliBehaviorAgent {
       goal.surface === 'window' || arrivalActivity === 'exploring'
         ? 'exploring'
         : 'moving_to_rest';
+    return true;
+  }
+
+  /** Deliberately aims at furniture using the normal floor gait for dev verification. */
+  public probeFloorWalk(x: number, z: number): boolean {
+    const from = getNavNode(this.currentNodeId);
+    if (!import.meta.env.DEV || !this.floorMotion || from?.surface !== 'floor' || this._stepPhase !== 'idle') return false;
+    this.floorProbe = true;
+    this._path = [{ from, to: { ...from, x, z }, kind: 'walk', arcClearance: 0 }];
+    this._stepIndex = 0;
+    this._stepPhase = 'turn';
+    this._groundSpeed = 0;
+    this._postArrivalActivity = 'standing_observing';
+    this.activity = 'moving_to_rest';
     return true;
   }
 
@@ -261,13 +304,14 @@ export class LiliBehaviorAgent {
     return 'armchair';
   }
 
-  public getStatusLine(): string {
-    const node = getNavNode(this.currentNodeId);
+  public getStatusLine(anim?: LiliAnimationStateMachine): string {
     switch (this.activity) {
       case 'sleeping':
-        return `Curled up fast asleep on the ${node?.label.toLowerCase() ?? 'bed'}.`;
+        if (this.aligningToRest || anim?.state === 'settle_sleep') return 'Getting comfortable.';
+        if (this.peekTime > 0) return 'Sleepily opening her eyes.';
+        return 'Sleeping peacefully.';
       case 'lying':
-        return `Resting peacefully on the ${node?.label.toLowerCase() ?? 'bed'}.`;
+        return 'Resting peacefully.';
       case 'standing_observing':
         return 'Standing quietly and listening.';
       case 'sitting_observing':
@@ -278,12 +322,16 @@ export class LiliBehaviorAgent {
         return 'Scratching behind an ear.';
       case 'investigating':
         return 'Following a scent nearby.';
+      case 'playing':
+        return 'Batting the yarn ball.';
+      case 'waking':
+        return 'Lifting her head and looking around.';
       case 'stretching':
         return 'Waking up with a long, cozy stretch.';
       case 'yawning':
-        return 'Letting out a sleepy afternoon yawn.';
+        return 'Letting out a sleepy yawn.';
       case 'window_watching':
-        return 'Watching Frankfurt rooftops from the sunlit windowsill.';
+        return 'Watching the Frankfurt rooftops.';
       case 'exploring':
         return 'Strolling curiously around the room.';
       case 'moving_to_rest':
@@ -294,6 +342,8 @@ export class LiliBehaviorAgent {
   public getDebugSnapshot(anim: LiliAnimationStateMachine): LiliBehaviorSnapshot {
     return {
       activity: this.activity,
+      lastWake: this.lastWake,
+      timePhase: this.timePhase,
       animState: anim.state,
       temperament: this.social.temperament,
       purrLevel: this.social.purrLevel,
@@ -306,7 +356,7 @@ export class LiliBehaviorAgent {
       surface: this.currentSurface,
       stepKind: this._stepPhase,
       remainingSteps: Math.max(0, this._path.length - this._stepIndex),
-      statusLine: this.getStatusLine(),
+      statusLine: this.getStatusLine(anim),
     };
   }
 
@@ -333,6 +383,16 @@ export class LiliBehaviorAgent {
     // 2. Update internal feline needs continuously
     this._groomCooldown = Math.max(0, this._groomCooldown - safeDt);
     this.updateNeeds(safeDt);
+    this.peekTime = Math.max(0, this.peekTime - safeDt);
+    this.toyCooldown = Math.max(0, this.toyCooldown - safeDt);
+    if (this.firstUpdate) {
+      this.firstUpdate = false;
+      const chance = this.timePhase === 'midnight' ? .74 : this.timePhase === 'twilight' ? .48 : .22;
+      if (!reduced && this.activity === 'lying' && this.rand() < chance) {
+        this.activity = 'sleeping';
+        this.applyActivityAnimation('sleeping', anim);
+      }
+    }
 
     if (this._applyArrivalPose) {
       this._applyArrivalPose = false;
@@ -373,7 +433,16 @@ export class LiliBehaviorAgent {
 
     // 5. Stationary activity execution & smooth alignment toward natural resting yaw
     const curNode = getNavNode(this.currentNodeId);
-    if (curNode?.restYaw !== undefined && this.activity !== 'exploring') {
+    if (this.aligningToRest && this.restFit && this.activity === 'sleeping') {
+      const remaining = angleDiff(this.yaw, this.restFit.yaw);
+      this.yaw += Math.sign(remaining) * Math.min(Math.abs(remaining), safeDt * 1.55);
+      if (Math.abs(remaining) < .035) {
+        this.aligningToRest = false;
+        this.settleToSleep(anim, this.restFit);
+      }
+      return;
+    }
+    if (curNode?.restYaw !== undefined && this.activity !== 'exploring' && this.activity !== 'sleeping') {
       const diff = angleDiff(this.yaw, curNode.restYaw);
       // Let the landing or seated weight transfer finish before reorienting toward the room.
       const settle = clamp01((anim.stateTime - .30) / .75);
@@ -391,7 +460,14 @@ export class LiliBehaviorAgent {
     this._activityTimer -= safeDt;
     if (this.activity === 'sleeping' && anim.state === 'sleep' && this._sleepShiftAt > 0 && this._activityTimer <= this._sleepShiftAt) {
       this._sleepShiftAt = 0;
-      anim.setSleepPosture(this.pickSleepPosture(anim.sleepPosture));
+      if (curNode) {
+        const fits = findRestFits(curNode, this.worldPos.x, this.worldPos.z, this.yaw, this.supportHeight, false);
+        // Only roll between the pair with a contact-staged transition. A
+        // new resting orientation requires getting up and planting feet.
+        const next = anim.sleepPosture === 'curled' ? 'side' : anim.sleepPosture === 'side' ? 'curled' : undefined;
+        const fit = next && fits.find(candidate => candidate.posture === next);
+        if (fit) anim.setSleepPosture(fit.posture);
+      }
     }
     if (this._activityTimer <= 0) {
       this.chooseNextBehavior(anim);
@@ -444,21 +520,15 @@ export class LiliBehaviorAgent {
     // Phase A: Smooth natural turn toward destination before jumping or walking far off-angle
     if (this._stepPhase === 'turn') {
       const diff = angleDiff(this.yaw, desiredYaw);
-      if (anim.state === 'sleep' || anim.state === 'settle_sleep' || anim.state === 'wake_stretch') {
-        anim.setState('wake_stretch', { blendDuration: .55, returnState: 'stand' });
-        const release = clamp01((anim.stateTime - 2.15) / 1.0);
-        const needsMoreTurning = Math.abs(diff) >= .055 && anim.stateTime < WAKE_STRETCH_DURATION - .04;
-        if (anim.stateTime < 3.12 || needsMoreTurning) {
-          this.yaw += this._turnSpeed * .75 * release * Math.tanh(diff * 1.65) * dt;
-          return;
-        }
+      if (anim.state === 'sleep' || anim.state === 'settle_sleep') {
+        anim.setState('wake_rise', { blendDuration: .24, returnState: 'stand' });
       }
-      if (anim.state === 'lie' || anim.state === 'sit') this._riseTime = .22;
-      anim.setState('stand', { blendDuration: 0.44 });
-      if (this._riseTime > 0) {
-        this._riseTime -= dt;
+      if (anim.state === 'wake_rise' && anim.stateTime < .78) return;
+      if (anim.state === 'lie' || anim.state === 'sit') {
+        anim.setState('wake_rise', { blendDuration: .24, returnState: 'stand' });
         return;
       }
+      anim.setState('stand', { blendDuration: .34 });
       if (Math.abs(diff) < 0.035) {
         this.yaw = desiredYaw;
         this._stepProgress = 0;
@@ -500,21 +570,28 @@ export class LiliBehaviorAgent {
         : Math.PI;
       // Keep momentum on straight paths and brake in advance of a sharp turn, jump, or stop.
       const exitSpeed = corner > 1.05 ? 0 : this._walkSpeed * Math.cos(corner);
-      const acceleration = 0.9;
+      const acceleration = targetAcceleration(this._groundSpeed, exitSpeed);
       const brakingSpeed = Math.sqrt(exitSpeed ** 2 + 2 * acceleration * dist);
       const targetSpeed = Math.min(this._walkSpeed * alignFactor, brakingSpeed);
       const speedChange = Math.max(-acceleration * dt, Math.min(acceleration * dt, targetSpeed - this._groundSpeed));
       const moveDist = Math.min(dist, (this._groundSpeed + speedChange * 0.5) * dt);
       this._groundSpeed += speedChange;
-      anim.setWalkSpeed(moveDist / dt);
+      const requestedX = dx / dist * moveDist;
+      const requestedZ = dz / dist * moveDist;
+      const floorWalk = step.from.surface === 'floor' && step.to.surface === 'floor';
+      const resolved = floorWalk ? this.floorMotion?.(this.worldPos, requestedX, requestedZ, this.yaw) : null;
+      const movedX = resolved?.dx ?? requestedX;
+      const movedZ = resolved?.dz ?? requestedZ;
+      anim.setWalkSpeed((resolved ? Math.hypot(movedX, movedZ) : moveDist) / dt);
       anim.setState('walk', { blendDuration: 0.36 });
 
-      this._roomX += dx / dist * moveDist;
-      this._roomZ += dz / dist * moveDist;
+      this._roomX += movedX;
+      this._roomZ += movedZ;
 
       // Exact surface contact: smooth rug contour on floor, exact height lerp on elevated surfaces (e.g. bed)
-      if (step.from.surface === 'floor' && step.to.surface === 'floor') {
-        this._roomY = this.heightAt('floor', this._roomX, this._roomZ, getFloorSurfaceY(this._roomX, this._roomZ));
+      if (floorWalk) {
+        this._roomY = resolved?.height ??
+          this.heightAt('floor', this._roomX, this._roomZ, getFloorSurfaceY(this._roomX, this._roomZ));
       } else {
         const total = Math.max(0.01, Math.hypot(step.to.x - step.from.x, step.to.z - step.from.z));
         const frac = clamp01(1 - (dist - moveDist) / total);
@@ -523,7 +600,26 @@ export class LiliBehaviorAgent {
       }
 
       this.worldPos.set(roomToWorldX(this._roomX), this._roomY, roomToWorldZ(this._roomZ));
-      if (moveDist === dist) this.completeCurrentStep(step, anim);
+      if (resolved?.blocked) {
+        this._groundSpeed = 0;
+        const stopHere = this.floorProbe || this.returningToWaypoint;
+        this.floorProbe = false;
+        this.returningToWaypoint = !stopHere;
+        this._stepIndex = 0;
+        this.targetNodeId = step.from.id;
+        this._postArrivalActivity = 'standing_observing';
+        if (stopHere) {
+          this._path = [];
+          this._stepPhase = 'idle';
+          this.enterArrivalActivity(step.from, 'standing_observing', anim);
+        } else {
+          // A blocked graph edge must never be treated as reached or launch a queued jump.
+          this._path = [{ from: step.from, to: step.from, kind: 'walk', arcClearance: 0 }];
+          this._stepPhase = 'turn';
+        }
+      } else if (moveDist === dist) {
+        this.completeCurrentStep(step, anim);
+      }
       return;
     }
 
@@ -584,9 +680,14 @@ export class LiliBehaviorAgent {
   }
 
   private completeCurrentStep(step: NavPathStep, anim: LiliAnimationStateMachine): void {
+    this.returningToWaypoint = false;
+    this.floorProbe = false;
+    this.previousArrival = this.currentNodeId;
     this.currentNodeId = step.to.id;
     this._roomX = step.to.x;
-    this._roomY = this.heightAt(step.to.surface, step.to.x, step.to.z, step.to.y);
+    if (!this.floorMotion || step.kind !== 'walk' || step.from.surface !== 'floor' || step.to.surface !== 'floor') {
+      this._roomY = this.heightAt(step.to.surface, step.to.x, step.to.z, step.to.y);
+    }
     this._roomZ = step.to.z;
     this.worldPos.set(roomToWorldX(this._roomX), this._roomY, roomToWorldZ(this._roomZ));
 
@@ -642,24 +743,48 @@ export class LiliBehaviorAgent {
     if (anim) this.applyActivityAnimation(chosen, anim);
   }
 
-  private pickSleepPosture(previous: SleepPosture): SleepPosture {
-    const candidates: readonly SleepPosture[] = this.currentSurface === 'bed'
-      ? SLEEP_POSTURES : this.currentSurface === 'floor' ? ['curled', 'loaf', 'chin_down', 'extended']
-      : ['curled', 'loaf', 'chin_down'];
-    const alternatives = candidates.filter(posture => posture !== previous);
-    return alternatives[Math.floor(this.rand() * alternatives.length)];
+  private planSleep(anim: LiliAnimationStateMachine): void {
+    const node = getNavNode(this.currentNodeId);
+    if (!node) return;
+    const fits = findRestFits(node, this.worldPos.x, this.worldPos.z, node.restYaw ?? this.yaw, this.supportHeight);
+    const fit = fits.map(candidate => ({ candidate, rank: candidate.cost + this.rand() * .28 }))
+      .sort((a, b) => a.rank - b.rank)[0]?.candidate;
+    if (!fit) {
+      if (node.surface !== 'window') {
+        for (const id of ['bed_mid', 'floor_center']) {
+          const refuge = getNavNode(id);
+          if (!refuge || refuge.id === node.id) continue;
+          if (findRestFits(refuge, roomToWorldX(refuge.x), roomToWorldZ(refuge.z),
+            refuge.restYaw ?? this.yaw, this.supportHeight).length && this.commandGoToNode(id, 'sleeping')) return;
+        }
+      }
+      this.activity = node.surface === 'window' ? 'window_watching' : 'sitting_observing';
+      this.applyActivityAnimation(this.activity, anim);
+      return;
+    }
+    this.restFit = fit;
+    if (Math.abs(angleDiff(this.yaw, fit.yaw)) > .05) {
+      this.aligningToRest = true;
+      anim.setState('stand');
+    } else {
+      this.settleToSleep(anim, fit);
+    }
+  }
+
+  private settleToSleep(anim: LiliAnimationStateMachine, fit: RestFit): void {
+    anim.setSleepPosture(fit.posture);
+    anim.setState('settle_sleep', { blendDuration: .60 });
   }
 
   private applyActivityAnimation(act: LiliActivity, anim?: LiliAnimationStateMachine): void {
     switch (act) {
-      case 'sleeping':
-        this._activityTimer = SETTLE_SLEEP_DURATION + 30 + this.rand() * 32;
-        this._sleepShiftAt = this._activityTimer > 45 ? 15 + this.rand() * 8 : 0;
-        if (anim) {
-          anim.setSleepPosture(this.pickSleepPosture(anim.sleepPosture));
-          anim.setState('settle_sleep', { blendDuration: .60 });
-        }
+      case 'sleeping': {
+        const [min, max] = CAT_ROUTINE[this.timePhase].nap;
+        this._activityTimer = SETTLE_SLEEP_DURATION + min + this.rand() * (max - min);
+        this._sleepShiftAt = this.rand() < .58 ? this._activityTimer * (.42 + this.rand() * .28) : 0;
+        if (anim) this.planSleep(anim);
         break;
+      }
       case 'lying':
         this._activityTimer = 18 + this.rand() * 18;
         anim?.setState('lie', { blendDuration: 0.6 });
@@ -713,10 +838,32 @@ export class LiliBehaviorAgent {
     const curNode = getNavNode(this.currentNodeId);
     const surf = curNode?.surface ?? 'floor';
 
-    // Always wake gracefully from a nap with a feline stretch!
     if (this.activity === 'sleeping') {
-      this.activity = 'stretching';
-      this.applyActivityAnimation('stretching', anim);
+      const current = curNode && findRestFits(curNode, this.worldPos.x, this.worldPos.z, this.yaw, this.supportHeight, false);
+      const alternate = anim.sleepPosture === 'curled' ? 'side' : anim.sleepPosture === 'side' ? 'curled' : undefined;
+      const roll = alternate && current && current.some(fit => fit.posture === alternate) ? alternate : undefined;
+      const compact = surf === 'stool' || surf === 'chair' || surf === 'window';
+      const wake = chooseCatWake(this.rand(), this.timePhase, this.energy, compact, Boolean(roll), this.lastWake);
+      this.lastWake = wake;
+      if (wake === 'peek' || wake === 'reposition') {
+        this._activityTimer = 45 + this.rand() * 120;
+        this.peekTime = 2.4;
+        if (wake === 'reposition' && roll) anim.setSleepPosture(roll);
+        return;
+      }
+      if (wake === 'leave') {
+        const edges = getAllNavEdges().filter(edge => edge.from === this.currentNodeId || edge.to === this.currentNodeId);
+        const edge = edges.find(edge => edge.kind === 'walk') ?? edges[0];
+        if (edge && this.commandGoToNode(edge.from === this.currentNodeId ? edge.to : edge.from, 'standing_observing')) return;
+      }
+      if (wake === 'stretch') {
+        this.activity = 'stretching';
+        this.applyActivityAnimation('stretching', anim);
+        return;
+      }
+      this.activity = wake === 'yawn' ? 'yawning' : 'waking';
+      this._activityTimer = wake === 'yawn' ? 3.6 : 6 + this.rand() * 9;
+      anim.setState(wake === 'yawn' ? 'yawn' : 'lie', { blendDuration: .95, returnState: 'lie' });
       return;
     }
 
@@ -752,6 +899,7 @@ export class LiliBehaviorAgent {
     }
 
     // Build weighted options based on internal needs + current surface
+    const routine = CAT_ROUTINE[this.timePhase];
     const options: { id: string; weight: number; run: () => void }[] = [];
 
     // 1. Stay & curl up to sleep (high weight on cozy surfaces or when energy is low)
@@ -759,7 +907,7 @@ export class LiliBehaviorAgent {
       const sleepW = (1.1 - this.energy) * 3.2 + (surf === 'bed' ? 1.4 : 0.9);
       options.push({
         id: 'sleep_here',
-        weight: Math.max(0.2, sleepW),
+        weight: Math.max(0.2, sleepW * routine.sleep),
         run: () => {
           this.activity = 'sleeping';
           this.applyActivityAnimation('sleeping', anim);
@@ -782,7 +930,7 @@ export class LiliBehaviorAgent {
     // 3. Groom paws & cheeks
     if (this._groomCooldown === 0) options.push({
       id: 'groom_here',
-      weight: 1.25 + this.comfort * 0.6,
+      weight: (1.25 + this.comfort * 0.6) * routine.groom,
       run: () => {
         this.activity = 'grooming';
         this.applyActivityAnimation('grooming', anim);
@@ -796,6 +944,20 @@ export class LiliBehaviorAgent {
         run: () => {
           this.activity = 'scratching';
           this.applyActivityAnimation('scratching', anim);
+        },
+      });
+    }
+
+    if (surf === 'floor' && this.toyCooldown === 0 && this.energy > .53 && this.curiosity > .39 &&
+      (this.timePhase === 'afternoon' || this.timePhase === 'morning')) {
+      options.push({
+        id: 'toy_bat',
+        weight: this.curiosity * (this.timePhase === 'afternoon' ? 1.6 : .65),
+        run: () => {
+          this.activity = 'playing';
+          this._activityTimer = 4 + this.rand() * 4;
+          this.toyCooldown = 100 + this.rand() * 120;
+          anim.setState('sit', { blendDuration: .45 });
         },
       });
     }
@@ -841,10 +1003,10 @@ export class LiliBehaviorAgent {
       (surf === 'floor' ? 1.6 : 0.75);
     options.push({
       id: 'move_rest',
-      weight: Math.max(0.15, restMoveWeight),
+      weight: Math.max(0.15, restMoveWeight * routine.move),
       run: () => {
         const restChoices = ['bed_foot', 'bed_mid', 'chair_seat', 'stool_top'].filter(
-          (id) => id !== this.currentNodeId && !this._nodeCooldowns.has(id)
+          (id) => id !== this.currentNodeId && id !== this.previousArrival && !this._nodeCooldowns.has(id)
         );
         const pool = restChoices.length > 0 ? restChoices : ['bed_foot', 'chair_seat', 'stool_top'].filter((id) => id !== this.currentNodeId);
         const pick = pool[Math.floor(this.rand() * pool.length)] ?? this._preferredRestNodeId;
@@ -861,7 +1023,7 @@ export class LiliBehaviorAgent {
       const winW = this.curiosity * 2.1 + this.energy * 0.9 + this.restlessness * 0.8;
       options.push({
         id: 'go_window',
-        weight: Math.max(0.1, winW * 0.85),
+        weight: Math.max(0.1, winW * 0.85 * routine.window),
         run: () => {
           if (!this.commandGoToNode('window_sill', 'window_watching')) {
             this.activity = 'sitting_observing';
@@ -875,7 +1037,7 @@ export class LiliBehaviorAgent {
     const exploreW = (this.curiosity * 1.8 + this.restlessness * 1.5) * this.energy * 0.95;
     options.push({
       id: 'explore_floor',
-      weight: Math.max(0.1, exploreW),
+      weight: Math.max(0.1, exploreW * routine.explore),
       run: () => {
         const floorSpots = LILI_NAV_NODES.filter(
           (n) => n.surface === 'floor' && n.isRestSpot && n.id !== this.currentNodeId && !this._nodeCooldowns.has(n.id)

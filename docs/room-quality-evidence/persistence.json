@@ -1,0 +1,16 @@
+{
+  "before": {
+    "paused": false,
+    "time": 1.897845
+  },
+  "inNotebook": {
+    "paused": false,
+    "time": 6.117943
+  },
+  "background": "visible",
+  "restored": {
+    "history": [],
+    "state": "visible",
+    "ready": true
+  }
+}

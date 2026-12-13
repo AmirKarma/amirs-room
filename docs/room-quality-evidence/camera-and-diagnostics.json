@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "phase": "idle",
+    "powered": false,
+    "position": [
+      6.700000000000001,
+      4.200000000000002,
+      6.8
+    ],
+    "target": [
+      0.14000000000000004,
+      1.3,
+      -0.24
+    ],
+    "fov": 35
+  },
+  "tests": [
+    "gallery restores starting position, target and lens",
+    "notebook restores starting position, target and lens",
+    "cabinet restores starting position, target and lens",
+    "monitor restores starting position, target and lens",
+    "TV restores starting position, target and lens"
+  ]
+}

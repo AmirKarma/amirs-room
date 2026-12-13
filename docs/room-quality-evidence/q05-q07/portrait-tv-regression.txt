@@ -1,0 +1,93 @@
+start {
+  tv: { x: 10, y: 62.390625, width: 370, height: 443.234375, scroll: 0 },
+  chrome: { x: 12, y: 64.390625, width: 366, height: 439.234375, scroll: 0 },
+  dock: { x: 130, y: 511.625, width: 250, height: 324.375, scroll: 0 },
+  slot: {
+    x: 25.796875,
+    y: 179.703125,
+    width: 338.40625,
+    height: 202,
+    scroll: 0
+  },
+  video: null,
+  visible: undefined
+}
+tap 1 {
+  x: 25.796875,
+  y: 64.1875,
+  width: 338.40625,
+  height: 201.890625,
+  scroll: 0
+}
+tap 2 {
+  x: 25.796875,
+  y: 64.1875,
+  width: 338.40625,
+  height: 201.890625,
+  scroll: 0
+}
+tap 3 {
+  x: 25.796875,
+  y: 64.1875,
+  width: 338.40625,
+  height: 201.890625,
+  scroll: 0
+}
+tap 4 {
+  x: 25.796875,
+  y: 64.1875,
+  width: 338.40625,
+  height: 201.890625,
+  scroll: 0
+}
+tap 5 {
+  x: 25.796875,
+  y: 64.1875,
+  width: 338.40625,
+  height: 201.890625,
+  scroll: 0
+}
+playing true
+rotate {
+  tv: { x: 10, y: 62.390625, width: 568, height: 319.609375, scroll: 0 },
+  chrome: { x: 12, y: 64.390625, width: 564, height: 315.609375, scroll: 62 },
+  dock: { x: 584, y: 57.625, width: 250, height: 324.375, scroll: 0 },
+  slot: {
+    x: 27.703125,
+    y: 75.1875,
+    width: 532.59375,
+    height: 299.578125,
+    scroll: 0
+  },
+  video: {
+    x: 27.703125,
+    y: 75.203125,
+    width: 532.59375,
+    height: 299.9375,
+    scroll: 0
+  },
+  visible: 'true'
+}
+playing after rotate true
+rotate {
+  tv: { x: 10, y: 62.390625, width: 370, height: 443.234375, scroll: 0 },
+  chrome: { x: 12, y: 64.390625, width: 366, height: 439.234375, scroll: 62 },
+  dock: { x: 130, y: 511.625, width: 250, height: 324.375, scroll: 0 },
+  slot: {
+    x: 25.796875,
+    y: 64.1875,
+    width: 338.40625,
+    height: 202,
+    scroll: 0
+  },
+  video: {
+    x: 25.796875,
+    y: 64.1875,
+    width: 338.40625,
+    height: 201.890625,
+    scroll: 0
+  },
+  visible: 'true'
+}
+playing after rotate true
+Step back and Index passed

@@ -1,5 +1,6 @@
+import { ErrorState, LoadingIndicator, StepBackButton } from './ui/RoomControls';
 import { DESKTOP_HEIGHT, DESKTOP_WIDTH, MonitorDesktop, type MonitorVisit } from '../features/desktop/MonitorDesktop';
-import { CABINET_CENTER, CABINET_VIEW, cabinetShelfPoint, createGiftCabinet } from '../features/gifts/cabinet';
+import { CABINET_CENTER, CABINET_GIFTS_PER_PAGE, CABINET_VIEW, cabinetShelfPoint, createGiftCabinet } from '../features/gifts/cabinet';
 import { CabinetShelf, GiftMemoryTag, type ShelfPoint } from '../features/gifts/CabinetShelf';
 import { type PublishedGift } from '../features/gifts/catalog';
 import { giftSlotScale, roomGiftPosition } from '../features/gifts/placement';
@@ -8,6 +9,7 @@ import { useGiftPreview } from '../features/gifts/useGiftPreview';
 import { makeGiftMiniature } from '../features/gifts/miniatures';
 import { useGiftCabinet } from '../features/gifts/useGiftCabinet';
 import '../features/gifts/cabinet.css';
+import { createShelfAcrobat } from '../features/spidey/swing';
 import { usePublishedGallery } from '../features/memories/usePublishedGallery';
 import type { GalleryPrint } from '../features/memories/types';
 import { GalleryPlaque } from '../features/memories/GalleryPlaque';
@@ -38,6 +40,8 @@ import { createNavDebugOverlay } from '../lib/liliNavGraph';
 import { createZuckerwatteSurfaces } from '../lib/zuckerwatteSurfaces';
 import { createZuckerwatteContactShadow } from '../lib/zuckerwatteContactShadow';
 import { createRoomAtmosphere3d } from '../lib/roomAtmosphere3d';
+import { getGraphicsPreference, onGraphicsPreferenceChange } from '../lib/graphicsPreference';
+import type { QualityProfile } from '../lib/adaptiveQuality3d';
 import { createAdaptiveQualityMonitor, getInitialQualityProfile } from '../lib/adaptiveQuality3d';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -96,8 +100,8 @@ interface Room3DStageProps {
   pageVisible: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
-  spideySwinging: boolean;
   onSelectObject: (id: HotspotId) => void;
+  onLiliStatus: (status: string) => void;
 }
 
 const CX = ROOM_W / 2; // 2.825
@@ -111,7 +115,7 @@ const LABELS: Record<HotspotId, { title: string; sub: string }> = {
   tv: { title: 'My Cinema', sub: 'Live TV · Letterboxd & Bingers' },
   telescope: { title: 'My Curiosity', sub: 'Telescope · Look at the sky' },
   lili: { title: 'Zuckerwatte', sub: 'Roommate · Pet, feed or play' },
-  spiderman: { title: '???', sub: 'Wait… who is on the TV shelf?' },
+  spiderman: { title: 'Shelf collectible', sub: 'Above the television' },
   door: { title: 'Room Door', sub: 'Guestbook & About Amir' },
 };
 
@@ -140,20 +144,8 @@ const OBJECT_CAMERAS: Partial<Record<HotspotId, { pos: [number, number, number];
   window: { pos: [0.65, 2.25, 0.75], target: [0.16, 1.72, -3.05] },
   turntable: { pos: [-0.35, 1.78, 0.95], target: [-0.56, 0.76, 2.76] },
   tv: { pos: [0.6, 1.7, 0.65], target: [0.44, 1.18, 2.9] },
-  spiderman: { pos: [0.25, 2.35, 0.85], target: [-0.18, 2.22, 2.94] },
   door: { pos: [-0.35, 1.9, 1.35], target: [-2.78, 1.25, 2.55] },
 };
-
-function getLiliCameraFromWorldPos(pos: THREE.Vector3): { pos: [number, number, number]; target: [number, number, number] } {
-  // Frame Lili smoothly from inside the room center looking gently toward her current surface
-  const toCenter = new THREE.Vector3(-pos.x * 0.55, 0, -pos.z * 0.55);
-  if (toCenter.lengthSq() < 0.25) toCenter.set(0.95, 0, 1.15);
-  toCenter.normalize().multiplyScalar(1.95);
-  return {
-    pos: [pos.x + toCenter.x, Math.max(1.35, pos.y + 1.15), pos.z + toCenter.z],
-    target: [pos.x, pos.y + 0.16, pos.z],
-  };
-}
 
 function getHotspotWorldPos(id: HotspotId, liliSpot: LiliSpot, liveLiliPos?: THREE.Vector3): THREE.Vector3 {
   switch (id) {
@@ -170,7 +162,7 @@ function getHotspotWorldPos(id: HotspotId, liliSpot: LiliSpot, liveLiliPos?: THR
     case 'tv':
       return new THREE.Vector3(rx(3.26), 1.24, rz(6.0));
     case 'spiderman':
-      return new THREE.Vector3(rx(2.64), 2.26, rz(6.04));
+      return new THREE.Vector3(rx(2.64), 2.32, rz(6.04));
     case 'door':
       return new THREE.Vector3(rx(0.08), 1.35, rz(5.65));
     case 'lili':
@@ -228,13 +220,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   pageVisible,
   liliSpot,
   liliAction,
-  spideySwinging,
   onSelectObject,
+  onLiliStatus,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const [graphicsError, setGraphicsError] = useState<string>();
   const [debugHud, setDebugHud] = useState<LiliBehaviorSnapshot | null>(null);
   const labRef = useRef<ZuckerwatteLabControls | null>(null);
   const closeLabRef = useRef<() => void>(() => {});
@@ -249,6 +242,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const [galleryArrived, setGalleryArrived] = useState(false);
   const [monitorVisit, setMonitorVisit] = useState<MonitorVisit>('idle');
   const [monitorPowered, setMonitorPowered] = useState(false);
+  const [collectiblePlaying, setCollectiblePlaying] = useState(false);
   const monitorPowerRef = useRef(false);
   const monitorSurfaceRef = useRef<HTMLDivElement>(null);
   const monitorLaunchRef = useRef<HTMLButtonElement>(null);
@@ -267,26 +261,37 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const [cabinetVisit, setCabinetVisit] = useState(false);
   const [cabinetReady, setCabinetReady] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
+  const letterOpenRef = useRef(false);
+  const highlightEnvelope = useRef(false);
+  const waitingForGift = useRef(true);
   const [letterPoint, setLetterPoint] = useState<ShelfPoint>();
   const [cabinetPage, setCabinetPage] = useState(0);
   const [cabinetSelection, setCabinetSelection] = useState<string | null>(null);
   const [cabinetPoints, setCabinetPoints] = useState<ShelfPoint[]>([]);
   const cabinetFeed = useGiftCabinet(isActive);
   const giftPreview = useGiftPreview(isActive);
+  useEffect(() => { waitingForGift.current = cabinetFeed.memories.length === 0 && !giftPreview; }, [cabinetFeed.memories, giftPreview]);
+  function showCabinetLetter(open: boolean) {
+    letterOpenRef.current = open;
+    highlightEnvelope.current = false;
+    setLetterOpen(open);
+  }
   const [placedGift, setPlacedGift] = useState<PublishedGift>();
   const syncPlacedGifts = useRef<((gifts: PublishedGift[], preview: PublishedGift | undefined) => void) | null>(null);
   useEffect(() => { syncPlacedGifts.current?.(cabinetFeed.memories, giftPreview); }, [cabinetFeed.memories, giftPreview, isReady]);
   const cabinetList = useMemo(() => giftPreview?.slot === 'cabinet' ? []
     : cabinetFeed.memories.filter(gift => gift.slot === 'cabinet'), [cabinetFeed.memories, giftPreview]);
-  const cabinetPages = Math.max(1, Math.ceil(cabinetList.length / 9));
+  const cabinetPages = Math.max(1, Math.ceil(cabinetList.length / CABINET_GIFTS_PER_PAGE));
   const cabinetCurrentPage = Math.min(cabinetPage, cabinetPages - 1);
-  const cabinetItems = useMemo(() => cabinetList.slice(cabinetCurrentPage * 9, cabinetCurrentPage * 9 + 9), [cabinetList, cabinetCurrentPage]);
+  const cabinetItems = useMemo(() => cabinetList.slice(cabinetCurrentPage * CABINET_GIFTS_PER_PAGE, (cabinetCurrentPage + 1) * CABINET_GIFTS_PER_PAGE), [cabinetList, cabinetCurrentPage]);
   const syncCabinetItems = useRef<((items: PublishedGift[]) => void) | null>(null);
   const syncCabinetHighlight = useRef<((id: string | null) => void) | null>(null);
   useEffect(() => { syncCabinetItems.current?.(cabinetItems); }, [cabinetItems, isReady]);
   useEffect(() => { syncCabinetHighlight.current?.(cabinetSelection); }, [cabinetSelection, cabinetItems, isReady]);
   const cabinetControl = useRef<{ open: () => void; close: () => void; cancel: () => void } | null>(null);
   const cabinetBack = useRef<HTMLButtonElement>(null);
+  const galleryBack = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (galleryArrived) galleryBack.current?.focus({ preventScroll: true }); }, [galleryArrived]);
   useEffect(() => { if (cabinetVisit) cabinetBack.current?.focus({ preventScroll: true }); }, [cabinetVisit]);
   const publishedPrints = usePublishedGallery(galleryView, isActive);
   const updateGalleryPrints = useRef<((prints: GalleryPrint[], selected: typeof galleryView) => void) | null>(null);
@@ -298,6 +303,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     stop: () => void;
     transitionTo: (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number, television?: boolean, gallery?: boolean) => void;
     focusTv: (durationMs: number) => void;
+    focusLili: (durationMs: number) => void;
+    activateCollectible: () => void;
+    stopCollectible: () => void;
     projectTv: () => TvScreenProjection | null;
     focusNotebook: (durationMs: number) => void;
     projectNotebook: () => NotebookSpreadProjection | null;
@@ -324,7 +332,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     pageVisible,
     liliSpot,
     liliAction,
-    spideySwinging,
   });
   stateRef.current = {
     viewMode,
@@ -344,7 +351,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     pageVisible,
     liliSpot,
     liliAction,
-    spideySwinging,
   };
 
   const onSelectRef = useRef(onSelectObject);
@@ -412,10 +418,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         ctrl.focusNotebook(NOTEBOOK_APPROACH_MS * durScale);
         return;
       }
-      const preset =
-        zoomTarget === 'lili'
-          ? getLiliCameraFromWorldPos(liveLiliPosRef.current)
-          : OBJECT_CAMERAS[zoomTarget] || VIEW_CAMERAS[viewMode];
+      if (zoomTarget === 'lili') {
+        ctrl.focusLili(620 * durScale);
+        return;
+      }
+      const preset = OBJECT_CAMERAS[zoomTarget] || VIEW_CAMERAS[viewMode];
       const fit = getResponsivePreset(preset, w, h);
       ctrl.transitionTo(fit.pos, fit.target, 620 * durScale);
     } else if (prevZoom && savedCamRef.current && !viewChanged) {
@@ -473,12 +480,20 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     camera.position.copy(initFit.pos);
 
     const initQuality = getInitialQualityProfile(width);
-    const renderer = new THREE.WebGLRenderer({
-      antialias: initQuality.tier !== 'low',
-      alpha: true,
-      stencil: true,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: initQuality.tier !== 'low',
+        alpha: true,
+        stencil: true,
+        powerPreference: 'high-performance',
+      });
+    } catch (error) {
+      console.warn('Room renderer could not start', error);
+      const failureFrame = requestAnimationFrame(() => setGraphicsError('The 3D room could not start. Reload the page to try again.'));
+      return () => cancelAnimationFrame(failureFrame);
+    }
+    const sceneStart = performance.now();
     renderer.setSize(width, height);
     renderer.setPixelRatio(initQuality.pixelRatio);
     renderer.shadowMap.enabled = true;
@@ -490,7 +505,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     renderer.toneMappingExposure = 1.0;
     container.appendChild(renderer.domElement);
 
-    const qualityMonitor = createAdaptiveQualityMonitor(renderer, initQuality);
+    const qualityMonitor = createAdaptiveQualityMonitor(initQuality, width);
     container.dataset.qualityTier = initQuality.tier;
     container.dataset.shadowSize = String(initQuality.shadowMapSize);
     container.dataset.dpr = String(initQuality.pixelRatio);
@@ -510,6 +525,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     controls.minPolarAngle = 0.48;
     controls.maxPolarAngle = Math.PI / 2 - 0.12;
     controls.target.copy(initFit.target);
+
+    const restoreRoomFocus = (previous: HTMLElement | null) => {
+      const target = previous?.isConnected && previous !== document.body && !previous.closest('[inert]')
+        ? previous : document.querySelector<HTMLElement>('.hud-index-btn');
+      target?.focus({ preventScroll: true });
+    };
+
+    const getCameraSnapshot = () => ({
+      pos: camera.position.clone(),
+      target: controls.target.clone(),
+    });
 
     const camAnim = {
       active: false,
@@ -629,6 +655,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     // ================= 2. FAR WALL (Z = 0) + GRAND WIDE FRANKFURT WINDOW =================
     const wallThick = 0.14;
+    const wallGeometries = new Map<string, RoundedBoxGeometry>();
     const addWallPart = (
       group: THREE.Group,
       x0: number,
@@ -639,7 +666,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       z1: number,
       mat = mPlaster
     ) => {
-      const geo = new RoundedBoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), 2, 0.015);
+      const dimensions = [Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)] as const;
+      const key = dimensions.map(value => value.toFixed(5)).join('/');
+      let geo = wallGeometries.get(key);
+      if (!geo) {
+        geo = new RoundedBoxGeometry(...dimensions, 2, .015);
+        wallGeometries.set(key, geo);
+      }
       const mesh = castRec(new THREE.Mesh(geo, mat), true, true);
       mesh.position.set(rx((x0 + x1) / 2), (y0 + y1) / 2, rz((z0 + z1) / 2));
       group.add(mesh);
@@ -686,6 +719,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     windowPortalMask.renderOrder = 1;
     windowGroup.add(windowPortalMask);
 
+    const exteriorScale = { high: 1, balanced: .75, low: .55 };
     const maxAniso = Math.min(initQuality.maxAnisotropy, renderer.capabilities.getMaxAnisotropy());
     const makeExteriorLayer = (
       cw: number,
@@ -698,8 +732,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       transparent: boolean
     ) => {
       const canvas = document.createElement('canvas');
-      canvas.width = cw;
-      canvas.height = ch;
+      canvas.width = Math.round(cw * exteriorScale[initQuality.tier]);
+      canvas.height = Math.round(ch * exteriorScale[initQuality.tier]);
       const ctx = canvas.getContext('2d')!;
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -722,7 +756,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(rx(2.98), yCenter, rz(zRoom));
       mesh.renderOrder = order;
-      return { canvas, ctx, tex, geo, mat, mesh };
+      return { canvas, ctx, tex, geo, mat, mesh, cw, ch };
     };
 
     const exteriorParallaxGroup = new THREE.Group();
@@ -879,14 +913,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     booksGallery.galleryGroup.children.forEach((frame, slot) => frame.traverse(part => { part.userData.gallerySlot = slot; }));
     updateGalleryPrints.current = (prints, selected) => {
       for (let slot = 0; slot < 6; slot++) {
-        const print = prints.find(item => item.slot === slot);
-        booksGallery.setPrint(slot, print, slot === selected && !!print?.detailUrl);
+        const focused = slot === selected;
+        const print = prints.find(item => item.slot === slot) ?? (focused ? fallbackPrints[slot] : undefined);
+        booksGallery.setPrint(slot, print, focused);
       }
     };
     let hitFrame: number | undefined;
-    let gallerySaved: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    let gallerySaved: ReturnType<typeof getCameraSnapshot> | null = null;
     let gallerySlot: number | undefined;
     let galleryReturning = false;
+    let galleryAccessFocus: HTMLElement | null = null;
     let galleryAwaiting = false;
 
     wallLeftGroup.add(booksGallery.chimneyShelvesGroup);
@@ -995,7 +1031,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         const shell = new THREE.Group();
         shell.userData.giftSlot = gift.slot;
         shell.position.set(...position);
-        const yaw = gift.slot === 'cabinet' || gift.slot === 'poster' ? -Math.PI / 2 : gift.slot === 'console' ? Math.PI : 0;
+        const yaw = gift.slot === 'cabinet' || gift.slot === 'poster' ? -Math.PI / 2 : gift.slot === 'console' || gift.slot === 'bookshelf' ? Math.PI : 0;
         shell.rotation.y = yaw + THREE.MathUtils.degToRad(gift.rotation ?? 0);
         shell.scale.setScalar((gift.scale ?? 1) * giftSlotScale(gift.slot));
         shell.add(prop.group);
@@ -1020,7 +1056,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           if (gift.slot === 'cabinet') openCabinet();
           else {
             const target = new THREE.Vector3(...position).add(new THREE.Vector3(0, .13, 0));
-            const offset = gift.slot === 'console' ? new THREE.Vector3(.025,.88,-2.05)
+            const offset = gift.slot === 'console' || gift.slot === 'bookshelf' ? new THREE.Vector3(.025,.88,-2.05)
               : gift.slot === 'poster' ? new THREE.Vector3(-1.6,.18,.2) : new THREE.Vector3(1.05,.94,1.8);
             // Preview framing is intentional here and never used for ordinary visitors.
             controls.minDistance = .7;
@@ -1038,15 +1074,19 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
     let hitGiftId: string | undefined;
     let monitorPhase: MonitorVisit = 'idle';
-    let monitorSaved: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    let monitorSaved: ReturnType<typeof getCameraSnapshot> | null = null;
     let monitorLight = 0;
     let monitorCutout = false;
     let monitorTransform = '';
     let cabinetPhase: 'closed' | 'approach' | 'open' | 'return' = 'closed';
-    let cabinetSaved: { position: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    let cabinetSaved: (ReturnType<typeof getCameraSnapshot> & { fov: number }) | null = null;
     let cabinetAccessFocus: HTMLElement | null = null;
     let leafAmount = 0;
     let leafMotion = { from: 0, to: 0, started: 0, duration: 1 };
+    let cabinetLens: { from: number; to: number; started: number; duration: number } | null = null;
+    let letterAmount = 0;
+    let envelopeHighlighted = false;
+    let waitingVisible = true;
 
     // ================= 5. WIDE NEAR WALL (Z = 6.20): TV CONSOLE, TURNTABLE, SPIDEY, BOOKCASE =================
     addWallPart(wallNearGroup, -wallThick, 0, D, DUCT_X, H, D + wallThick);
@@ -1156,25 +1196,34 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     plants.shelfPlant.position.set(rx(2.24), 2.09, rz(6.04));
     wallNearGroup.add(plants.shelfPlant);
 
-    const spideyGroup = new THREE.Group();
-    spideyGroup.position.set(rx(2.64), 2.1, rz(6.04));
-    const mSpideyRed = new THREE.MeshStandardMaterial({ color: '#C93632', roughness: 0.55 });
-    const mSpideyBlue = new THREE.MeshStandardMaterial({ color: '#28456E', roughness: 0.62 });
-    const spLegs = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.145, 0.088, 0.115, 2, 0.025), mSpideyBlue));
-    spLegs.position.y = 0.044;
-    const spTorso = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.12, 0.098, 2, 0.025), mSpideyRed));
-    spTorso.position.y = 0.13;
-    const spHead = castRec(new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), mSpideyRed));
-    spHead.position.y = 0.24;
-    const mEyeWhite = new THREE.MeshBasicMaterial({ color: '#FFFDF8' });
-    const spEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), mEyeWhite);
-    spEyeL.scale.set(1.2, 0.85, 0.5);
-    spEyeL.position.set(-0.032, 0.25, -0.07);
-    const spEyeR = spEyeL.clone();
-    spEyeR.position.x = 0.032;
-    spideyGroup.add(spLegs, spTorso, spHead, spEyeL, spEyeR);
-    wallNearGroup.add(spideyGroup);
-    tagHotspot(spideyGroup, 'spiderman');
+    const collectible = createShelfAcrobat(
+      new THREE.Vector3(rx(2.64), 2.088, rz(6.04)),
+      new THREE.Vector3(rx(2.64), ROOM_H - .085, rz(6.16)),
+    );
+    roomRoot.add(collectible.actor, collectible.web);
+    const collectibleHit = new THREE.Mesh(
+      new THREE.SphereGeometry(.129, 8, 6), new THREE.MeshBasicMaterial({ visible: false }),
+    );
+    collectibleHit.position.y = .094;
+    collectible.actor.add(collectibleHit);
+    tagHotspot(collectibleHit, 'spiderman');
+    const activateCollectible = () => {
+      const current = stateRef.current;
+      if (current.hasOverlay || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle' || !wallNearGroup.visible) return;
+      if (collectible.activate(camera, current.reducedMotion)) setCollectiblePlaying(true);
+    };
+
+    const stopCollectible = () => {
+      if (!collectible.active) return;
+      collectible.reset();
+      renderer.shadowMap.needsUpdate = true;
+      setCollectiblePlaying(false);
+    };
+    const collectibleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !collectible.active) return;
+      stopCollectible();
+    };
+    window.addEventListener('keydown', collectibleEscape);
 
     // Tall Solid-Oak Bookcase (x 0.52..1.40, z 5.82..6.18) with curated books & opal accent lamp
     wallNearGroup.add(booksGallery.bookcaseGroup);
@@ -1296,6 +1345,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           && !object.material.transparent && object.material.colorWrite) liliOccluders.push(object);
       });
     }
+    lighting.lanternGroup.traverse(object => { if (object instanceof THREE.Mesh) liliOccluders.push(object); });
     const liliCanInteract = () => {
       const state = stateRef.current;
       return isActiveRef.current && pageVisibleRef.current && !state.hasOverlay
@@ -1359,6 +1409,29 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       shadowMapSize: initQuality.shadowMapSize,
     });
 
+    const applyGraphics = (profile: QualityProfile) => {
+      if (renderer.getPixelRatio() !== profile.pixelRatio) renderer.setPixelRatio(profile.pixelRatio);
+      atmosphere.setShadowResolution(profile.shadowMapSize);
+      const scale = exteriorScale[profile.tier];
+      let repaint = false;
+      for (const layer of [extSky, extFar, extMid, extFore]) {
+        const width = Math.round(layer.cw * scale);
+        const height = Math.round(layer.ch * scale);
+        if (layer.canvas.width === width && layer.canvas.height === height) continue;
+        layer.tex.dispose();
+        layer.canvas.width = width;
+        layer.canvas.height = height;
+        repaint = true;
+      }
+      if (repaint) paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember);
+      container.dataset.qualityTier = profile.tier;
+      container.dataset.dpr = String(profile.pixelRatio);
+      container.dataset.shadowSize = String(profile.shadowMapSize);
+    };
+    const stopGraphicsPreference = onGraphicsPreferenceChange(() => {
+      applyGraphics(qualityMonitor.setPreference(getGraphicsPreference(), container.clientWidth || window.innerWidth));
+    });
+
     // ================= RAYCASTING & ACCIDENTAL-CLICK GUARD =================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -1371,7 +1444,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const hoverScaleTargets: Partial<Record<HotspotId, THREE.Object3D>> = {
       telescope: telescopeGroup,
       turntable: turntableGroup,
-      spiderman: spideyGroup,
       lili: liliGroup,
     };
 
@@ -1415,8 +1487,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         return;
       }
       const target = getHitHotspot(e.clientX, e.clientY);
-      const hit = target === 'tv-power' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' || target === 'desk-monitor' ? null : target;
-      renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
+      const hit = target === 'tv-power' || target === 'spiderman' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' || target === 'desk-monitor' ? null : target;
+      renderer.domElement.style.cursor = target && target !== 'spiderman' ? 'pointer' : 'grab';
       hoveredIdRef.current = hit;
       if (hit) {
         setHoveredInfo({ id: hit, x: e.clientX, y: e.clientY });
@@ -1466,11 +1538,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (monitorPhase !== 'idle') return;
       if (cabinetPhase !== 'closed') {
         if (cabinetPhase === 'open' && hit === 'gift-miniature' && hitGiftId) {
-          setLetterOpen(false);
+          showCabinetLetter(false);
           setCabinetSelection(hitGiftId);
         } else if (cabinetPhase === 'open' && hit === 'gift-letter') {
           setCabinetSelection(null);
-          setLetterOpen(open => !open);
+          showCabinetLetter(!letterOpenRef.current);
         }
         return;
       }
@@ -1483,6 +1555,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         else if (hit === 'gift-cabinet' || hit === 'gift-miniature' || hit === 'gift-letter') openCabinet();
         else if (hit === 'desk-monitor') openMonitor();
         else if (hit === 'gift-placed') setPlacedGift(hitGiftId ? placedEntries.get(hitGiftId) : undefined);
+        else if (hit === 'spiderman') activateCollectible();
         else onSelectRef.current(hit);
       }
     };
@@ -1511,7 +1584,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     renderer.domElement.addEventListener('pointerleave', handlePointerLeave);
     renderer.domElement.addEventListener('wheel', handleWheel, { passive: true });
 
+    let liliPreviousMin: number | undefined;
     const transitionTo = (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number, television = false, gallery = false) => {
+      if (stateRef.current.zoomTarget !== 'lili' && liliPreviousMin !== undefined) {
+        controls.minDistance = liliPreviousMin;
+        liliPreviousMin = undefined;
+      }
       camAnim.television = television || gallery;
       camAnim.tvArc = television && Math.max(camera.position.z, pos.z) > tvScreen.position.z
         ? (camera.position.x + pos.x < 0 ? -1 : 1) * 1.65 : 0;
@@ -1571,7 +1649,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
           current.hasOverlay || current.zoomTarget || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       monitorReturnFocus.current = document.activeElement === monitorLaunchRef.current;
-      monitorSaved = { position: camera.position.clone(), target: controls.target.clone() };
+      monitorSaved = getCameraSnapshot();
       monitorPhase = 'approach';
       const duration = current.reducedMotion ? 0 : 940;
       controls.enabled = false;
@@ -1587,7 +1665,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       monitorPhase = 'return';
       setMonitorVisit('return');
       const duration = stateRef.current.reducedMotion ? 0 : 940;
-      transitionTo(monitorSaved.position, monitorSaved.target, duration, false, true);
+      transitionTo(monitorSaved.pos, monitorSaved.target, duration, false, true);
     }
 
     function finishMonitor() {
@@ -1658,31 +1736,43 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
     window.addEventListener('keydown', monitorEscape);
 
+    function setCabinetLens(fov: number, duration: number) {
+      if (duration > 0) cabinetLens = { from: camera.fov, to: fov, started: performance.now(), duration };
+      else {
+        cabinetLens = null;
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+    }
     function frameCabinet(duration: number) {
       const w = container?.clientWidth || window.innerWidth;
       const h = container?.clientHeight || window.innerHeight;
-      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      const horizontal = CABINET_VIEW.width / (2 * tangent * (w / h) * .78);
-      const vertical = CABINET_VIEW.height / (2 * tangent * .80);
-      const face = giftCabinet.worldAt(new THREE.Vector3(0, CABINET_CENTER, .33));
-      const position = face.clone().add(new THREE.Vector3(-Math.max(horizontal, vertical), 1.25, 0));
+      const aspect = w / h;
+      const portrait = aspect < .85;
+      const fov = portrait ? 65 : 52;
+      const tangent = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+      const horizontal = CABINET_VIEW.width / (2 * tangent * aspect * (portrait ? .81 : .76));
+      const vertical = CABINET_VIEW.height / (2 * tangent * .77);
+      const face = giftCabinet.worldAt(new THREE.Vector3(portrait ? -.11 : .04, CABINET_CENTER, .24));
+      const position = face.clone().add(new THREE.Vector3(-Math.max(horizontal, vertical), .38, portrait ? .72 : .78));
+      setCabinetLens(fov, duration);
       transitionTo(position, face, duration, false, true);
     }
-    function animateCabinetDoors(to: number, duration: number) {
-      leafMotion = { from: leafAmount, to, started: performance.now(), duration: Math.max(1, duration) };
+    function animateCabinetDoors(to: number, duration: number, delay = 0) {
+      leafMotion = { from: leafAmount, to, started: performance.now() + delay, duration: Math.max(1, duration) };
     }
     function openCabinet() {
       const current = stateRef.current;
       if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || gallerySaved || galleryReturning ||
           current.hasOverlay || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       cabinetAccessFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      cabinetSaved = { position: camera.position.clone(), target: controls.target.clone() };
+      cabinetSaved = { ...getCameraSnapshot(), fov: camera.fov };
       cabinetPhase = 'approach';
-      const duration = current.reducedMotion ? 0 : 1220;
+      const duration = current.reducedMotion ? 0 : 1370;
       frameCabinet(duration);
-      animateCabinetDoors(1, duration * .88);
+      animateCabinetDoors(1, duration * .84, duration * .11);
       setPlacedGift(undefined);
-      setLetterOpen(false);
+      showCabinetLetter(false);
       setCabinetPage(0);
       setCabinetSelection(null);
       setCabinetVisit(true);
@@ -1690,26 +1780,32 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     function closeCabinet() {
       if (!cabinetSaved || cabinetPhase === 'return') return;
       cabinetPhase = 'return';
+      showCabinetLetter(false);
       setCabinetReady(false);
       setCabinetSelection(null);
-      const duration = stateRef.current.reducedMotion ? 0 : 1160;
+      const duration = stateRef.current.reducedMotion ? 0 : 1270;
       animateCabinetDoors(0, duration * .78);
-      transitionTo(cabinetSaved.position, cabinetSaved.target, duration, false, true);
+      setCabinetLens(cabinetSaved.fov, duration);
+      transitionTo(cabinetSaved.pos, cabinetSaved.target, duration, false, true);
     }
     function finishCabinet() {
       if (cabinetPhase === 'closed') return;
       cabinetPhase = 'closed';
+      if (cabinetSaved) setCabinetLens(cabinetSaved.fov, 0);
       cabinetSaved = null;
+      showCabinetLetter(false);
+      letterAmount = 0;
+      envelopeHighlighted = false;
+      giftCabinet.setLetter(0, false);
       animateCabinetDoors(0, 0);
       leafAmount = 0;
       giftCabinet.setOpen(0);
       setCabinetVisit(false);
       setCabinetReady(false);
       setCabinetSelection(null);
-      if (cabinetAccessFocus?.isConnected) cabinetAccessFocus.focus({ preventScroll: true });
+      restoreRoomFocus(cabinetAccessFocus);
       cabinetAccessFocus = null;
     }
-    cabinetControl.current = { open: openCabinet, close: closeCabinet, cancel: finishCabinet };
     function projectCabinetTags() {
       const rect = container!.getBoundingClientRect();
       camera.updateMatrixWorld();
@@ -1717,18 +1813,23 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         const ndc = giftCabinet.worldAt(point).project(camera);
         return { x: (.5 + ndc.x / 2) * rect.width, y: (.5 - ndc.y / 2) * rect.height };
       }
-      setLetterPoint(project(new THREE.Vector3(0, 2.32, -.19)));
-      setCabinetPoints(Array.from({ length: 9 }, (_, index) => {
+      setLetterPoint(project(giftCabinet.envelopePoint));
+      setCabinetPoints(Array.from({ length: CABINET_GIFTS_PER_PAGE }, (_, index) => {
         const point = cabinetShelfPoint(index);
         point.y -= .116;
         point.z += .09;
         return project(point);
       }));
     }
+    const stepBackCabinet = () => {
+      if (letterOpenRef.current) showCabinetLetter(false);
+      else closeCabinet();
+    };
+    cabinetControl.current = { open: openCabinet, close: stepBackCabinet, cancel: finishCabinet };
     const cabinetEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && cabinetPhase !== 'closed') {
+      if (event.key === 'Escape' && !event.repeat && cabinetPhase !== 'closed') {
         event.preventDefault();
-        closeCabinet();
+        stepBackCabinet();
       }
     };
     window.addEventListener('keydown', cabinetEscape);
@@ -1736,7 +1837,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const galleryBounds = new THREE.Box3().setFromObject(booksGallery.galleryGroup);
     const openGallery = (slot?: number, immediate = false) => {
       if (monitorPhase !== 'idle' || cabinetPhase !== 'closed' || galleryReturning || stateRef.current.tvVisit !== 'idle' || stateRef.current.notebookVisit !== 'idle' || stateRef.current.hasOverlay) return;
-      if (!gallerySaved) gallerySaved = { position: camera.position.clone(), target: controls.target.clone() };
+      if (!gallerySaved) {
+        galleryAccessFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        gallerySaved = getCameraSnapshot();
+      }
       gallerySlot = slot;
       const frame = slot === undefined ? undefined : booksGallery.galleryGroup.children[slot];
       const center = frame ? frame.getWorldPosition(new THREE.Vector3()) : galleryBounds.getCenter(new THREE.Vector3());
@@ -1773,14 +1877,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
     };
     function closeGallery() {
-      if (!gallerySaved) return;
+      if (!gallerySaved || galleryAwaiting) return;
       if (gallerySlot !== undefined) { openGallery(); return; }
       const old = gallerySaved;
       gallerySaved = null;
       galleryReturning = true;
       galleryAwaiting = false;
       setGalleryView(null);
-      transitionTo(old.position, old.target, stateRef.current.reducedMotion ? 0 : 1140, false, true);
+      transitionTo(old.pos, old.target, stateRef.current.reducedMotion ? 0 : 1140, false, true);
     }
     function cancelGallery() {
       if (!gallerySaved && !galleryReturning) return;
@@ -1793,7 +1897,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     galleryControl.current = { open: openGallery, back: closeGallery, cancel: cancelGallery };
     const requestGallery = () => openGallery();
     const galleryEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && gallerySaved) { event.preventDefault(); closeGallery(); }
+      if (event.key === 'Escape' && !event.repeat && gallerySaved) { event.preventDefault(); closeGallery(); }
     };
     window.addEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
     window.addEventListener('keydown', galleryEscape);
@@ -1993,11 +2097,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       };
     }
 
-    const getCameraSnapshot = () => ({
-      pos: camera.position.clone(),
-      target: controls.target.clone(),
-    });
-
     const projVec = new THREE.Vector3();
     const projectHotspot = (id: HotspotId): { x: number; y: number } | null => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -2010,13 +2109,57 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       };
     };
 
+    const liliVisitLight = new THREE.PointLight('#f8dfc7', 0, 1.65, 2);
+    liliVisitLight.visible = false;
+    scene.add(liliVisitLight);
+    let framedLiliAt: THREE.Vector3 | undefined;
+    const visibilityRay = new THREE.Raycaster();
+    function focusLili(durationMs: number) {
+      const body = liliAgent.worldPos;
+      const low = lili.anim.state === 'sleep' || lili.anim.state === 'lie' || lili.anim.state === 'settle_sleep';
+      const portrait = camera.aspect < .85;
+      const subjectHeight = low ? .10 : lili.anim.state === 'sit' ? .14 : .17;
+      const focus = body.clone().add(new THREE.Vector3(0, subjectHeight, 0));
+      const head = new THREE.Vector3();
+      const back = new THREE.Vector3();
+      lili.getPettingPoints(head, back);
+      if (head.distanceTo(body) < .5) focus.lerp(head, .22);
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const distance = Math.max(.94, (low ? .55 : .47) / (2 * tangent * camera.aspect * .76));
+      const heading = Math.atan2(-body.z, -body.x);
+      let best = Infinity;
+      let position = focus.clone().add(new THREE.Vector3(distance, .6, 0));
+      roomRoot.updateMatrixWorld(true);
+      for (const turn of [0, .52, -.52, 1.05, -1.05, 1.58, -1.58]) {
+        const angle = heading + turn;
+        const candidate = focus.clone().add(new THREE.Vector3(Math.cos(angle) * distance,
+          distance * (low ? .59 : .43), Math.sin(angle) * distance));
+        if (Math.abs(candidate.x) > ROOM_W / 2 - .09 || Math.abs(candidate.z) > ROOM_D / 2 - .09) continue;
+        let score = Math.abs(turn);
+        for (const point of [focus, head, back]) {
+          if (point.distanceTo(body) > .52) continue;
+          const ray = point.clone().sub(candidate);
+          visibilityRay.far = Math.max(.01, ray.length() - .025);
+          visibilityRay.set(candidate, ray.normalize());
+          if (visibilityRay.intersectObjects(liliOccluders, false).length) score += 12;
+        }
+        if (score < best) { best = score; position = candidate; }
+      }
+      liliPreviousMin ??= controls.minDistance;
+      controls.minDistance = .64;
+      framedLiliAt = body.clone();
+      // Reserve the bottom of the portrait for visitor controls.
+      if (portrait) focus.y -= distance * tangent * .23;
+      transitionTo(position, focus, durationMs);
+    }
+
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
       if (w <= 0 || h <= 0) return;
       const asp = w / Math.max(1, h);
-      camera.fov = asp < 0.85 ? 42 : 35;
+      if (cabinetPhase === 'closed') camera.fov = asp < 0.85 ? 42 : 35;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
       if (stateRef.current.notebookVisit === 'open') {
@@ -2028,6 +2171,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (monitorPhase === 'open') frameMonitor(0);
       else if (monitorPhase === 'approach') frameMonitor(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
       if (cabinetPhase === 'open') { frameCabinet(0); projectCabinetTags(); }
+      else if (cabinetPhase === 'approach') frameCabinet(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
       controls.rotateSpeed = w < 768 ? 0.72 : 0.85;
       controls.maxDistance = asp < 0.95 ? 24 : asp > 1.85 || h < 480 ? 16.5 : 14.2;
       if (
@@ -2045,14 +2189,47 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         transitionTo(fit.pos, fit.target, 0);
       }
       if (stateRef.current.zoomTarget === 'tv' && !camAnim.active) focusTv(0);
+      if (stateRef.current.zoomTarget === 'lili') focusLili(0);
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
 
     // ================= ANIMATION LOOP (PAUSED AT 0% CPU IN 2D OR INACTIVE TAB!) =================
+    let lastLiliStatus = '';
     let rafId = 0;
+    let characterLoadFrame = 0;
     let disposed = false;
+    let catPhysics: Awaited<ReturnType<typeof import('../engine/physics/ZuckerwatteFloorPhysics').createZuckerwatteFloorPhysics>> | undefined;
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('catPhysics') === '1') {
+      void import('../engine/physics/ZuckerwatteFloorPhysics').then(({ createZuckerwatteFloorPhysics }) => {
+        if (disposed) return;
+        return createZuckerwatteFloorPhysics({
+          floor: floorTop, rug: rugMesh, bed: cozyBed.bed, loungeChair: lounge.chair,
+          footstool: lounge.stool, desk: writingDesk.desk, deskChair: dChair, sideTable: sideTableStem,
+        }).then(physics => {
+          if (disposed) physics.dispose();
+          else {
+            catPhysics = physics;
+            liliAgent.floorMotion = physics.move;
+          }
+        });
+      }).catch((error: unknown) => {
+        if (!disposed) console.warn('Zuckerwatte physics unavailable. Using the existing walk.', error);
+      });
+    }
+
+    const sceneBuiltMs = Math.round(performance.now() - sceneStart);
     let compiledReady = false;
+    let contextLost = false;
+    let diagnostics: ReturnType<typeof import('../lib/roomPerformanceDiagnostics').createRoomPerformanceDiagnostics> | undefined;
+    if (import.meta.env.DEV) {
+      void import('../lib/roomPerformanceDiagnostics').then(({ createRoomPerformanceDiagnostics }) => {
+        if (disposed) return;
+        diagnostics = createRoomPerformanceDiagnostics(renderer);
+        diagnostics.mark(`Scene built in ${sceneBuiltMs} ms`);
+        if (compiledReady) diagnostics.mark('First room frame already visible');
+      });
+    }
     let needsImmediateSnap = true;
     let lastTvDraw = -1;
     let lastWallMask = -1;
@@ -2062,20 +2239,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     let lastLiliSpot: LiliSpot | null = null;
     let lastPhaseRendered: TimePhase | null = null;
     let lastFrameMs = performance.now();
+    let lastScheduleMs = lastFrameMs;
     const camOffset = new THREE.Vector3();
     const startMs = performance.now();
 
     const renderSingleFrame = (immediate = false) => {
       const nowMs = performance.now();
       const rawDtMs = nowMs - lastFrameMs;
-      if (!immediate) {
-        qualityMonitor.recordFrame(rawDtMs);
-        const curProfile = qualityMonitor.getProfile();
-        if (container.dataset.qualityTier !== curProfile.tier) {
-          container.dataset.qualityTier = curProfile.tier;
-          container.dataset.dpr = String(curProfile.pixelRatio);
-        }
-      }
       const dt = Math.min(0.05, Math.max(0.001, rawDtMs / 1000));
       lastFrameMs = nowMs;
       const t = (nowMs - startMs) / 1000;
@@ -2118,10 +2288,25 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         controls.update();
       }
 
-      if (finishedGalleryReturn) galleryReturning = false;
+      if (finishedGalleryReturn) {
+        galleryReturning = false;
+        restoreRoomFocus(galleryAccessFocus);
+        galleryAccessFocus = null;
+      }
       if (!camAnim.active && monitorPhase === 'approach') { monitorPhase = 'open'; setMonitorVisit('open'); }
       if (!camAnim.active && monitorPhase === 'return') finishMonitor();
-
+      if (cabinetLens) {
+        const progress = reduced ? 1 : THREE.MathUtils.clamp((nowMs - cabinetLens.started) / cabinetLens.duration, 0, 1);
+        camera.fov = THREE.MathUtils.lerp(cabinetLens.from, cabinetLens.to, progress * progress * (3 - 2 * progress));
+        camera.updateProjectionMatrix();
+        if (progress === 1) cabinetLens = null;
+      }
+      const waiting = waitingForGift.current;
+      if (waitingVisible !== waiting) {
+        waitingVisible = waiting;
+        giftCabinet.setWaiting(waiting);
+        renderer.shadowMap.needsUpdate = true;
+      }
       if (!camAnim.active && cabinetPhase === 'approach') {
         cabinetPhase = 'open';
         projectCabinetTags();
@@ -2130,6 +2315,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (!camAnim.active && cabinetPhase === 'return') finishCabinet();
 
       if (cabinetPhase !== 'closed') {
+        const desiredLetter = letterOpenRef.current ? 1 : 0;
+        const nextLetter = reduced ? desiredLetter : THREE.MathUtils.damp(letterAmount, desiredLetter, 7.3, dt);
+        const highlighted = highlightEnvelope.current && !letterOpenRef.current;
+        if (Math.abs(letterAmount - nextLetter) > .0001 || envelopeHighlighted !== highlighted) {
+          letterAmount = nextLetter;
+          envelopeHighlighted = highlighted;
+          giftCabinet.setLetter(letterAmount, highlighted);
+          renderer.shadowMap.needsUpdate = true;
+        }
         const a = reduced ? 1 : THREE.MathUtils.clamp((nowMs - leafMotion.started) / leafMotion.duration, 0, 1);
         const nextAmount = THREE.MathUtils.lerp(leafMotion.from, leafMotion.to, a * a * (3 - 2 * a));
         if (nextAmount !== leafAmount) {
@@ -2147,7 +2341,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       for (const gift of placedRoot.children) {
         const slot = gift.userData.giftSlot;
         gift.visible = slot === 'sill' || slot === 'desk' ? wallFarGroup.visible
-          : slot === 'console' ? wallNearGroup.visible
+          : slot === 'console' || slot === 'bookshelf' ? wallNearGroup.visible
           : slot === 'cabinet' || slot === 'poster' ? wallRightGroup.visible : true;
       }
 
@@ -2289,7 +2483,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const targetArmAngle = st.isPlayingMusic ? 0.32 : 0.0;
       tonearmPivot.rotation.y += (targetArmAngle - tonearmPivot.rotation.y) * (reduced ? 1 : Math.min(1, dt * 3.5));
 
-      spideyGroup.visible = !st.spideySwinging;
+      const collectibleDt = THREE.MathUtils.clamp(rawDtMs / 1000, .001, .09);
+      const collectibleWasActive = collectible.active;
+      if (collectible.update(collectibleDt, camera, reduced)) renderer.shadowMap.needsUpdate = true;
+      if (collectibleWasActive && !collectible.active) setCollectiblePlaying(false);
+      collectible.actor.visible = wallNearGroup.visible || collectible.active;
+      collectibleHit.visible = wallNearGroup.visible && !collectible.active;
 
       // Subtle damped hover/focus scale breath on discrete interactive 3D objects
       const activeHover = hoveredIdRef.current;
@@ -2324,6 +2523,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const catDt = catElapsed / catSteps;
       const advanceLili = () => {
         const previousYaw = liliAgent.yaw;
+        liliAgent.timePhase = st.timePhase;
         if (!import.meta.env.DEV || labAutonomous) liliAgent.update(catDt, lili.anim, st.liliAction, reduced, canInteract);
         if (import.meta.env.DEV && labTransition) {
           labTransition.remaining -= catDt;
@@ -2336,14 +2536,33 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         lili.anim.setMotionContext(Math.atan2(Math.sin(turn), Math.cos(turn)) / catDt,
           liliAgent.activity === 'window_watching', liliAgent.wakeProgress, liliAgent.routeYaw);
       };
+      const catAction = (): LiliAction => st.liliAction === 'idle' && liliAgent.activity === 'playing' ? 'play' : st.liliAction;
       for (let i = 1; i < catSteps; i++) {
         advanceLili();
-        lili.update(t, catDt, st.liliAction, reduced, false);
+        lili.update(t, catDt, catAction(), reduced, false);
       }
       advanceLili();
       liliGroup.position.copy(liliAgent.worldPos);
       liliGroup.rotation.y = liliAgent.yaw;
       liveLiliPosRef.current.copy(liliAgent.worldPos);
+      const viewingCat = st.zoomTarget === 'lili';
+      if (viewingCat) {
+        const status = liliAgent.getStatusLine(lili.anim);
+        if (status !== lastLiliStatus) {
+          lastLiliStatus = status;
+          onLiliStatus(status);
+        }
+        // Keep the frame still while the cat moves. Reframe only after
+        // she settles at a different location.
+        if (!camAnim.active && liliAgent.stationary &&
+          framedLiliAt && framedLiliAt.distanceToSquared(liliAgent.worldPos) > .36) focusLili(reduced ? 0 : 780);
+      }
+      liliVisitLight.intensity = viewingCat && (st.timePhase === 'midnight' || st.timePhase === 'twilight') ? .62 : 0;
+      liliVisitLight.visible = liliVisitLight.intensity > 0;
+      if (liliVisitLight.visible) {
+        liliVisitLight.position.copy(liliAgent.worldPos).lerp(camera.position, .30);
+        liliVisitLight.position.y += .16;
+      }
 
       // Optimize skeletal GPU updates when Lili is outside the camera frustum without breaking logical state
       camera.updateMatrixWorld();
@@ -2354,7 +2573,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const liliInView = liliFrustum.intersectsSphere(liliBounds);
       const updateLiliRig = liliInView || immediate || ++offscreenAnimSkip >= 4;
       if (updateLiliRig) offscreenAnimSkip = 0;
-      lili.update(t, catDt, st.liliAction, reduced, updateLiliRig);
+      lili.update(t, catDt, catAction(), reduced, updateLiliRig);
       if (updateLiliRig) catShadow.update(liliAgent.worldPos, liliAgent.yaw,
         lili.anim.state === 'sleep' || lili.anim.state === 'lie', catContact);
 
@@ -2407,6 +2626,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         writingDesk.monitor.update(monitorLight, monitorCutout);
       }
       renderer.render(scene, camera);
+      if (import.meta.env.DEV) diagnostics?.sample(rawDtMs, qualityMonitor.getProfile());
     };
 
     // Dev-only debug toggle (Shift+D) and inspection controller (stripped completely from production builds!)
@@ -2423,6 +2643,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
     const placeCat = (node: string) => {
       liliAgent = new LiliBehaviorAgent(node, catSurfaces);
+      liliAgent.floorMotion = catPhysics?.move;
       lili.anim.setState('stand');
     };
     const labPose = (state: LiliAnimState, posture?: SleepPosture) => {
@@ -2487,6 +2708,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           liliAgent.commandGoToNode(liliAgent.currentNodeId, 'sitting_observing');
         },
       };
+      (window as Window & { __spideyDebug?: unknown }).__spideyDebug = {
+        snapshot: collectible.debug,
+        screenPoint: () => projectHotspot('spiderman'),
+      };
       (window as Window & { __roomMonitor?: unknown }).__roomMonitor = {
         state: () => ({ phase: monitorPhase, powered: monitorPowerRef.current, position: camera.position.toArray(), target: controls.target.toArray() }),
         point: () => {
@@ -2496,7 +2721,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         },
       };
       (window as Window & { __giftCabinet?: unknown }).__giftCabinet = {
-        state: () => ({ phase: cabinetPhase, open: leafAmount, position: camera.position.toArray(), target: controls.target.toArray() }),
+        state: () => ({ phase: cabinetPhase, open: leafAmount, fov: camera.fov, position: camera.position.toArray(), target: controls.target.toArray() }),
         point: () => {
           const rect = container.getBoundingClientRect();
           const point = giftCabinet.worldAt(new THREE.Vector3(0, 1.45, .405)).project(camera);
@@ -2516,6 +2741,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         getState: () => ({ ...liliAgent.getDebugSnapshot(lili.anim), sleepPosture: lili.anim.sleepPosture }),
         lab: labRef.current,
         place: placeCat,
+        floorPhysics: () => catPhysics?.snapshot(),
+        probeFloorWalk: (x: number, z: number) => liliAgent.probeFloorWalk(x, z),
         support: catSurfaces,
         getPettingPoints: () => petting.projectPoints(),
         contacts: () => ['footFL_016', 'footFR_025', 'footBL_06', 'footBR_029'].map(name => {
@@ -2555,20 +2782,32 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     }
 
     const animate = () => {
-      if (disposed || !isActiveRef.current || !pageVisibleRef.current) {
+      if (disposed || contextLost || !isActiveRef.current || !pageVisibleRef.current) {
         rafId = 0;
         return;
       }
       rafId = requestAnimationFrame(animate);
       const snap = needsImmediateSnap;
+      const now = performance.now();
+      const navigating = camAnim.active || activePointers.size > 0;
+      if (!snap) {
+        const updated = qualityMonitor.recordFrame(now - lastScheduleMs, navigating);
+        if (updated) applyGraphics(updated);
+      }
+      lastScheduleMs = now;
+      // Preserve input responsiveness during camera moves. On the lowest tier,
+      // use the available idle GPU time for consistent ~30 fps instead.
+      if (!snap && !navigating && !collectible.active && qualityMonitor.getProfile().tier === 'low'
+          && now - lastFrameMs < 30) return;
       needsImmediateSnap = false;
       renderSingleFrame(snap);
     };
 
     const startLoop = () => {
-      if (disposed || !compiledReady || !pageVisibleRef.current) return;
+      if (disposed || contextLost || !compiledReady || !pageVisibleRef.current) return;
       handleResize();
       lastFrameMs = performance.now();
+      lastScheduleMs = lastFrameMs;
       needsImmediateSnap = true;
       if (!rafId) {
         animate();
@@ -2576,6 +2815,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
 
     const stopLoop = () => {
+      stopCollectible();
       liliVoice.quiet();
       petting.cancel();
       if (rafId) {
@@ -2587,10 +2827,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     loopControlRef.current = {
       start: startLoop,
       stop: stopLoop,
+      activateCollectible,
+      stopCollectible,
       transitionTo,
       getCameraSnapshot,
       projectHotspot,
       focusTv,
+      focusLili,
       projectTv,
       focusNotebook,
       projectNotebook,
@@ -2605,13 +2848,38 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     wallRightGroup.visible = initOffset.x < 0.6;
 
     // Parallel non-blocking GPU shader compilation (KHR_parallel_shader_compile) so UI never freezes!
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      liliVoice.quiet();
+      petting.cancel();
+      setGraphicsError('The browser paused 3D rendering. Reconnecting…');
+    };
+    const onContextRestored = () => {
+      contextLost = false;
+      setGraphicsError(undefined);
+      renderer.shadowMap.needsUpdate = true;
+      if (!compiledReady) finishInit();
+      else startLoop();
+    };
+    renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
     const finishInit = () => {
-      if (disposed) return;
+      if (disposed || contextLost || compiledReady) return;
       compiledReady = true;
       renderSingleFrame(true);
       setIsReady(true);
+      // Let the first room frame paint before the optional detailed character download starts.
+      characterLoadFrame = requestAnimationFrame(() => {
+        characterLoadFrame = requestAnimationFrame(lili.loadDetailedModel);
+      });
+      if (import.meta.env.DEV) diagnostics?.mark('First room frame');
       if (isActiveRef.current && pageVisibleRef.current) {
         startLoop();
+        // A same-tab return from a mobile PayPal approval resumes the selected tag.
       }
     };
 
@@ -2626,10 +2894,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     return () => {
       disposed = true;
+      cancelAnimationFrame(characterLoadFrame);
       loopControlRef.current = null;
       stopLoop();
       controls.removeEventListener('start', stopGlide);
       controls.dispose();
+      stopGraphicsPreference();
+      if (import.meta.env.DEV) diagnostics?.dispose();
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
@@ -2639,7 +2912,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       window.removeEventListener('resize', handleResize);
       if (import.meta.env.DEV) {
         window.removeEventListener('keydown', onDebugKeyDown);
+        delete (window as Window & { __spideyDebug?: unknown }).__spideyDebug;
       }
+      window.removeEventListener('keydown', collectibleEscape);
+      collectible.dispose();
+      collectibleHit.geometry.dispose();
+      collectibleHit.material.dispose();
       lounge.dispose();
       cozyBed.dispose();
       plants.dispose();
@@ -2648,7 +2926,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       window.removeEventListener('keydown', monitorEscape);
       monitorControl.current = null;
       if (import.meta.env.DEV) delete (window as Window & { __roomMonitor?: unknown }).__roomMonitor;
-
       window.removeEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
       window.removeEventListener('keydown', galleryEscape);
       galleryControl.current = null;
@@ -2670,6 +2947,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       liliVoice.dispose();
       lili.dispose();
       catShadow.dispose();
+      catPhysics?.dispose();
       navDebug?.dispose();
       labSkeleton?.dispose();
       labContacts?.traverse(object => {
@@ -2680,6 +2958,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       });
       labRef.current = null;
       atmosphere.dispose();
+      wallGeometries.forEach(geometry => geometry.dispose());
       portalMaskGeo.dispose();
       portalMaskMat.dispose();
       extStreetSkirtGeo.dispose();
@@ -2689,6 +2968,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         layer.geo.dispose();
         layer.mat.dispose();
       }
+      // These maps are created and shared only by the live room stage.
+      for (const texture of [oakFloorTex, plasterTex, oakTex, walnutTex, rugTex, rustKnitTex, ochreKnitTex, tvTex]) texture.dispose();
+      for (const material of [mPlaster, mTrim, mOakFloor, mOak, mWalnut, mLinen, mRust, mOchre, mVelvet, mTerracotta, mBrass, mCharcoal]) material.dispose();
       tvCanvasMat.dispose();
       tvCutoutMat.dispose();
       renderer.dispose();
@@ -2751,7 +3033,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
                 aria-label={`${LABELS[id].title} — ${LABELS[id].sub}`}
                 onFocus={() => handleKeyboardFocus3D(id)}
                 onBlur={handleKeyboardBlur3D}
-                onClick={() => id === 'photos' ? galleryControl.current?.open() : onSelectObject(id)}
+                onClick={() => {
+                  if (id === 'photos') galleryControl.current?.open();
+                  else if (id === 'spiderman') loopControlRef.current?.activateCollectible();
+                  else onSelectObject(id);
+                }}
               >
                 {LABELS[id].title}
               </button>
@@ -2760,9 +3046,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         </div>
       )}
 
+      {isActive && collectiblePlaying && !hasOverlay && !cabinetVisit && galleryView === null && monitorVisit === 'idle' && (
+        <StepBackButton onClick={() => loopControlRef.current?.stopCollectible()} />
+      )}
+
       {isActive && giftPreview && <div className="gift-preview-indicator" role="status">Private placement preview</div>}
       {isActive && !cabinetVisit && placedGift && (
-        <GiftMemoryTag gift={placedGift} close={() => setPlacedGift(undefined)} />
+        <>
+          <StepBackButton onClick={() => setPlacedGift(undefined)} />
+          <GiftMemoryTag gift={placedGift} close={() => setPlacedGift(undefined)} />
+        </>
       )}
 
       {isActive && cabinetReady && (
@@ -2770,28 +3063,32 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           entries={cabinetItems} points={cabinetPoints}
           selected={cabinetItems.find(item => item.id === cabinetSelection)}
           letterOpen={letterOpen} letterPoint={letterPoint} paypalMe={cabinetFeed.paypalMe}
+          waiting={cabinetFeed.memories.length === 0 && !giftPreview}
+          highlightLetter={highlighted => { highlightEnvelope.current = highlighted; }}
           page={cabinetCurrentPage} pages={cabinetPages}
-          select={id => { setLetterOpen(false); setCabinetSelection(id); }}
-          toggleLetter={() => { setCabinetSelection(null); setLetterOpen(open => !open); }}
+          select={id => { showCabinetLetter(false); setCabinetSelection(id); }}
+          toggleLetter={() => { setCabinetSelection(null); showCabinetLetter(!letterOpenRef.current); }}
           changePage={page => { setCabinetPage(page); setCabinetSelection(null); }}
         />
       )}
 
       {isActive && cabinetVisit && (
-        <button ref={cabinetBack} type="button" className="gift-cabinet-back" onClick={() => cabinetControl.current?.close()}>
-          ← Step back
-        </button>
+        <StepBackButton ref={cabinetBack} onClick={() => cabinetControl.current?.close()} />
       )}
 
       {isActive && galleryView !== null && (
-        <GalleryPlaque key={galleryView} visible={galleryArrived}
-          print={typeof galleryView === 'number' ? publishedPrints.find(print => print.slot === galleryView) ?? fallbackPrints[galleryView] : undefined}
-          select={slot => galleryControl.current?.open(slot)} back={() => galleryControl.current?.back()} />
+        <>
+          {galleryArrived && <StepBackButton ref={galleryBack} onClick={() => galleryControl.current?.back()} />}
+          <GalleryPlaque key={galleryView} visible={galleryArrived}
+            print={typeof galleryView === 'number' ? publishedPrints.find(print => print.slot === galleryView) ?? fallbackPrints[galleryView] : undefined}
+            select={slot => galleryControl.current?.open(slot)} />
+        </>
       )}
 
-      {isActive && !isReady && (
-        <div className="room-3d-loading mono-stamp" role="status" aria-live="polite">
-          Warming up 3D room…
+      {isActive && graphicsError && <div className="room-3d-loading"><ErrorState>{graphicsError}</ErrorState></div>}
+      {isActive && !isReady && !graphicsError && (
+        <div className="room-3d-loading mono-stamp">
+          <LoadingIndicator>Warming up 3D room…</LoadingIndicator>
         </div>
       )}
 

@@ -1,0 +1,88 @@
+[
+  {
+    "mobile": false,
+    "disabled": [
+      "SoundtrackLater",
+      "CinemaLater",
+      "BookshelfLater",
+      "GuestbookLater",
+      "SettingsLater"
+    ],
+    "views": [
+      {
+        "label": "Overview",
+        "vw": 1250,
+        "scrollWidth": 1250,
+        "client": 1250
+      },
+      {
+        "label": "Journal",
+        "vw": 1250,
+        "scrollWidth": 1250,
+        "client": 1250
+      },
+      {
+        "label": "Memories",
+        "vw": 1250,
+        "scrollWidth": 1250,
+        "client": 1250
+      },
+      {
+        "label": "Room Gifts",
+        "vw": 1250,
+        "scrollWidth": 1250,
+        "client": 1250
+      },
+      {
+        "label": "Social Links",
+        "vw": 1250,
+        "scrollWidth": 1250,
+        "client": 1250
+      }
+    ],
+    "unrequestedEditor": 1
+  },
+  {
+    "mobile": true,
+    "disabled": [
+      "SoundtrackLater",
+      "CinemaLater",
+      "BookshelfLater",
+      "GuestbookLater",
+      "SettingsLater"
+    ],
+    "views": [
+      {
+        "label": "Overview",
+        "vw": 412,
+        "scrollWidth": 412,
+        "client": 412
+      },
+      {
+        "label": "Journal",
+        "vw": 412,
+        "scrollWidth": 412,
+        "client": 412
+      },
+      {
+        "label": "Memories",
+        "vw": 412,
+        "scrollWidth": 412,
+        "client": 412
+      },
+      {
+        "label": "Room Gifts",
+        "vw": 412,
+        "scrollWidth": 412,
+        "client": 412
+      },
+      {
+        "label": "Social Links",
+        "vw": 412,
+        "scrollWidth": 412,
+        "client": 412
+      }
+    ],
+    "unrequestedEditor": 1
+  }
+]

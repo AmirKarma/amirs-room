@@ -1,6 +1,8 @@
+import { CloseButton } from './ui/RoomControls';
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, Compass, Disc3, Layers, List, Pause, Play, Snowflake, X } from 'lucide-react';
 import { PHASE_ORDER, TIME_PHASES, type TimePhase } from '../lib/frankfurtTime';
+import { getGraphicsPreference, GRAPHICS_PREFERENCES, onGraphicsPreferenceChange, setGraphicsPreference, type GraphicsPreference } from '../lib/graphicsPreference';
 import { ENABLE_2D_MODE } from '../lib/featureFlags';
 import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import type { RoomViewMode } from '../lib/iso';
@@ -31,7 +33,6 @@ const INDEX_ITEMS: { id: HotspotId; label: string; hint: string; side: RoomViewM
   { id: 'turntable', label: 'Turntable · My Soundtrack', hint: 'Analog deck & stories', side: 'cinema' },
   { id: 'tv', label: 'TV · My Cinema', hint: 'Live TV · Letterboxd & Bingers', side: 'cinema' },
   { id: 'lili', label: 'Zuckerwatte · My Roommate', hint: 'Pet, feed, or play', side: 'sanctuary' },
-  { id: 'spiderman', label: 'Spider-Man · Easter Egg', hint: 'Hiding on the TV shelf', side: 'cinema' },
   { id: 'door', label: 'Room Door · Guestbook', hint: 'About Amir & notes', side: 'cinema' },
 ];
 
@@ -51,6 +52,8 @@ export const RoomHud: React.FC<RoomHudProps> = ({
   onNavigateObject,
 }) => {
   const [indexOpen, setIndexOpen] = useState(false);
+  const [graphics, setGraphics] = useState(getGraphicsPreference);
+  useEffect(() => onGraphicsPreferenceChange(() => setGraphics(getGraphicsPreference())), []);
   const indexDrawerRef = useRef<HTMLElement | null>(null);
 
   useModalFocusTrap(indexDrawerRef, indexOpen, true);
@@ -183,15 +186,16 @@ export const RoomHud: React.FC<RoomHudProps> = ({
           >
             <div className="index-drawer-head">
               <span className="mono-stamp">IN THIS 15 M² ROOM</span>
-              <button
-                type="button"
-                className="index-close-btn"
-                onClick={() => setIndexOpen(false)}
-                aria-label="Close index"
-              >
-                <X size={18} />
-              </button>
+              <CloseButton onClick={() => setIndexOpen(false)} aria-label="Close index" />
             </div>
+            <label className="index-graphics">
+              <span>Graphics quality</span>
+              <select value={graphics} onChange={event => setGraphicsPreference(event.target.value as GraphicsPreference)}>
+                {GRAPHICS_PREFERENCES.map(value => (
+                  <option value={value} key={value}>{value[0].toUpperCase() + value.slice(1)}</option>
+                ))}
+              </select>
+            </label>
             <ul>
               {INDEX_ITEMS.map((item) => (
                 <li key={item.id}>

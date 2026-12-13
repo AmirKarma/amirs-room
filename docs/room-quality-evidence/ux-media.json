@@ -1,0 +1,30 @@
+[
+  {
+    "check": "monitor navigation restores focus",
+    "status": "passed"
+  },
+  {
+    "check": "Zuckerwatte Step back",
+    "status": "passed"
+  },
+  {
+    "check": "YouTube playback confirmed",
+    "status": "passed"
+  },
+  {
+    "check": "visible music embed stays mounted when stepping back",
+    "status": "passed"
+  },
+  {
+    "check": "TV standby leaves music embed mounted",
+    "status": "passed"
+  },
+  {
+    "check": "TV returns to the room with power still off",
+    "status": "passed"
+  },
+  {
+    "check": "real tab visibility through headless browser",
+    "status": "headless tabs stayed visible"
+  }
+]
