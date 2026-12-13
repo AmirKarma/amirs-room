@@ -432,7 +432,7 @@ export function createRoomAtmosphere3d(params: AtmosphereSetupParams) {
   const tmpCol = new THREE.Color();
   const tmpSunPos = new THREE.Vector3();
 
-  function update(t: number, phaseId: TimePhase, immediate = false): boolean {
+  function update(t: number, phaseId: TimePhase, immediate = false, reading = false): boolean {
     const rig = PHASE_RIGS[phaseId];
     const k = immediate ? 1 : 0.08;
 
@@ -456,8 +456,9 @@ export function createRoomAtmosphere3d(params: AtmosphereSetupParams) {
     lanternLight.color.lerp(tmpCol.set(rig.lanternColor), k);
     lanternLight.intensity += (rig.lanternIntensity - lanternLight.intensity) * k;
 
-    deskLight.color.lerp(tmpCol.set(rig.deskColor), k);
-    deskLight.intensity += (rig.deskIntensity - deskLight.intensity) * k;
+    const readingLamp = reading && rig.deskIntensity > .5;
+    deskLight.color.lerp(tmpCol.set(readingLamp ? '#ffe4c5' : rig.deskColor), k);
+    deskLight.intensity += ((readingLamp ? rig.deskIntensity * .69 : rig.deskIntensity) - deskLight.intensity) * k;
 
     floorLight.color.lerp(tmpCol.set(rig.floorColor), k);
     floorLight.intensity += (rig.floorIntensity - floorLight.intensity) * k;

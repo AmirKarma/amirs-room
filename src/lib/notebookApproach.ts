@@ -1,13 +1,13 @@
 import type { ScreenQuad } from './tvApproach';
 
+export type NotebookTurnFrame = (progress: number, direction: 1 | -1, ink?: HTMLCanvasElement) => void;
+
 export type NotebookVisit = 'idle' | 'approach' | 'open' | 'close' | 'return';
 
 export interface NotebookSpreadProjection {
   quad: ScreenQuad;
   widthPx: number;
   heightPx: number;
-  centerX: number;
-  centerY: number;
 }
 
 export const NOTEBOOK_APPROACH_MS = 1150;

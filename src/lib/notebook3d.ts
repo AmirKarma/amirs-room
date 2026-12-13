@@ -10,7 +10,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
  *    blind-debossed frame, and realistic stitched spine
  *  - Visible stacked warm-ivory paper block layers with stepped fore-edges
  *  - Gracefully curved open left & right pages dipping into the center spine
- *  - Olive-green grosgrain fabric ribbon bookmark draping onto the oak desk
+ *  - Burgundy grosgrain fabric ribbon bookmark draping onto the oak desk
  *  - Soft grounded contact shadow beneath the hardcover
  *  - Animated hinged front cover (0 = closed on desk, 1 = open spread)
  *  - Deforming 3D curved page-turn sheet with corner lift, natural arc & moving shadow
@@ -48,9 +48,9 @@ function createNavyClothCoverTexture(): { map: THREE.CanvasTexture; bumpMap: THR
 
   // Rich dark navy bookcloth base
   const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#1C2E45');
-  grad.addColorStop(0.5, '#18273B');
-  grad.addColorStop(1, '#142234');
+  grad.addColorStop(0, '#29384e');
+  grad.addColorStop(0.5, '#202a3c');
+  grad.addColorStop(1, '#151d2b');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
@@ -115,6 +115,11 @@ function createNavyClothCoverTexture(): { map: THREE.CanvasTexture; bumpMap: THR
   ctx.fillStyle = crease;
   ctx.fillRect(12, 0, 14, h);
 
+  ctx.font = '17px Georgia';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#bfa375';
+  ctx.fillText('Pages & Fragments', w / 2, h * 0.56);
+
   const map = new THREE.CanvasTexture(col);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
@@ -154,7 +159,7 @@ function createIvoryPageTexture(side: 'left' | 'right' | 'turning'): THREE.Canva
   const ctx = c.getContext('2d')!;
 
   // Warm ivory cotton paper base
-  ctx.fillStyle = side === 'turning' ? '#F6EBD4' : '#FAF1DE';
+  ctx.fillStyle = side === 'turning' ? '#f5ebda' : '#faf1e1';
   ctx.fillRect(0, 0, w, h);
 
   // Subtle organic paper grain & fibers
@@ -186,37 +191,6 @@ function createIvoryPageTexture(side: 'left' | 'right' | 'turning'): THREE.Canva
   ctx.fillStyle = gutter;
   ctx.fillRect(0, 0, w, h);
 
-  // Delicate faint ruling lines
-  ctx.strokeStyle = 'rgba(164, 144, 116, 0.22)';
-  ctx.lineWidth = 1;
-  for (let y = 84; y < h - 52; y += 26) {
-    ctx.beginPath();
-    ctx.moveTo(34, y);
-    ctx.lineTo(w - 34, y);
-    ctx.stroke();
-  }
-
-  // Subtle decorative handwritten lines visible during approach/open/turning
-  if (side !== 'turning') {
-    ctx.strokeStyle = 'rgba(66, 54, 44, 0.24)';
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    const lineYs = side === 'left' ? [110, 136, 162, 188, 240, 266, 292] : [110, 136, 162, 214, 240, 266, 318, 344];
-    lineYs.forEach((ly, idx) => {
-      const len = 180 + ((idx * 41) % 90);
-      ctx.beginPath();
-      const startX = side === 'left' ? 42 : w - 42;
-      const dir = side === 'left' ? 1 : -1;
-      ctx.moveTo(startX, ly);
-      for (let s = 0; s < len; s += 18) {
-        const cx = startX + dir * (s + 9);
-        const ex = startX + dir * (s + 18);
-        ctx.quadraticCurveTo(cx, ly + ((idx + s) % 3) - 1.2, ex, ly);
-      }
-      ctx.stroke();
-    });
-  }
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -228,11 +202,12 @@ function createStackedPaperEdgesTexture(): THREE.CanvasTexture {
   c.width = 64;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#EFE3C9';
+  ctx.fillStyle = '#eee3d1';
   ctx.fillRect(0, 0, 64, 128);
-  for (let y = 2; y < 128; y += 3) {
-    ctx.fillStyle = y % 6 === 0 ? 'rgba(136, 114, 84, 0.42)' : 'rgba(176, 152, 118, 0.25)';
-    ctx.fillRect(0, y, 64, 1);
+  const rng = makeRng(841);
+  for (let y = 2; y < 128; y += 2 + rng() * 2) {
+    ctx.fillStyle = `rgba(130, 110, 82, ${.13 + rng() * .23})`;
+    ctx.fillRect(0, y, 64, .5 + rng() * .6);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -241,20 +216,20 @@ function createStackedPaperEdgesTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createOliveRibbonTexture(): THREE.CanvasTexture {
+function createRibbonTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 32;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#5B6E4C';
+  ctx.fillStyle = '#78364b';
   ctx.fillRect(0, 0, 32, 128);
   // Grosgrain horizontal ribs
   for (let y = 0; y < 128; y += 2) {
-    ctx.fillStyle = y % 4 === 0 ? 'rgba(235, 240, 220, 0.08)' : 'rgba(24, 32, 18, 0.12)';
+    ctx.fillStyle = y % 4 === 0 ? 'rgba(240, 216, 221, 0.09)' : 'rgba(37, 17, 26, 0.18)';
     ctx.fillRect(0, y, 32, 1);
   }
   // Subtle stitched selvedge edges
-  ctx.fillStyle = 'rgba(218, 224, 198, 0.16)';
+  ctx.fillStyle = 'rgba(226, 190, 201, 0.20)';
   ctx.fillRect(2, 0, 1, 128);
   ctx.fillRect(29, 0, 1, 128);
   const tex = new THREE.CanvasTexture(c);
@@ -294,7 +269,9 @@ function buildCurvedHalfPageGeometry(side: 'left' | 'right'): THREE.BufferGeomet
     const nx = Math.abs(x) / NB_PAGE_W; // 0 at spine -> 1 at outer fore-edge
     // Authentic spine dip + gentle organic arch
     const arch = Math.sin(Math.pow(nx, 0.68) * Math.PI) * 0.0095 + Math.pow(nx, 0.55) * 0.0045;
-    pos.setXYZ(i, x, arch, pos.getZ(i));
+    const z = pos.getZ(i);
+    const edgeRipple = Math.sin(z * 54 + nx * 9) * Math.pow(nx, 3) * .00055;
+    pos.setXYZ(i, x, arch + edgeRipple, z);
   }
   geo.computeVertexNormals();
   return geo;
@@ -304,23 +281,21 @@ function buildCurvedHalfPageGeometry(side: 'left' | 'right'): THREE.BufferGeomet
  * Deformable curved turning-page geometry (u in [0..1] from spine to outer edge, v in [-0.5..0.5] along Z).
  * Updated in place without allocations during page turns!
  */
-function createTurningPageMesh(material: THREE.Material) {
+function createTurningPageMesh(front: THREE.Material, back: THREE.Material) {
   const segU = 22;
   const segV = 8;
   const geo = new THREE.PlaneGeometry(NB_PAGE_W, NB_PAGE_D, segU, segV);
   geo.rotateX(-Math.PI / 2);
 
-  // Store normalized (u, v) per vertex so deformation is fast & exact
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const uvParams = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    const u = (pos.getX(i) + NB_PAGE_W * 0.5) / NB_PAGE_W; // 0 (spine) -> 1 (outer edge)
-    const v = pos.getZ(i) / NB_PAGE_D; // -0.5 (top) -> +0.5 (bottom)
-    uvParams[i * 2] = u;
-    uvParams[i * 2 + 1] = v;
-  }
+  const positions = geo.attributes.position as THREE.BufferAttribute;
+  const normals = geo.attributes.normal as THREE.BufferAttribute;
+  positions.setUsage(THREE.DynamicDrawUsage);
+  normals.setUsage(THREE.DynamicDrawUsage);
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, PAGE_SURFACE_Y, 0), Math.hypot(NB_PAGE_W, NB_PAGE_D / 2) + .025);
 
-  const mesh = new THREE.Mesh(geo, material);
+  geo.addGroup(0, geo.index!.count, 0);
+  geo.addGroup(0, geo.index!.count, 1);
+  const mesh = new THREE.Mesh(geo, [front, back]);
   mesh.visible = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -334,34 +309,36 @@ function createTurningPageMesh(material: THREE.Material) {
     mesh.visible = true;
 
     // Smooth ease in-out for physical paper inertia
-    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    const eased = p * p * (3 - 2 * p);
     // Direction +1: turns right page (angle 0) -> left page (angle PI)
     // Direction -1: turns left page (angle PI) -> right page (angle 0)
     const baseAngle = direction === 1 ? eased * Math.PI : (1 - eased) * Math.PI;
     // Mid-turn lift & paper bend intensity peaks around p = 0.5
     const bendEnv = Math.sin(p * Math.PI);
 
-    for (let i = 0; i < pos.count; i++) {
-      const u = uvParams[i * 2];
-      const v = uvParams[i * 2 + 1]; // -0.5 top, +0.5 bottom
-
-      // Bottom outer corner leads the lift slightly (matches reference 01 -> 02 -> 03!)
-      const cornerLead = (v + 0.5) * 0.24 * bendEnv * u;
-      // Natural cylindrical flex: outer edge lags behind spine angle smoothly
-      const flexLag = -direction * Math.pow(u, 1.45) * 0.42 * bendEnv;
-      const theta = THREE.MathUtils.clamp(baseAngle + flexLag + direction * cornerLead, 0.01, Math.PI - 0.01);
-
-      const radius = u * NB_PAGE_W;
-      const x = Math.cos(theta) * radius;
-      // Arch lift above the page block + subtle S-curve belly near spine
-      const spineArch = Math.sin(u * Math.PI) * 0.014 * (1 + bendEnv * 0.8);
-      const y = PAGE_SURFACE_Y + 0.002 + Math.sin(theta) * radius * 0.72 + spineArch;
-      // Slight subtle diagonal pull on lifted corner
-      const z = v * NB_PAGE_D - Math.sin(theta) * u * 0.006 * (v + 0.5);
-
-      pos.setXYZ(i, x, y, z);
+    const segmentLength = NB_PAGE_W / segU;
+    for (let row = 0; row <= segV; row++) {
+      const v = row / segV - .5;
+      let x = 0;
+      let lift = 0;
+      for (let col = 0; col <= segU; col++) {
+        const u = col / segU;
+        if (col > 0) {
+          // Integrate the sheet tangent along its width so the free edge keeps its length.
+          const mid = (col - .5) / segU;
+          const cornerLead = (v + .5) * .28 * mid;
+          const flexLag = .50 * Math.pow(mid, 1.4);
+          const theta = THREE.MathUtils.clamp(baseAngle + direction * (cornerLead - flexLag) * bendEnv, 0, Math.PI);
+          x += Math.cos(theta) * segmentLength;
+          lift += Math.sin(theta) * segmentLength;
+        }
+        const restingArch = Math.sin(Math.pow(u, .68) * Math.PI) * .0095 + Math.pow(u, .55) * .0045;
+        const bow = Math.sin(u * Math.PI) * .007 * bendEnv;
+        const z = v * NB_PAGE_D - bendEnv * u * .004 * (v + .5);
+        positions.setXYZ(row * (segU + 1) + col, x, PAGE_SURFACE_Y + restingArch + lift + bow, z);
+      }
     }
-    pos.needsUpdate = true;
+    positions.needsUpdate = true;
     geo.computeVertexNormals();
   }
 
@@ -371,7 +348,8 @@ function createTurningPageMesh(material: THREE.Material) {
 export interface Notebook3dHandle {
   group: THREE.Group;
   setOpenProgress: (progress: number) => void;
-  setPageTurn: (progress: number, direction: 1 | -1) => void;
+  setPageTurn: (progress: number, direction: 1 | -1, ink?: HTMLCanvasElement) => void;
+  getReadingPageWorldCorners: (out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) => void;
   getSpreadWorldCorners: (out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) => void;
   getSpreadWorldCenter: (out: THREE.Vector3) => THREE.Vector3;
   getSpreadBasis: () => { right: THREE.Vector3; forward: THREE.Vector3; up: THREE.Vector3 };
@@ -400,8 +378,9 @@ export function createNotebook3d(): Notebook3dHandle {
   const leftPageTex = trackTex(createIvoryPageTexture('left'));
   const rightPageTex = trackTex(createIvoryPageTexture('right'));
   const turnPageTex = trackTex(createIvoryPageTexture('turning'));
+  let printedTurn: THREE.CanvasTexture | undefined;
   const pageEdgeTex = trackTex(createStackedPaperEdgesTexture());
-  const ribbonTex = trackTex(createOliveRibbonTexture());
+  const ribbonTex = trackTex(createRibbonTexture());
   const shadowTex = trackTex(createSoftContactShadowTexture());
 
   const mNavyCover = trackMat(
@@ -445,17 +424,19 @@ export function createNotebook3d(): Notebook3dHandle {
   const mTurningPage = trackMat(
     new THREE.MeshStandardMaterial({
       map: turnPageTex,
-      roughness: 0.9,
-      side: THREE.DoubleSide,
+      roughness: 0.93,
+      side: THREE.FrontSide,
     })
   );
+  const mPageBack = trackMat(mTurningPage.clone());
+  mPageBack.side = THREE.BackSide;
   const mPageEdges = trackMat(
     new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
       roughness: 0.9,
     })
   );
-  const mOliveRibbon = trackMat(
+  const mRibbon = trackMat(
     new THREE.MeshStandardMaterial({
       map: ribbonTex,
       roughness: 0.78,
@@ -472,7 +453,7 @@ export function createNotebook3d(): Notebook3dHandle {
   );
   const mTurnShadow = trackMat(
     new THREE.MeshBasicMaterial({
-      color: '#2A1E14',
+      map: shadowTex,
       transparent: true,
       opacity: 0,
       depthWrite: false,
@@ -509,7 +490,7 @@ export function createNotebook3d(): Notebook3dHandle {
 
   // --- RIGHT (BACK) HARDCOVER BOARD (stays resting on the desk) ---
   const backBoard = castRec(
-    new THREE.Mesh(trackGeo(new RoundedBoxGeometry(BOARD_W, BOARD_H, BOARD_D, 3, 0.0032)), mNavyCover)
+    new THREE.Mesh(trackGeo(new RoundedBoxGeometry(BOARD_W, BOARD_H, BOARD_D, 3, 0.0036)), mNavySpine)
   );
   backBoard.position.set(BOARD_W * 0.5, BOARD_H * 0.5, 0);
   bookBody.add(backBoard);
@@ -550,16 +531,22 @@ export function createNotebook3d(): Notebook3dHandle {
   frontCoverPivot.position.set(0, BOARD_H + BLOCK_H * 0.5, 0);
   bookBody.add(frontCoverPivot);
 
-  const frontBoard = castRec(
-    new THREE.Mesh(trackGeo(new RoundedBoxGeometry(BOARD_W, BOARD_H, BOARD_D, 3, 0.0032)), mNavyCover)
-  );
+  const frontGeometry = trackGeo(new RoundedBoxGeometry(BOARD_W, BOARD_H, BOARD_D, 3, .0036));
+  // Box face groups are ordered +X, -X, +Y, -Y, +Z, -Z. Only the outside top is stamped.
+  const outside = frontGeometry.groups[2];
+  frontGeometry.clearGroups();
+  frontGeometry.addGroup(0, outside.start, 0);
+  frontGeometry.addGroup(outside.start, outside.count, 1);
+  const outsideEnd = outside.start + outside.count;
+  frontGeometry.addGroup(outsideEnd, frontGeometry.attributes.position.count - outsideEnd, 0);
+  const frontBoard = castRec(new THREE.Mesh(frontGeometry, [mNavySpine, mNavyCover]));
   frontBoard.position.set(BOARD_W * 0.5, BLOCK_H * 0.5 + BOARD_H * 0.5, 0);
   frontCoverPivot.add(frontBoard);
 
   // Warm cream endpaper glued inside the front cover (inset slightly so dark navy cloth rim frames both sides symmetrically!)
   const frontEndpaper = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(NB_PAGE_W - 0.004, NB_PAGE_D - 0.004)), mEndpaper);
   frontEndpaper.rotation.x = Math.PI / 2; // faces downward when closed, upward when opened 180 deg!
-  frontEndpaper.position.set(NB_PAGE_W * 0.5 + 0.002, BLOCK_H * 0.5 + 0.0004, 0);
+  frontEndpaper.position.set(NB_PAGE_W * 0.5 + 0.002, BLOCK_H * 0.5 - .0006, 0);
   frontCoverPivot.add(frontEndpaper);
 
   // --- LEFT STACKED IVORY PAPER BLOCK & CURVED PAGE (emerges smoothly as cover opens!) ---
@@ -586,7 +573,7 @@ export function createNotebook3d(): Notebook3dHandle {
   leftPageSurface.position.set(0, BOARD_H + BLOCK_H + 0.0005, 0);
   leftPagesGroup.add(leftPageSurface);
 
-  // --- OLIVE-GREEN FABRIC RIBBON BOOKMARK (drapes from spine past bottom edge onto oak desk) ---
+  // --- BURGUNDY FABRIC RIBBON BOOKMARK (drapes from spine past bottom edge onto oak desk) ---
   const ribbonGeo = trackGeo(new THREE.PlaneGeometry(0.017, 0.195, 2, 24));
   ribbonGeo.rotateX(-Math.PI / 2);
   const rPos = ribbonGeo.attributes.position as THREE.BufferAttribute;
@@ -606,18 +593,18 @@ export function createNotebook3d(): Notebook3dHandle {
     rPos.setXYZ(i, rawX + rxCurve, ry, finalZ);
   }
   ribbonGeo.computeVertexNormals();
-  const ribbonMesh = new THREE.Mesh(ribbonGeo, mOliveRibbon);
+  const ribbonMesh = new THREE.Mesh(ribbonGeo, mRibbon);
   ribbonMesh.position.set(0.001, 0, 0.006);
   bookBody.add(ribbonMesh);
 
   // --- DEFORMING 3D CURVED TURNING PAGE & MOVING CAST SHADOW ---
-  const turningPage = createTurningPageMesh(mTurningPage);
+  const turningPage = createTurningPageMesh(mTurningPage, mPageBack);
   trackGeo(turningPage.geo);
   bookBody.add(turningPage.mesh);
 
-  const turnShadowMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(NB_PAGE_W * 0.92, NB_PAGE_D * 0.96)), mTurnShadow);
+  const turnShadowMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(NB_PAGE_W * 1.3, NB_PAGE_D * .97)), mTurnShadow);
   turnShadowMesh.rotation.x = -Math.PI / 2;
-  turnShadowMesh.position.set(0, PAGE_SURFACE_Y + 0.006, 0);
+  turnShadowMesh.position.set(0, PAGE_SURFACE_Y + .014, 0);
   turnShadowMesh.visible = false;
   bookBody.add(turnShadowMesh);
 
@@ -643,12 +630,17 @@ export function createNotebook3d(): Notebook3dHandle {
     const p = THREE.MathUtils.clamp(raw, 0, 1);
     currentOpen = p;
     // Smooth cubic ease for heavy cloth cover
-    const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    const eased = p * p * (3 - 2 * p);
 
     // Front cover swings from 0 (closed on top of right block) to PI (open flat on desk to the left).
     // Pivot is at y = BOARD_H + BLOCK_H * 0.5 and frontBoard is at local y = BLOCK_H * 0.5 + BOARD_H * 0.5,
     // so at rotZ = PI its world y = BOARD_H * 0.5 — resting 100% flush on the oak tabletop symmetrically with backBoard!
     frontCoverPivot.rotation.z = eased * Math.PI;
+    rightPageSurface.visible = p > .075;
+    rightPageSurface.scale.y = THREE.MathUtils.smoothstep(p, .075, .38);
+    const firstRibbonRow = Math.round(13 * (1 - THREE.MathUtils.smoothstep(p, .08, .74)));
+    const ribbonStart = firstRibbonRow * 12;
+    ribbonGeo.setDrawRange(ribbonStart, ribbonGeo.index!.count - ribbonStart);
 
     // Left page block appears cleanly once cover passes ~42% open and settles smoothly
     const leftReveal = THREE.MathUtils.clamp((eased - 0.36) / 0.52, 0, 1);
@@ -670,7 +662,21 @@ export function createNotebook3d(): Notebook3dHandle {
     }
   }
 
-  function setPageTurn(progress: number, direction: 1 | -1) {
+  function setPageTurn(progress: number, direction: 1 | -1, ink?: HTMLCanvasElement) {
+    if (progress === 0) mTurningPage.map = turnPageTex;
+    if (ink) {
+      if (!printedTurn) {
+        const canvas = Object.assign(document.createElement('canvas'), { width: 384, height: 512 });
+        printedTurn = trackTex(new THREE.CanvasTexture(canvas));
+        printedTurn.colorSpace = THREE.SRGBColorSpace;
+        printedTurn.anisotropy = 4;
+      }
+      const context = (printedTurn.image as HTMLCanvasElement).getContext('2d')!;
+      context.drawImage(turnPageTex.image, 0, 0);
+      context.drawImage(ink, 0, 0);
+      printedTurn.needsUpdate = true;
+      mTurningPage.map = printedTurn;
+    }
     if (currentOpen < 0.92 || progress <= 0.002 || progress >= 0.998) {
       turningPage.mesh.visible = false;
       turnShadowMesh.visible = false;
@@ -678,11 +684,13 @@ export function createNotebook3d(): Notebook3dHandle {
     }
     turningPage.deform(progress, direction);
     // Moving cast shadow sweeps smoothly across the facing page underneath
-    const eased = progress < 0.5 ? 2 * progress * progress : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+    const eased = progress * progress * (3 - 2 * progress);
     const sweep = direction === 1 ? 1 - eased * 2 : eased * 2 - 1; // +1 right -> -1 left
     turnShadowMesh.visible = true;
-    turnShadowMesh.position.x = sweep * NB_PAGE_W * 0.46;
-    mTurnShadow.opacity = Math.sin(progress * Math.PI) * 0.22;
+    const lift = Math.sin(progress * Math.PI);
+    turnShadowMesh.position.x = sweep * NB_PAGE_W * .56;
+    turnShadowMesh.scale.x = 1 - lift * .3;
+    mTurnShadow.opacity = lift * .59;
   }
 
   // World-space corners of the OPEN two-page spread (relative to `group` so focusNotebook
@@ -693,6 +701,19 @@ export function createNotebook3d(): Notebook3dHandle {
     new THREE.Vector3(NB_PAGE_W, PAGE_SURFACE_Y + 0.006, NB_PAGE_D * 0.5),
     new THREE.Vector3(-NB_PAGE_W, PAGE_SURFACE_Y + 0.006, NB_PAGE_D * 0.5),
   ];
+
+  // Project the text inside the right sheet, clear of the curved gutter and deckled edges.
+  const readingCorners = [
+    new THREE.Vector3(.005, PAGE_SURFACE_Y + .002, -NB_PAGE_D / 2 + .003),
+    new THREE.Vector3(NB_PAGE_W - .002, PAGE_SURFACE_Y + .002, -NB_PAGE_D / 2 + .003),
+    new THREE.Vector3(NB_PAGE_W - .002, PAGE_SURFACE_Y + .002, NB_PAGE_D / 2 - .003),
+    new THREE.Vector3(.005, PAGE_SURFACE_Y + .002, NB_PAGE_D / 2 - .003),
+  ];
+
+  function getReadingPageWorldCorners(out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) {
+    bookBody.updateWorldMatrix(true, false);
+    for (let i = 0; i < 4; i++) out[i].copy(readingCorners[i]).applyMatrix4(bookBody.matrixWorld);
+  }
 
   function getSpreadWorldCorners(out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) {
     group.updateWorldMatrix(true, false);
@@ -728,6 +749,7 @@ export function createNotebook3d(): Notebook3dHandle {
     group,
     setOpenProgress,
     setPageTurn,
+    getReadingPageWorldCorners,
     getSpreadWorldCorners,
     getSpreadWorldCenter,
     getSpreadBasis,

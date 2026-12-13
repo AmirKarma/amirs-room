@@ -1,14 +1,15 @@
 import { EmptyState, StepBackButton } from '../../components/ui/RoomControls';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { screenTransform } from '../../lib/tvApproach';
-import { isPortraitNotebook, type NotebookSpreadProjection, type NotebookVisit } from '../../lib/notebookApproach';
+import { isPortraitNotebook, type NotebookSpreadProjection, type NotebookTurnFrame, type NotebookVisit } from '../../lib/notebookApproach';
 import {
   formatEntryDateLabel,
   resolveEntryForLang,
   type JournalEntry,
   type JournalLang,
 } from './types';
+import { paintTurningInk } from './notebookInk';
 import './notebookReader.css';
 
 export interface NotebookReaderProps {
@@ -18,7 +19,7 @@ export interface NotebookReaderProps {
   initialEntryId: string | null;
   initialFilter: JournalLang;
   projectNotebookRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
-  onPageTurnFrame: (progress: number, direction: 1 | -1) => void;
+  onPageTurnFrame: NotebookTurnFrame;
   onPersistSelection: (entryId: string, lang: JournalLang) => void;
   onSetDown: () => void;
 }
@@ -32,75 +33,78 @@ const LANG_TABS: { id: JournalLang; label: string; isFa?: boolean }[] = [
 const UI_COPY: Record<
   JournalLang,
   {
-    kicker: string;
     heading: string;
     intro: string;
     entriesWord: (n: number) => string;
     contents: string;
     backToPage: string;
+    language: string;
     older: string;
     newer: string;
     pageOf: (cur: number, total: number) => string;
     setDown: string;
-    orderHint: string;
     desktopNavHint: string;
     mobileNavHint: string;
   }
 > = {
   en: {
-    kicker: 'MY THOUGHTS · NOTEBOOK',
     heading: 'Pages & Fragments',
     intro: 'Poems, memories, thoughts, and stories from My Little World—read in English, German, or original Persian.',
     entriesWord: (n) => `${n} ${n === 1 ? 'entry' : 'entries'}`,
     contents: 'Contents',
     backToPage: 'Back to page',
+    language: 'Notebook language',
     older: 'Prev',
     newer: 'Next',
     pageOf: (cur, total) => `Page ${cur} / ${total}`,
     setDown: 'Set down',
-    orderHint: '01 → 25',
     desktopNavHint: '← / → keys to turn',
     mobileNavHint: 'Swipe left or right to turn',
   },
   de: {
-    kicker: 'MEINE GEDANKEN · NOTIZBUCH',
     heading: 'Seiten & Fragmente',
     intro: 'Gedichte, Erinnerungen, Gedanken und Geschichten aus meiner kleinen Welt — auf Deutsch, Englisch oder Persisch.',
     entriesWord: (n) => `${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`,
     contents: 'Inhalt',
     backToPage: 'Zur Seite',
+    language: 'Sprache des Notizbuchs',
     older: 'Zurück',
     newer: 'Weiter',
     pageOf: (cur, total) => `Seite ${cur} / ${total}`,
     setDown: 'Weglegen',
-    orderHint: '01 → 25',
     desktopNavHint: '← / → zum Blättern',
     mobileNavHint: 'Wischen zum Blättern',
   },
   fa: {
-    kicker: 'دفترِ یادداشت · جهانِ کوچکِ من',
     heading: 'جهان کوچک من',
     intro: 'گزیده‌ای از شعرها، خاطرات، اندیشه‌ها و داستان‌ها — به فارسی اصلی، انگلیسی و آلمانی.',
     entriesWord: (n) => `${n} نوشته`,
     contents: 'فهرست',
     backToPage: 'بازگشت به متن',
+    language: 'زبان دفتر',
     older: 'قبلی',
     newer: 'بعدی',
     pageOf: (cur, total) => `صفحه ${cur} از ${total}`,
     setDown: 'بستن دفتر',
-    orderHint: '۰۱ ← ۲۵',
     desktopNavHint: '← / → برای ورق زدن',
     mobileNavHint: 'برای ورق زدن بکشید',
   },
 };
 
-const CURVE_STRIPS = 7;
-
-interface TurnVisualState {
-  active: boolean;
-  progress: number;
-  direction: 1 | -1;
-  remainingSteps: number;
+function updateTurnVisibility(spread: HTMLElement | null, progress = 0, direction: 1 | -1 = 1) {
+  if (!spread) return;
+  if (progress === 0 || progress === 1) {
+    spread.style.removeProperty('--nb-reading-opacity');
+    spread.style.removeProperty('--nb-contents-coverage');
+    return;
+  }
+  const unit = (value: number) => Math.max(0, Math.min(1, value));
+  const departure = direction === 1 ? 1 - unit(progress / .13) : 1 - unit((progress - .27) / .23);
+  const arrival = direction === 1 ? unit((progress - .42) / .26) : unit((progress - .85) / .15);
+  const leftTurn = direction === 1 ? progress : 1 - progress;
+  const coverage = Math.min(unit((leftTurn - .5) * 3.8), unit((1 - leftTurn) * 8));
+  spread.style.setProperty('--nb-reading-opacity', String(Math.max(departure, arrival)));
+  spread.style.setProperty('--nb-contents-coverage', `${coverage * 100}%`);
 }
 
 export const NotebookReader: React.FC<NotebookReaderProps> = ({
@@ -122,6 +126,9 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const [portrait, setPortrait] = useState(() => isPortraitNotebook(window.innerWidth, window.innerHeight));
   const [contentsOpen, setContentsOpen] = useState(false);
   const contentsButton = useRef<HTMLButtonElement>(null);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const languageControl = useRef<HTMLDivElement>(null);
+  const languageButton = useRef<HTMLButtonElement>(null);
 
   const visibleEntries = useMemo(() => entries, [entries]);
 
@@ -137,6 +144,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const activeEntry: JournalEntry | undefined = visibleEntries[safeIndex];
   const resolvedActive = activeEntry ? resolveEntryForLang(activeEntry, activeLang) : null;
   const ui = UI_COPY[activeLang];
+  const languageLabel = LANG_TABS.find(tab => tab.id === activeLang)?.label ?? activeLang;
 
   // Refs for smooth multi-page accelerated flip queue
   const currentIndexRef = useRef(safeIndex);
@@ -147,12 +155,8 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const targetIndexRef = useRef<number | null>(null);
   const turnRafRef = useRef<number>(0);
   const turningRef = useRef(false);
-  const [turnVisual, setTurnVisual] = useState<TurnVisualState>({
-    active: false,
-    progress: 0,
-    direction: 1,
-    remainingSteps: 0,
-  });
+  const jumpToEntryRef = useRef(false);
+  const inkCanvas = useRef<HTMLCanvasElement | null>(null);
 
   const readingScrollRef = useRef<HTMLDivElement | null>(null);
   const tocScrollRef = useRef<HTMLDivElement | null>(null);
@@ -164,7 +168,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       setIsTouchViewport(window.innerWidth <= 768);
       const next = isPortraitNotebook(window.innerWidth, window.innerHeight);
       setPortrait(next);
-      if (!next) setContentsOpen(false);
+      if (!next) {
+        setContentsOpen(false);
+        setLanguageOpen(false);
+      }
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -190,7 +197,8 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     }
     turningRef.current = false;
     targetIndexRef.current = null;
-    setTurnVisual({ active: false, progress: 0, direction: 1, remainingSteps: 0 });
+    jumpToEntryRef.current = false;
+    updateTurnVisibility(spreadRef.current);
     onPageTurnFrame(0, 1);
   }, [onPageTurnFrame]);
 
@@ -207,7 +215,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     const len = visibleLenRef.current;
     if (goal === null || len === 0) {
       turningRef.current = false;
-      setTurnVisual({ active: false, progress: 0, direction: 1, remainingSteps: 0 });
+      updateTurnVisibility(spreadRef.current);
       onPageTurnFrame(0, 1);
       return;
     }
@@ -218,19 +226,15 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     if (delta === 0) {
       targetIndexRef.current = null;
       turningRef.current = false;
-      setTurnVisual({ active: false, progress: 0, direction: 1, remainingSteps: 0 });
+      updateTurnVisibility(spreadRef.current);
       onPageTurnFrame(0, 1);
       return;
     }
 
     const direction: 1 | -1 = delta > 0 ? 1 : -1;
     const absSteps = Math.abs(delta);
-    // For very distant TOC jumps across 25 entries, cap intermediate animated flips at 4 crisp turns
-    const jumpStep = absSteps > 5 ? Math.ceil(absSteps / 4) * direction : direction;
-    const nextIdx =
-      direction === 1
-        ? Math.min(clampedGoal, cur + jumpStep)
-        : Math.max(clampedGoal, cur + jumpStep);
+    const nextIdx = jumpToEntryRef.current ? clampedGoal : cur + direction;
+    jumpToEntryRef.current = false;
 
     if (reducedMotion) {
       currentIndexRef.current = clampedGoal;
@@ -241,22 +245,34 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       return;
     }
 
-    const durationMs = absSteps === 1 ? 520 : absSteps === 2 ? 320 : 190;
+    const paintInk = () => {
+      const canvas = inkCanvas.current ??= Object.assign(document.createElement('canvas'), { width: 384, height: 512 });
+      return spreadRef.current && paintTurningInk(spreadRef.current, canvas) ? canvas : undefined;
+    };
+    const durationMs = absSteps === 1 ? 540 : absSteps === 2 ? 350 : 230;
     turningRef.current = true;
+    let ink = direction > 0 ? paintInk() : undefined;
+    let incomingPainted = false;
     const startMs = performance.now();
     let swapped = false;
 
     const tick = (now: number) => {
       const p = Math.min(1, (now - startMs) / durationMs);
 
-      if (!swapped && p >= 0.42) {
+      const contentWasSwapped = swapped;
+      if (!swapped && p >= .42) {
         swapped = true;
         currentIndexRef.current = nextIdx;
         setCurrentIndex(nextIdx);
       }
 
-      onPageTurnFrame(p, direction);
-      setTurnVisual({ active: true, progress: p, direction, remainingSteps: absSteps });
+      if (direction < 0 && contentWasSwapped && !incomingPainted && p > .58 && p < .96) {
+        incomingPainted = true;
+        ink = paintInk();
+      }
+      onPageTurnFrame(p, direction, ink);
+      ink = undefined;
+      updateTurnVisibility(spreadRef.current, p, direction);
 
       if (p < 1) {
         turnRafRef.current = requestAnimationFrame(tick);
@@ -271,23 +287,25 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         } else {
           targetIndexRef.current = null;
           turningRef.current = false;
-          setTurnVisual({ active: false, progress: 0, direction: 1, remainingSteps: 0 });
+          updateTurnVisibility(spreadRef.current);
           onPageTurnFrame(0, 1);
         }
       }
     };
 
+    onPageTurnFrame(0, direction);
     turnRafRef.current = requestAnimationFrame(tick);
   }, [onPageTurnFrame, reducedMotion]);
 
   const navigateToIndex = useCallback(
-    (targetIdx: number) => {
+    (targetIdx: number, jumpToEntry = false) => {
       const len = visibleLenRef.current;
       if (len === 0) return;
       const clamped = Math.min(Math.max(0, targetIdx), len - 1);
       if (clamped === currentIndexRef.current && !turningRef.current) return;
 
       targetIndexRef.current = clamped;
+      jumpToEntryRef.current = jumpToEntry;
       if (!turningRef.current) {
         runNextStep();
       }
@@ -313,75 +331,90 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   };
 
   useEffect(() => {
+    if (!languageOpen) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !languageControl.current?.contains(event.target)) setLanguageOpen(false);
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [languageOpen]);
+
+  useEffect(() => {
     if (visit !== 'open') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' && !contentsOpen) {
+      if (e.key === 'ArrowLeft' && !contentsOpen && !languageOpen) {
         e.preventDefault();
         stepBy(-1);
-      } else if (e.key === 'ArrowRight' && !contentsOpen) {
+      } else if (e.key === 'ArrowRight' && !contentsOpen && !languageOpen) {
         e.preventDefault();
         stepBy(1);
       } else if (e.key === 'Escape' && !e.repeat) {
         e.preventDefault();
-        if (portrait && contentsOpen) { setContentsOpen(false); contentsButton.current?.focus(); }
-        else onSetDown();
+        if (languageOpen) {
+          setLanguageOpen(false);
+          languageButton.current?.focus();
+        } else if (portrait && contentsOpen) {
+          setContentsOpen(false);
+          contentsButton.current?.focus();
+        } else onSetDown();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [visit, stepBy, onSetDown, contentsOpen, portrait]);
+  }, [visit, stepBy, onSetDown, contentsOpen, languageOpen, portrait]);
 
   useLayoutEffect(() => {
     const el = spreadRef.current;
     if (!el || visit !== 'open') return;
 
     let raf = 0;
+    const canvas = document.querySelector('.room-3d-canvas canvas');
+    let contextAvailable = true;
     const align = () => {
+      if (!contextAvailable) return;
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const proj = projectNotebookRef.current?.();
-      if (portrait) {
-        el.style.removeProperty('width');
-        el.style.removeProperty('height');
-        el.style.removeProperty('transform');
-        el.style.setProperty('--nb-reader-top', proj ? `${proj.centerY + proj.heightPx * .25}px` : '28dvh');
+      if (!proj || proj.widthPx <= 100 || proj.heightPx <= (portrait ? 120 : 70)) {
+        el.removeAttribute('data-paper-aligned');
+        raf = requestAnimationFrame(align);
         return;
       }
-      el.style.removeProperty('--nb-reader-top');
-      if (proj && proj.widthPx > 100 && proj.heightPx > 70) {
-        // Unified proportional scaling: keep the exact same 2-page laptop book layout on EVERY screen size,
-        // scaling cleanly via matrix3d onto the real 3D open notebook on the oak desk!
-        const layoutW = vw <= 768 ? 640 : Math.max(760, Math.min(980, Math.round(proj.widthPx)));
-        const layoutH = Math.round(layoutW * (proj.heightPx / Math.max(1, proj.widthPx)));
-        el.style.width = `${layoutW}px`;
-        el.style.height = `${layoutH}px`;
-        const bounds = new DOMRect(0, 0, layoutW, layoutH);
-        el.style.transform = screenTransform(proj.quad, bounds);
-      } else {
-        const baseW = vw <= 768 ? 640 : 860;
-        const baseH = Math.round(baseW / 1.42);
-        const scale = Math.min((vw - 16) / baseW, (vh - 96) / baseH, 1.05);
-        const tx = (vw - baseW * scale) * 0.5;
-        const ty = (vh - baseH * scale) * 0.5;
-        el.style.width = `${baseW}px`;
-        el.style.height = `${baseH}px`;
-        el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
-      }
+      const layoutW = portrait ? Math.round(proj.widthPx) : vw <= 768 ? 640 : Math.max(760, Math.min(980, Math.round(proj.widthPx)));
+      const layoutH = Math.round(layoutW * proj.heightPx / proj.widthPx);
+      el.style.width = `${layoutW}px`;
+      el.style.height = `${layoutH}px`;
+      el.style.transform = screenTransform(proj.quad, new DOMRect(0, 0, layoutW, layoutH));
+      el.setAttribute('data-paper-aligned', '');
     };
 
-    align();
     const onResize = () => {
+      if (turningRef.current) cancelTurnAnimation();
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(align);
     };
+    const onContextLost = () => {
+      contextAvailable = false;
+      cancelAnimationFrame(raf);
+      cancelTurnAnimation();
+      el.removeAttribute('data-paper-aligned');
+    };
+    const onContextRestored = () => {
+      contextAvailable = true;
+      onResize();
+    };
+    align();
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    canvas?.addEventListener('webglcontextlost', onContextLost);
+    canvas?.addEventListener('webglcontextrestored', onContextRestored);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      canvas?.removeEventListener('webglcontextlost', onContextLost);
+      canvas?.removeEventListener('webglcontextrestored', onContextRestored);
     };
-  }, [visit, projectNotebookRef, portrait]);
+  }, [visit, projectNotebookRef, portrait, cancelTurnAnimation]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
@@ -412,71 +445,20 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
   const isVisible = visit === 'open';
   const isClosing = visit === 'close' || visit === 'return';
-  if (visit === 'idle' || visit === 'approach') return null;
+  if (visit === 'idle') return null;
+  if (visit === 'approach') {
+    return <div className="nb-stage is-visible"><StepBackButton onClick={onSetDown} /></div>;
+  }
 
   const isTocRtl = activeLang === 'fa';
   const isReadingRtl = resolvedActive?.effectiveLang === 'fa';
   const hasPrev = safeIndex > 0;
   const hasNext = safeIndex < visibleEntries.length - 1;
-
-  const renderCurvedTurnOverlay = () => {
-    if (!turnVisual.active || reducedMotion) return null;
-    if (portrait) {
-      return <div className="nb-portrait-turn" aria-hidden="true" style={{
-        opacity: Math.sin(turnVisual.progress * Math.PI) * .28,
-        transform: `translateX(${(turnVisual.progress - .5) * 145 * -turnVisual.direction}%)`,
-      }} />;
-    }
-    const p = turnVisual.progress;
-    const dir = turnVisual.direction;
-    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-    const bend = Math.sin(p * Math.PI);
-    const sweepAngle = dir === 1 ? -eased * 180 : eased * 180;
-    const shadowAlpha = Math.sin(p * Math.PI) * 0.24;
-
-    return (
-      <div className="nb-turn-stage" aria-hidden="true">
-        <div
-          className="nb-turn-cast-shadow"
-          style={{
-            left: dir === 1 ? `${(1 - eased) * 50}%` : `${eased * 50}%`,
-            background:
-              dir === 1
-                ? `linear-gradient(90deg, rgba(44,30,18,${shadowAlpha.toFixed(3)}) 0%, rgba(44,30,18,0) 72%)`
-                : `linear-gradient(270deg, rgba(44,30,18,${shadowAlpha.toFixed(3)}) 0%, rgba(44,30,18,0) 72%)`,
-          }}
-        />
-        <div
-          className={`nb-turn-leaf ${dir === 1 ? 'from-right' : 'from-left'}`}
-          style={{
-            transform: `rotateY(${sweepAngle.toFixed(2)}deg) skewY(${(dir * -bend * 2.2).toFixed(2)}deg)`,
-          }}
-        >
-          {Array.from({ length: CURVE_STRIPS }).map((_, idx) => {
-            const frac = idx / CURVE_STRIPS;
-            const stripW = 100 / CURVE_STRIPS + 0.5;
-            const leftPct = dir === 1 ? frac * 100 : (1 - (idx + 1) / CURVE_STRIPS) * 100;
-            const shade = Math.round(244 - Math.sin(frac * Math.PI) * bend * 28 - frac * bend * 10);
-            const gShade = Math.round(234 - Math.sin(frac * Math.PI) * bend * 26 - frac * bend * 9);
-            const bShade = Math.round(212 - Math.sin(frac * Math.PI) * bend * 22 - frac * bend * 8);
-            const curlRot = dir * bend * (idx * 3.2);
-            return (
-              <div
-                key={idx}
-                className="nb-turn-strip"
-                style={{
-                  left: `${leftPct}%`,
-                  width: `${stripW}%`,
-                  background: `rgb(${shade}, ${gShade}, ${bShade})`,
-                  transform: `translateZ(${(Math.sin(frac * Math.PI) * bend * 14).toFixed(1)}px) rotateY(${curlRot.toFixed(1)}deg)`,
-                }}
-              />
-            );
-          })}
-        </div>
-      </div>
-    );
-  };
+  const category = activeEntry?.translations?.en?.place || resolvedActive?.location;
+  const isMemory = category === 'Memories' || category === 'Erinnerungen' || category === 'خاطرات';
+  const isReflection = activeEntry?.kind === 'thought' || category === 'Thoughts';
+  const isFragment = activeEntry?.kind !== 'poem' && (resolvedActive?.blocks.length ?? 0) <= 2
+    && (resolvedActive?.blocks.reduce((length, block) => length + block.text.length, 0) ?? 0) < 280;
 
   const renderTocPage = () => (
     <aside
@@ -486,7 +468,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       lang={activeLang}
     >
       <div className={`nb-toc-kicker ${isTocRtl ? 'is-fa' : ''}`}>
-        <span>{ui.kicker}</span>
         <span>{ui.entriesWord(visibleEntries.length)}</span>
       </div>
       <h2 className={`nb-toc-heading ${isTocRtl ? 'is-fa' : ''}`}>{ui.heading}</h2>
@@ -507,10 +488,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
               <li key={entry.id} className="nb-toc-item">
                 <button
                   type="button"
-                  className={`nb-toc-btn ${isActive ? 'is-active' : ''} ${localized.effectiveLang === 'fa' ? 'is-rtl-item' : ''}`}
+                  className={`nb-toc-btn ${isActive ? 'is-active' : ''}`}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
-                    navigateToIndex(idx);
+                    navigateToIndex(idx, true);
                     if (portrait) {
                       setContentsOpen(false);
                       contentsButton.current?.focus();
@@ -518,13 +499,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                   }}
                 >
                   <span className="nb-toc-meta">
-                    <span>
-                      <bdi dir="ltr">{numLabel}</bdi>
-                      {localized.location ? ` · ${localized.location}` : ''}
-                    </span>
-                    {entry.writtenDate ? (
-                      <span className="nb-toc-lang">{formatEntryDateLabel(entry)}</span>
-                    ) : null}
+                    <bdi dir="ltr">{numLabel}</bdi>
                   </span>
                   <span
                     className="nb-toc-title"
@@ -541,7 +516,6 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       </div>
 
       <div className="nb-toc-footer" dir="ltr">
-        <span>{ui.orderHint}</span>
         <span>{isTouchViewport ? ui.mobileNavHint : ui.desktopNavHint}</span>
       </div>
     </aside>
@@ -549,7 +523,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
   const renderReadingPage = () => (
     <article
-      className="nb-page nb-page-right"
+      className={`nb-page nb-page-right nb-entry-${activeEntry?.kind ?? 'entry'}${isMemory ? ' nb-memory' : ''}${isReflection ? ' nb-reflection' : ''}${isFragment ? ' nb-fragment' : ''}`}
       aria-label={resolvedActive ? resolvedActive.title : 'Reading page'}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -585,6 +559,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
           <div
             ref={readingScrollRef}
             className="nb-scroll nb-reading-body"
+            tabIndex={portrait ? 0 : undefined}
             dir={isReadingRtl ? 'rtl' : 'ltr'}
             lang={resolvedActive.effectiveLang}
             onWheel={stopRoomWheel}
@@ -636,7 +611,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
               <span>{ui.older}</span>
             </button>
 
-            <span className="nb-page-num">{ui.pageOf(safeIndex + 1, visibleEntries.length)}</span>
+            <span className="nb-page-num" aria-live={portrait ? 'polite' : undefined}
+              dir={portrait && activeLang === 'fa' ? 'rtl' : undefined}>
+              {ui.pageOf(safeIndex + 1, visibleEntries.length)}
+            </span>
 
             <button
               type="button"
@@ -695,12 +673,40 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
         className={`nb-spread-anchor ${portrait ? 'is-portrait-page' : isTouchViewport ? 'is-compact-spread' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="nb-bookmarks">
-          {portrait && <button ref={contentsButton} type="button" className="nb-bookmark-tab nb-contents-tab"
-            aria-expanded={contentsOpen} aria-controls="nb-portrait-contents"
-            onClick={() => setContentsOpen(open => !open)}>
-            {contentsOpen ? ui.backToPage : ui.contents}
-          </button>}
+        {portrait ? (
+          <>
+            <button ref={contentsButton} type="button" className="nb-contents-bookmark" lang={activeLang}
+              aria-expanded={contentsOpen} aria-controls="nb-portrait-contents"
+              onClick={() => setContentsOpen(open => !open)}>
+              <span><Bookmark size={12} aria-hidden="true" />{contentsOpen ? ui.backToPage : ui.contents}</span>
+            </button>
+            <div className="nb-portrait-language" ref={languageControl} onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setLanguageOpen(false);
+            }}>
+              <button ref={languageButton} className="nb-language-disclosure" type="button" lang={activeLang}
+                aria-label={`${ui.language}: ${languageLabel}`}
+                aria-expanded={languageOpen} aria-controls="nb-portrait-languages"
+                onClick={() => setLanguageOpen(open => !open)}>
+                <span>{languageLabel}</span>
+                <ChevronDown size={12} aria-hidden="true" />
+              </button>
+              <div id="nb-portrait-languages" className="nb-portrait-language-options" role="group"
+                aria-label={ui.language} hidden={!languageOpen}>
+                {LANG_TABS.map(tab => (
+                  <button key={tab.id} type="button" lang={tab.id} dir={tab.isFa ? 'rtl' : 'ltr'}
+                    aria-pressed={activeLang === tab.id}
+                    onClick={() => {
+                      handleSelectLanguage(tab.id);
+                      setLanguageOpen(false);
+                      languageButton.current?.focus();
+                    }}>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : <div className="nb-bookmarks">
           <div className="nb-language-tabs" role="tablist" aria-label="Notebook languages">
           {LANG_TABS.map((tab) => (
             <button
@@ -715,16 +721,14 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
             </button>
           ))}
           </div>
-        </div>
+        </div>}
 
         <div className="nb-book-viewport">
           <div className="nb-book-cover-frame">
             <div className="nb-book-surface">
-              <div id={portrait ? "nb-portrait-contents" : undefined} className="nb-page-slot nb-slot-left" hidden={portrait && !contentsOpen}>{renderTocPage()}</div>
-              <div className="nb-spine-shadow" aria-hidden="true" />
-              <div className="nb-olive-ribbon" aria-hidden="true" />
+              <div id={portrait ? "nb-portrait-contents" : undefined} className="nb-page-slot nb-slot-left"
+                hidden={portrait && !contentsOpen}>{renderTocPage()}</div>
               <div className="nb-page-slot nb-slot-right" hidden={portrait && contentsOpen}>{renderReadingPage()}</div>
-              {renderCurvedTurnOverlay()}
             </div>
           </div>
         </div>

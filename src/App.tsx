@@ -17,6 +17,7 @@ import {
   NOTEBOOK_RETURN_MS,
   type NotebookSpreadProjection,
   type NotebookVisit,
+  type NotebookTurnFrame,
 } from './lib/notebookApproach';
 import { usePublishedJournal } from './features/journal/usePublishedJournal';
 import { NotebookReader } from './features/journal/NotebookReader';
@@ -122,7 +123,7 @@ export function App() {
   const { entries: journalEntries } = usePublishedJournal();
   const [notebookVisit, setNotebookVisit] = useState<NotebookVisit>('idle');
   const notebookSpreadRef = useRef<(() => NotebookSpreadProjection | null) | null>(null);
-  const notebookTurnRef = useRef<((progress: number, direction: 1 | -1) => void) | null>(null);
+  const notebookTurnRef = useRef<NotebookTurnFrame | null>(null);
   const lastNotebookEntryRef = useRef<string | null>(null);
   const lastNotebookFilterRef = useRef<JournalLang>('en');
 
@@ -316,8 +317,8 @@ export function App() {
     lastNotebookFilterRef.current = lang;
   }, []);
 
-  const handleNotebookTurnFrame = useCallback((progress: number, direction: 1 | -1) => {
-    notebookTurnRef.current?.(progress, direction);
+  const handleNotebookTurnFrame = useCallback<NotebookTurnFrame>((progress, direction, ink) => {
+    notebookTurnRef.current?.(progress, direction, ink);
   }, []);
 
   const closeOverlay = useCallback(() => {

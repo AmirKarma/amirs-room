@@ -34,47 +34,10 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   transition: opacity 170ms ease-out;
 }
 
-/* Top-right discreet "Set down" control (never covers the notebook pages) */
-.nb-setdown-bar {
-  position: fixed;
-  top: max(18px, env(safe-area-inset-top));
-  right: max(22px, env(safe-area-inset-right));
-  z-index: 52;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: auto;
-}
-
-.nb-setdown-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(247, 238, 222, 0.24);
-  background: rgba(31, 25, 21, 0.84);
-  backdrop-filter: blur(8px);
-  color: #f6ecda;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(16, 11, 8, 0.32);
-  transition: background 180ms ease, transform 180ms ease, border-color 180ms ease;
-}
-
-.nb-setdown-btn:hover {
-  background: rgba(42, 34, 28, 0.94);
-  border-color: rgba(247, 238, 222, 0.44);
-  transform: translateY(-1px);
-}
-
-.nb-setdown-btn:focus-visible {
-  outline: 2px solid #e6c58a;
-  outline-offset: 3px;
+.nb-stage .room-step-back {
+  background: #f3ead8e8;
+  color: #382d26;
+  box-shadow: none;
 }
 
 /* Projected 2-page spread container aligned over the 3D open notebook */
@@ -90,7 +53,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 /* Physical paper-bookmark language tabs protruding from top edge of notebook */
 .nb-bookmarks {
   position: absolute;
-  top: -31px;
+  top: -39px;
   left: 20px;
   right: 20px;
   display: flex;
@@ -106,14 +69,14 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 31px;
-  padding: 5px 14px 7px;
+  min-height: 46px;
+  padding: 7px 12px 3px;
   border: 1px solid rgba(112, 92, 68, 0.28);
   border-bottom: none;
   border-radius: 5px 5px 0 0;
-  background: #e9dcc2;
+  background: #ebdec7;
   color: #5a4a3a;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 11px;
   letter-spacing: 0.05em;
   cursor: pointer;
@@ -136,24 +99,11 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-bookmark-tab.is-active {
   transform: translateY(0);
-  background: #faf2e0;
-  color: #261d16;
+  background: #71364b;
+  color: #fff7eb;
   font-weight: 600;
   border-color: rgba(112, 92, 68, 0.42);
   box-shadow: 0 -3px 10px rgba(20, 14, 10, 0.18);
-}
-
-.nb-bookmark-tab.tab-fa.is-active {
-  border-top: 3px solid #9d4e3b;
-}
-.nb-bookmark-tab.tab-de.is-active {
-  border-top: 3px solid #4d6246;
-}
-.nb-bookmark-tab.tab-en.is-active {
-  border-top: 3px solid #2b435e;
-}
-.nb-bookmark-tab.tab-all.is-active {
-  border-top: 3px solid #8a6c45;
 }
 
 .nb-bookmark-tab:focus-visible {
@@ -177,83 +127,36 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   flex-direction: column;
 }
 
-.nb-olive-ribbon-tail {
-  display: none;
-}
-
-/* Open two-page ivory paper surface resting directly inside the 3D navy cover */
+/* Only type and controls are projected. The WebGL notebook supplies the paper and binding. */
 .nb-book-surface {
   position: relative;
   width: 100%;
   height: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-radius: 5px;
-  background: #faf2df;
-  color: #2c231c;
-  box-shadow:
-    inset 0 0 0 1px rgba(138, 115, 86, 0.26),
-    inset 0 0 28px rgba(164, 138, 100, 0.16),
-    0 2px 10px rgba(24, 18, 14, 0.18);
+  color: #29231d;
   overflow: hidden;
   user-select: text;
 }
 
-/* Subtle laid-paper grain across both pages */
-.nb-book-surface::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.32;
-  background-image:
-    radial-gradient(rgba(128, 102, 72, 0.12) 0.6px, transparent 0.6px),
-    radial-gradient(rgba(164, 140, 106, 0.08) 0.6px, transparent 0.6px);
-  background-size: 16px 16px, 23px 23px;
-  background-position: 0 0, 7px 9px;
-  z-index: 1;
+.nb-slot-right .nb-reading-header,
+.nb-slot-right .nb-reading-body {
+  opacity: var(--nb-reading-opacity, 1);
 }
 
-/* Realistic curved center spine crease shadow */
-.nb-spine-shadow {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 54px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  z-index: 5;
-  background: linear-gradient(
-    90deg,
-    rgba(64, 48, 34, 0) 0%,
-    rgba(72, 54, 38, 0.09) 34%,
-    rgba(46, 33, 22, 0.24) 48%,
-    rgba(32, 22, 14, 0.34) 50%,
-    rgba(46, 33, 22, 0.22) 52%,
-    rgba(72, 54, 38, 0.08) 66%,
-    rgba(64, 48, 34, 0) 100%
-  );
+.nb-spread-anchor:not(.is-portrait-page) .nb-slot-left {
+  clip-path: inset(0 var(--nb-contents-coverage, 0%) 0 0);
 }
 
-/* Olive-green woven ribbon bookmark resting subtly along the center crease */
-.nb-olive-ribbon {
-  position: absolute;
-  top: 0;
-  bottom: -14px;
-  left: calc(50% - 5px);
-  width: 10px;
-  pointer-events: none;
-  z-index: 6;
-  background: repeating-linear-gradient(
-    180deg,
-    #586b4a 0px,
-    #586b4a 2px,
-    #4e5f41 2px,
-    #4e5f41 4px
-  );
-  box-shadow: 1px 0 4px rgba(28, 22, 16, 0.22);
-  opacity: 0.78;
+@media (prefers-reduced-motion: no-preference) {
+  .nb-spread-anchor[data-paper-aligned] .nb-book-surface {
+    animation: nb-ink-arrival 145ms ease-out;
+  }
+}
+
+@keyframes nb-ink-arrival {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Shared page structure */
@@ -270,12 +173,10 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-page-left {
   padding-right: clamp(24px, 3.2vw, 40px);
-  background: linear-gradient(90deg, rgba(176, 152, 118, 0.11) 0%, rgba(250, 242, 223, 0) 8%, rgba(250, 242, 223, 0) 90%, rgba(120, 96, 68, 0.06) 100%);
 }
 
 .nb-page-right {
   padding-left: clamp(24px, 3.2vw, 40px);
-  background: linear-gradient(90deg, rgba(120, 96, 68, 0.06) 0%, rgba(250, 242, 223, 0) 10%, rgba(250, 242, 223, 0) 92%, rgba(176, 152, 118, 0.12) 100%);
 }
 
 /* Subtle whisper-quiet scrollbars for independent vertical reading/TOC scrolling */
@@ -312,10 +213,9 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 10px;
   letter-spacing: 0.13em;
-  text-transform: uppercase;
   color: #7d6b58;
   padding-bottom: 8px;
   border-bottom: 1px solid rgba(132, 110, 82, 0.22);
@@ -380,39 +280,24 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-toc-btn {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 9px 6px 9px 10px;
+  display: grid;
+  grid-template-columns: minmax(2ch, max-content) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  min-height: 35px;
+  padding: 5px 2px;
   background: transparent;
   border: none;
-  border-left: 2px solid transparent;
-  text-align: left;
+  text-align: start;
+  color: #332a22;
   cursor: pointer;
-  color: #3a2f26;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 
-.nb-toc-btn:hover {
-  background: rgba(154, 128, 92, 0.08);
-  color: #1f1711;
-}
-
-.nb-toc-btn.is-active {
-  border-left-color: #556648;
-  background: rgba(85, 102, 72, 0.075);
-  color: #1d1510;
-}
-
-.nb-toc-btn.is-rtl-item {
-  text-align: right;
-  padding: 9px 10px 9px 6px;
-  border-left: none;
-  border-right: 2px solid transparent;
-}
-
-.nb-toc-btn.is-rtl-item.is-active {
-  border-right-color: #556648;
+.nb-toc-btn:is(.is-active, :hover) .nb-toc-title {
+  color: #76394d;
+  text-decoration: underline;
+  text-underline-offset: .20em;
+  text-decoration-thickness: 1px;
 }
 
 .nb-toc-btn:focus-visible {
@@ -421,31 +306,14 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .nb-toc-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
-  font-size: 10px;
-  color: #7c6a58;
-}
-
-.nb-toc-lang {
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: #6b5845;
-  opacity: 0.85;
-}
-
-.nb-toc-lang.is-fa {
-  font-family: 'Vazirmatn', sans-serif;
-  font-size: 10.5px;
-  letter-spacing: 0;
+  font-size: 13px;
+  text-align: start;
+  color: #64503f;
 }
 
 .nb-toc-title {
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  font-size: clamp(13.5px, 1.2vw, 15.5px);
+  font-size: clamp(15px, 1.6vw, 18px);
   line-height: 1.38;
   font-weight: 500;
   display: block;
@@ -466,7 +334,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 10px;
   color: #84725e;
 }
@@ -483,7 +351,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   padding-bottom: 9px;
   margin-bottom: 14px;
   border-bottom: 1px solid rgba(132, 110, 82, 0.22);
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 10.5px;
   color: #7b6956;
   letter-spacing: 0.04em;
@@ -502,7 +370,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-entry-title {
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  font-size: clamp(19px, 2vw, 25px);
+  font-size: clamp(25px, 2.8vw, 34px);
   font-weight: 500;
   line-height: 1.24;
   color: #221a14;
@@ -539,8 +407,8 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-prose {
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  font-size: clamp(14.5px, 1.22vw, 16.5px);
-  line-height: 1.76;
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.62;
   color: #2f251d;
   white-space: pre-line;
 }
@@ -574,15 +442,12 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   align-items: baseline;
   margin: 12px 0;
   padding: 6px 4px;
-  border-top: 1px dotted rgba(132, 110, 82, 0.22);
-  border-bottom: 1px dotted rgba(132, 110, 82, 0.22);
   text-align: center;
 }
 
 .nb-beyt-sep {
   font-size: 11px;
-  color: #8f6b48;
-  opacity: 0.72;
+  visibility: hidden;
 }
 
 /* Reading page footer: Prev / Page Number / Next */
@@ -606,7 +471,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   border: 1px solid transparent;
   background: transparent;
   color: #4f4134;
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 11px;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -614,9 +479,9 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .nb-nav-btn:hover:not(:disabled) {
-  background: rgba(138, 115, 86, 0.11);
-  border-color: rgba(138, 115, 86, 0.26);
-  color: #211912;
+  color: #76394d;
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 
 .nb-nav-btn:disabled {
@@ -630,7 +495,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .nb-page-num {
-  font-family: var(--font-mono, 'IBM Plex Mono', monospace);
+  font-family: var(--font-serif, Georgia, serif);
   font-size: 10.5px;
   letter-spacing: 0.08em;
   color: #7c6a58;
@@ -697,55 +562,6 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   opacity: 0.94;
 }
 
-/* ==========================================================================
-   CURVED MULTI-STRIP PHYSICAL PAGE-TURN OVERLAY (Step 02 & 03)
-   ========================================================================== */
-
-.nb-turn-stage {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 12;
-  perspective: 1400px;
-  overflow: visible;
-}
-
-.nb-turn-cast-shadow {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  pointer-events: none;
-}
-
-.nb-turn-leaf {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.nb-turn-leaf.from-right {
-  left: 50%;
-  transform-origin: left center;
-}
-
-.nb-turn-leaf.from-left {
-  left: 0;
-  transform-origin: right center;
-}
-
-.nb-turn-strip {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: #f5ead2;
-  backface-visibility: visible;
-  box-shadow: inset 0 0 0 0.5px rgba(132, 110, 82, 0.14);
-}
-
 /* Compact base metrics when proportionally scaled down onto narrow screens (<= 768px) */
 .nb-spread-anchor.is-compact-spread .nb-page {
   padding: 16px 18px 12px;
@@ -803,64 +619,17 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   font-size: 11.5px;
 }
 
-@media (max-width: 768px) {
-  .nb-setdown-bar {
-    top: max(10px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nb-stage,
-  .nb-bookmark-tab,
-  .nb-corner-curl,
-  .nb-setdown-btn {
-    transition: none;
-  }
-}
-
 .nb-language-tabs {
   display: contents;
 }
 
+/* Portrait mounts only ink and controls over the projected WebGL page. */
 .is-portrait-page.nb-spread-anchor {
-  inset: clamp(22dvh, var(--nb-reader-top, 28dvh), 33dvh)
-    max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
-  display: flex;
-  flex-direction: column;
-  will-change: auto;
   touch-action: pan-y;
 }
 
-.is-portrait-page .nb-bookmarks {
-  position: static;
-  flex: 0 0 auto;
-  align-items: stretch;
-  gap: 2px;
-  padding-inline: 5px;
-}
-
-.is-portrait-page .nb-bookmark-tab {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 5px 7px;
-  font-size: .79rem;
-  white-space: normal;
-}
-
-.is-portrait-page .nb-contents-tab {
-  margin-inline-end: auto;
-  background: #e2d9bf;
-  color: #393c2b;
-}
-
-.is-portrait-page .nb-book-viewport {
-  flex: 1 1 0;
-  min-height: 0;
-  padding: 2px 3px 4px 5px;
-  border-radius: 2px 6px 6px 5px;
-  background: #263345;
-  box-shadow: 0 10px 24px #2c23184d;
+.nb-spread-anchor:not([data-paper-aligned]) {
+  visibility: hidden;
 }
 
 .is-portrait-page .nb-book-surface {
@@ -868,41 +637,73 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .is-portrait-page [hidden],
-.is-portrait-page .nb-olive-ribbon,
 .is-portrait-page .nb-corner-hit {
   display: none;
 }
 
-.is-portrait-page .nb-spine-shadow {
-  inset: 0 auto 0 0;
-  width: 14px;
-  transform: none;
-  background: linear-gradient(90deg, #432c2350, transparent);
+.is-portrait-page .nb-page {
+  padding: 41px clamp(15px, 6.4vw, 29px) 6px;
+  background: transparent;
 }
 
-.is-portrait-page .nb-page {
-  padding: 12px 14px 6px 18px;
+.is-portrait-page .nb-reading-header {
+  margin-bottom: 12px;
+  padding-bottom: 7px;
 }
 
 .is-portrait-page .nb-scroll {
   touch-action: pan-y;
+  overscroll-behavior: contain;
   overflow-wrap: anywhere;
 }
 
-.is-portrait-page .nb-prose,
+.is-portrait-page .nb-prose {
+  font-size: 18px;
+  line-height: 1.56;
+}
+
 .is-portrait-page .nb-prose[lang='fa'] {
-  font-size: 17px;
-  line-height: 1.68;
+  font-size: 19px;
+  line-height: 1.65;
 }
 
 .is-portrait-page .nb-entry-title {
-  font-size: 23px;
+  font-size: clamp(24px, 7.4vw, 29px);
+  margin-bottom: 14px;
+}
+
+.is-portrait-page .nb-entry-title[lang='fa'] {
+  font-size: clamp(25px, 7.6vw, 30px);
+}
+
+.is-portrait-page .nb-toc-heading {
+  font-size: clamp(23px, 7vw, 27px);
+}
+
+.is-portrait-page .nb-reading-footer {
+  margin-top: 0;
+  padding-top: 0;
+  gap: 4px;
 }
 
 .is-portrait-page .nb-nav-btn,
 .is-portrait-page .nb-toc-btn {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: 48px;
+  min-width: 48px;
+}
+
+.is-portrait-page .nb-nav-btn {
+  padding-inline: 3px;
+}
+
+.is-portrait-page .nb-reading-header,
+.is-portrait-page .nb-nav-btn,
+.is-portrait-page .nb-page-num,
+.is-portrait-page .nb-toc-kicker,
+.is-portrait-page .nb-toc-intro,
+.is-portrait-page .nb-toc-meta,
+.is-portrait-page .nb-toc-footer {
+  color: #4a3525;
 }
 
 .is-portrait-page .nb-beyt {
@@ -913,10 +714,179 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   display: none;
 }
 
-.nb-portrait-turn {
+.nb-contents-bookmark,
+.nb-portrait-language {
   position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, #75593f, #f8edcf 57%, transparent);
+  z-index: 6;
+}
+
+.nb-contents-bookmark,
+.nb-language-disclosure,
+.nb-portrait-language-options button {
+  min-width: 48px;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: #382b21;
+  font: 11px var(--font-serif, Georgia, serif);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nb-contents-bookmark {
+  top: -25px;
+  left: clamp(16px, 6.4vw, 29px);
+  padding: 0;
+}
+
+.nb-contents-bookmark span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 9px;
+  border-radius: 4px 4px 1px 1px;
+  background: #71364b;
+  color: #fffaee;
+  box-shadow: 0 2px 3px #241b1847;
+}
+
+.nb-portrait-language {
+  top: 0;
+  right: clamp(13px, 5.6vw, 25px);
+}
+
+.nb-language-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.nb-language-disclosure span {
+  border-bottom: 1px solid #6f5741;
+}
+
+.nb-portrait-language-options {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  min-width: 132px;
+  padding: 3px;
+  background: #faf0d7;
+  border: 1px solid #927554;
+  border-radius: 2px;
+  box-shadow: 0 6px 15px #31241b35;
+}
+
+.nb-portrait-language-options button {
+  display: block;
+  width: 100%;
+  padding: 0 10px;
+  text-align: start;
+  font-size: 13px;
+}
+
+.nb-portrait-language-options button[aria-pressed='true'] {
+  background: #eedbdc;
+}
+
+.nb-contents-bookmark[lang='fa'],
+.nb-language-disclosure[lang='fa'],
+.nb-portrait-language-options button[lang='fa'] {
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 13px;
+}
+
+.nb-contents-bookmark:focus-visible,
+.nb-language-disclosure:focus-visible,
+.nb-portrait-language-options button:focus-visible,
+.is-portrait-page .nb-reading-body:focus-visible {
+  outline: 2px solid #75384d;
+  outline-offset: -2px;
+}
+
+/* Literary page rhythm. Typeface and alignment follow the writing's language. */
+.nb-toc-kicker,
+.nb-reading-header,
+.nb-toc-footer,
+.nb-page-num {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: #564638;
+}
+
+.nb-toc-kicker {
+  justify-content: flex-end;
+}
+
+.nb-entry-poem .nb-reading-header {
+  justify-content: center;
+  border: 0;
+  font-style: italic;
+  gap: 12px;
+}
+
+.nb-entry-poem .nb-entry-title:not([lang='fa']) {
+  text-align: center;
+}
+
+.nb-entry-poem .nb-prose:not([lang='fa']) {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: start;
+  font-style: normal;
+  line-height: 1.52;
+}
+
+.nb-reflection .nb-entry-title {
+  margin-block-end: 22px;
+}
+
+.nb-memory .nb-reading-header {
+  font-style: italic;
+  margin-bottom: 19px;
+}
+
+.nb-fragment .nb-prose {
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.6;
+}
+
+.nb-entry-entry .nb-reading-body {
+  padding-inline-end: 10px;
+}
+
+.nb-entry-entry .nb-prose p {
+  margin-block-end: .9em;
+}
+
+.nb-entry-title[lang='fa'],
+.nb-prose[lang='fa'] {
+  letter-spacing: 0;
+}
+
+.nb-reading-header[dir='rtl'],
+.nb-page-num[dir='rtl'] {
+  font-family: var(--font-fa-sans);
+  font-style: normal;
+}
+
+.nb-nav-btn {
+  min-height: 46px;
+  font-size: 13px;
+}
+
+.nb-toc-footer > :last-child {
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-stage,
+  .nb-bookmark-tab,
+  .nb-corner-curl {
+    transition: none;
+  }
 }
