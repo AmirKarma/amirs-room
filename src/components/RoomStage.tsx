@@ -32,6 +32,7 @@ interface RoomStageProps {
   tvVisit: TvVisit;
   tvScreenRef: React.RefObject<(() => TvScreenProjection | null) | null>;
   notebookVisit: NotebookVisit;
+  onNotebookOpened: () => void;
   notebookSpreadRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
   notebookTurnRef: React.RefObject<((progress: number, direction: 1 | -1) => void) | null>;
   zoomTarget: HotspotId | null;
@@ -85,7 +86,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   isDecember,
   isPlayingMusic,
   tvChannel, tvPowered, activeTapeTitle, trailerLiveInRoom, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
-  notebookVisit, notebookSpreadRef, notebookTurnRef,
+  notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -261,6 +262,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             tvVisit={tvVisit}
             tvScreenRef={tvScreenRef}
             notebookVisit={notebookVisit}
+            onNotebookOpened={onNotebookOpened}
             notebookSpreadRef={notebookSpreadRef}
             notebookTurnRef={notebookTurnRef}
             zoomTarget={zoomTarget}

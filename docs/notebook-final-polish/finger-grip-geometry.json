@@ -1,0 +1,11 @@
+{
+  "stills": 1782,
+  "hingeDrift": 3.116271102430502e-9,
+  "minPaperClearance": 0.0014499995231628433,
+  "minSpan": 0.17027970824953537,
+  "maxSpan": 0.17027972600705518,
+  "maxCornerHeightDelta": 0.03741203993558884,
+  "maxBend": 0.24840718695294714,
+  "turnToRibbonZ": 0.0015371516346931458,
+  "triangles": 624
+}

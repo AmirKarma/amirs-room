@@ -115,6 +115,10 @@ The original asset and audit evidence remain available for comparison. [Characte
 
 **Q09 verified locally.** The gallery now accepts Escape and Step back during the wall approach and preserves one return snapshot across nested photographs. Rapid navigation, rotation and simulated WebGL context recovery passed the browser checks. The snapshot restores camera position, target, FOV and room focus. [Q08–Q09 recordings, performance and verification](room-quality-evidence/q08-q09/README.md)
 
+### Pages & Fragments · physical page turning
+
+**Q08 updated and tested locally.** Portrait projects text onto a single page of the real book, and desktop preserves the facing contents page. The curving leaf carries its own front and reverse print, can follow a drag or return to its starting position, and retains clearance from the olive ribbon. The ribbon saves a published entry ID on the visitor’s device. The local browser matrix covers four portrait widths, landscape, tablet and desktop. Physical-device testing remains open. [Visual evidence, animation recordings and performance](notebook-final-polish/README.md)
+
 ### Shelf collectible polish · Q10
 
 **Q10 verified locally in Chromium. Physical-device testing remains open.** The public version observed on 13 December already uses the scene-space actor, so the earlier fullscreen finding is historical. The local pass improves the 2012-inspired collectible finish, makes the wrist-to-trim silk readable at room scale and keeps the full movement on the original shelf path. Ten consecutive activations restored the exact perch transform. Desktop and mobile-browser emulation covered activation, orbit, interruption and reduced motion. The measured clearance to the closest wall geometry was 119 mm. [Before and after, recordings, clearance and performance](room-quality-evidence/q10/README.md)

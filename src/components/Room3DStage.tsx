@@ -31,6 +31,7 @@ import { NB_PAGE_D, NB_PAGE_W, NB_SPREAD_W } from '../lib/notebook3d';
 import {
   NOTEBOOK_APPROACH_MS,
   NOTEBOOK_CLOSE_MS,
+  NOTEBOOK_OPEN_MS,
   NOTEBOOK_RETURN_MS,
   type NotebookSpreadProjection,
   type NotebookVisit,
@@ -99,6 +100,7 @@ interface Room3DStageProps {
   tvVisit: TvVisit;
   tvScreenRef: React.RefObject<(() => TvScreenProjection | null) | null>;
   notebookVisit: NotebookVisit;
+  onNotebookOpened: () => void;
   notebookSpreadRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
   notebookTurnRef: React.RefObject<NotebookTurnFrame | null>;
   zoomTarget: HotspotId | null;
@@ -220,7 +222,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   isDecember,
   isPlayingMusic,
   tvChannel, tvPowered, activeTapeTitle, trailerLiveInRoom = false, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
-  notebookVisit, notebookSpreadRef, notebookTurnRef,
+  notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -337,6 +339,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     tvFramingMonitor,
     tvVisit,
     notebookVisit,
+    onNotebookOpened,
     zoomTarget,
     hasOverlay,
     reducedMotion,
@@ -356,6 +359,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     tvFramingMonitor,
     tvVisit,
     notebookVisit,
+    onNotebookOpened,
     zoomTarget,
     hasOverlay,
     reducedMotion,
@@ -377,7 +381,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   useEffect(() => {
     if (!isActive) return;
     const projectNb = () => loopControlRef.current?.projectNotebook() ?? null;
-    const turnNb: NotebookTurnFrame = (progress, direction, ink) => loopControlRef.current?.setNotebookTurn(progress, direction, ink);
+    const turnNb: NotebookTurnFrame = (progress, direction, ink, grip, afterDraw) => {
+      if (loopControlRef.current) loopControlRef.current.setNotebookTurn(progress, direction, ink, grip, afterDraw);
+      else afterDraw?.();
+    };
     notebookSpreadRef.current = projectNb;
     notebookTurnRef.current = turnNb;
     return () => {
@@ -2009,24 +2016,31 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       new THREE.Vector3(),
     ];
 
+    let notebookFocusStarted = false;
+    let notebookOpeningWide = false;
+    let notebookReadyReported = false;
+
     function focusNotebook(durationMs: number) {
       const w = container?.clientWidth || window.innerWidth;
       const h = container?.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
 
-      // The desktop spread keeps its room context; portrait frames the actual right page.
+      // In portrait, show the full cover swing before moving in to the reading page.
       const isNarrow = w <= 768;
       const portrait = isPortraitNotebook(w, h);
-      const fillW = portrait ? 0.89 : isNarrow ? 0.90 : 0.64;
+      const { notebookVisit, reducedMotion } = stateRef.current;
+      notebookOpeningWide = portrait && notebookVisit === 'approach' && !reducedMotion && notebookOpenProgress < 1;
+      const singlePage = portrait && !notebookOpeningWide;
+      const fillW = singlePage ? 0.89 : isNarrow ? 0.90 : 0.64;
       const fillH = isNarrow ? 0.72 : 0.68;
       const distForH = (NB_PAGE_D / fillH) / (2 * tanHalfFov);
-      const distForW = ((portrait ? NB_PAGE_W : NB_SPREAD_W) / (fillW * aspect)) / (2 * tanHalfFov);
+      const distForW = ((singlePage ? NB_PAGE_W : NB_SPREAD_W) / (fillW * aspect)) / (2 * tanHalfFov);
       const distance = Math.max(distForH, distForW);
 
       const target = writingDesk.notebook.getSpreadWorldCenter(new THREE.Vector3());
       const { forward, up, right } = writingDesk.notebook.getSpreadBasis();
-      if (portrait) target.addScaledVector(right, NB_PAGE_W / 2 + .002);
+      if (singlePage) target.addScaledVector(right, NB_PAGE_W / 2 + .002);
       else if (!isNarrow) target.addScaledVector(forward, -.012);
       // Keep a slight forward tilt so the page edges and cover stay visible.
       const pos = target
@@ -2034,6 +2048,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         .addScaledVector(up, distance * (portrait || !isNarrow ? .983 : .968))
         .addScaledVector(forward, distance * (portrait || !isNarrow ? .184 : .245));
       transitionTo(pos, target, durationMs, false, true);
+      notebookFocusStarted = true;
     }
 
     function frameClosingNotebook(duration: number) {
@@ -2067,16 +2082,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const botW = Math.hypot(projected[2].x - projected[3].x, projected[2].y - projected[3].y);
       const leftH = Math.hypot(projected[3].x - projected[0].x, projected[3].y - projected[0].y);
       const rightH = Math.hypot(projected[2].x - projected[1].x, projected[2].y - projected[1].y);
+      const ribbon = writingDesk.notebook.getRibbonWorldPoint(new THREE.Vector3()).project(camera);
       return {
         quad: projected,
+        ribbon: { x: rect.left + (.5 + ribbon.x * .5) * rect.width, y: rect.top + (.5 - ribbon.y * .5) * rect.height },
+        pulseRibbon: writingDesk.notebook.pulseRibbon,
         widthPx: (topW + botW) * 0.5,
         heightPx: (leftH + rightH) * 0.5,
       };
     }
 
-    function setNotebookTurn(progress: number, direction: 1 | -1, ink?: HTMLCanvasElement) {
-      writingDesk.notebook.setPageTurn(progress, direction, ink);
-    }
+    let afterNotebookDraw: (() => void) | undefined;
+    const setNotebookTurn: NotebookTurnFrame = (progress, direction, ink, grip, afterDraw) => {
+      writingDesk.notebook.setPageTurn(progress, direction, ink, grip);
+      afterNotebookDraw = afterDraw;
+    };
 
     let notebookOpenProgress = 0;
     const notebookCover = { from: 0, to: 0, start: 0, duration: 0 };
@@ -2268,7 +2288,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const notebookVisit = stateRef.current.notebookVisit;
       if (notebookVisit === 'open') focusNotebook(0);
       else if (notebookVisit === 'approach') {
-        focusNotebook(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
+        const remaining = notebookFocusStarted
+          ? Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now())
+          : NOTEBOOK_APPROACH_MS;
+        focusNotebook(stateRef.current.reducedMotion ? 0 : remaining);
       }
       if (libraryPhase === 'open') frameLibrary(0);
       else if (libraryPhase === 'approach') frameLibrary(Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()));
@@ -2371,10 +2394,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         notebookReframeAt = null;
       }
 
+      const notebookApproaching = st.notebookVisit === 'approach';
       // Smooth cubic ease-out camera transition (natural, consistent across 60Hz & 120Hz!)
       if (camAnim.active) {
         const progress = (nowMs - camAnim.startMs) / camAnim.durationMs;
-        if (immediate || reduced || camAnim.durationMs <= 16 || progress >= 1) {
+        if ((immediate && !notebookApproaching) || reduced || camAnim.durationMs <= 16 || progress >= 1) {
           camera.position.copy(camAnim.toPos);
           controls.target.copy(camAnim.toTarget);
           camAnim.active = false;
@@ -2541,19 +2565,24 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         lastLiliSpot = st.liliSpot;
       }
 
-      const notebookTarget = st.notebookVisit === 'approach' || st.notebookVisit === 'open' ? 1 : 0;
+      if (!notebookApproaching) {
+        notebookFocusStarted = false;
+        notebookReadyReported = false;
+      }
+      const notebookAtDestination = notebookApproaching && notebookFocusStarted && !camAnim.active;
+      const notebookTarget = st.notebookVisit === 'open' || (notebookApproaching && (notebookAtDestination || notebookCover.to === 1)) ? 1 : 0;
       if (notebookCover.to !== notebookTarget) {
         notebookCover.from = notebookOpenProgress;
         notebookCover.to = notebookTarget;
-        notebookCover.start = nowMs + (notebookTarget === 1 ? 145 : notebookOpenProgress > .9 ? 65 : 0);
-        notebookCover.duration = notebookTarget === 1 ? NOTEBOOK_APPROACH_MS - 210 : NOTEBOOK_CLOSE_MS - 95;
+        notebookCover.start = nowMs + (notebookTarget === 1 ? 120 : notebookOpenProgress > .9 ? 65 : 0);
+        notebookCover.duration = notebookTarget === 1 ? NOTEBOOK_OPEN_MS : NOTEBOOK_CLOSE_MS - 95;
         if (notebookTarget === 0 && notebookCover.from > .95 && st.notebookVisit === 'close' && !reduced
             && isPortraitNotebook(renderer.domElement.clientWidth, renderer.domElement.clientHeight)) {
           notebookReframeAt = nowMs + 174;
         }
       }
       if (notebookOpenProgress !== notebookTarget) {
-        const snap = reduced || immediate || st.notebookVisit === 'return';
+        const snap = reduced || (notebookTarget === 0 && immediate) || st.notebookVisit === 'return';
         const amount = snap ? 1 : THREE.MathUtils.clamp((nowMs - notebookCover.start) / notebookCover.duration, 0, 1);
         const progress = THREE.MathUtils.lerp(notebookCover.from, notebookTarget, amount);
         if (progress !== notebookOpenProgress) {
@@ -2561,6 +2590,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           writingDesk.notebook.setOpenProgress(progress);
         }
       }
+
+      if (st.notebookVisit !== 'idle') writingDesk.notebook.updateRibbon(nowMs);
 
       // Update lamps/candles & desk coffee steam only when visible or when time phase shifts.
       if (immediate || phaseChanged || !reduced) {
@@ -2747,6 +2778,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         writingDesk.monitor.update(monitorLight, monitorCutout);
       }
       renderer.render(scene, camera);
+      const notebookDrawn = afterNotebookDraw;
+      afterNotebookDraw = undefined;
+      notebookDrawn?.();
+      if (notebookAtDestination && notebookOpenProgress === 1 && !notebookReadyReported) {
+        if (notebookOpeningWide) {
+          focusNotebook(360);
+        } else {
+          notebookReadyReported = true;
+          st.onNotebookOpened();
+        }
+      }
       if (import.meta.env.DEV) diagnostics?.sample(rawDtMs, qualityMonitor.getProfile());
     };
 
@@ -2918,7 +2960,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lastScheduleMs = now;
       // Preserve input responsiveness during camera moves. On the lowest tier,
       // use the available idle GPU time for consistent ~30 fps instead.
-      if (!snap && !navigating && !collectible.active && qualityMonitor.getProfile().tier === 'low'
+      if (!snap && !navigating && !collectible.active && !afterNotebookDraw && qualityMonitor.getProfile().tier === 'low'
           && now - lastFrameMs < 30) return;
       needsImmediateSnap = false;
       renderSingleFrame(snap);

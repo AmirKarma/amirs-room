@@ -12,7 +12,6 @@ import { getFrankfurtNow, PHASE_ORDER, type TimePhase } from './lib/frankfurtTim
 import { usePageVisible, useReducedMotion } from './lib/motionPrefs';
 import { TV_APPROACH_MS, type TvScreenProjection, type TvVisit } from './lib/tvApproach';
 import {
-  NOTEBOOK_APPROACH_MS,
   NOTEBOOK_CLOSE_MS,
   NOTEBOOK_RETURN_MS,
   type NotebookSpreadProjection,
@@ -286,15 +285,13 @@ export function App() {
     return () => window.clearTimeout(timeout);
   }, [tvVisit, reducedMotion, restoreFocus]);
 
-  // Spatial physical notebook lifecycle: approach -> open -> close (cover closes) -> return (camera glides back) -> idle
+  // The scene reports when the approach and cover animation have both been drawn.
+  const handleNotebookOpened = useCallback(() => {
+    setActiveOverlay('diary');
+    setNotebookVisit('open');
+  }, []);
+
   useEffect(() => {
-    if (notebookVisit === 'approach') {
-      const timeout = window.setTimeout(() => {
-        setActiveOverlay('diary');
-        setNotebookVisit('open');
-      }, reducedMotion ? 0 : NOTEBOOK_APPROACH_MS + 16);
-      return () => window.clearTimeout(timeout);
-    }
     if (notebookVisit === 'close') {
       const timeout = window.setTimeout(() => {
         setActiveOverlay(null);
@@ -317,8 +314,9 @@ export function App() {
     lastNotebookFilterRef.current = lang;
   }, []);
 
-  const handleNotebookTurnFrame = useCallback<NotebookTurnFrame>((progress, direction, ink) => {
-    notebookTurnRef.current?.(progress, direction, ink);
+  const handleNotebookTurnFrame = useCallback<NotebookTurnFrame>((progress, direction, ink, grip, afterDraw) => {
+    if (notebookTurnRef.current) notebookTurnRef.current(progress, direction, ink, grip, afterDraw);
+    else afterDraw?.();
   }, []);
 
   const closeOverlay = useCallback(() => {
@@ -620,6 +618,7 @@ export function App() {
             tvVisit={tvVisit}
             tvScreenRef={tvScreenRef}
             notebookVisit={notebookVisit}
+            onNotebookOpened={handleNotebookOpened}
             notebookSpreadRef={notebookSpreadRef}
             notebookTurnRef={notebookTurnRef}
             zoomTarget={zoomTarget}

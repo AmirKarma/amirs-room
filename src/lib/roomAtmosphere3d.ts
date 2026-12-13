@@ -457,8 +457,8 @@ export function createRoomAtmosphere3d(params: AtmosphereSetupParams) {
     lanternLight.intensity += (rig.lanternIntensity - lanternLight.intensity) * k;
 
     const readingLamp = reading && rig.deskIntensity > .5;
-    deskLight.color.lerp(tmpCol.set(readingLamp ? '#ffe4c5' : rig.deskColor), k);
-    deskLight.intensity += ((readingLamp ? rig.deskIntensity * .69 : rig.deskIntensity) - deskLight.intensity) * k;
+    deskLight.color.lerp(tmpCol.set(readingLamp ? '#f7e5d3' : rig.deskColor), k);
+    deskLight.intensity += ((readingLamp ? rig.deskIntensity * .62 : rig.deskIntensity) - deskLight.intensity) * k;
 
     floorLight.color.lerp(tmpCol.set(rig.floorColor), k);
     floorLight.intensity += (rig.floorIntensity - floorLight.intensity) * k;

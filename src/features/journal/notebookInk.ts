@@ -1,7 +1,6 @@
 /** Copy visible text onto the moving paper. The HTML remains the accessible reading surface. */
-export function paintTurningInk(spread: HTMLElement, canvas: HTMLCanvasElement): boolean {
-  const page = spread.querySelector<HTMLElement>('.nb-page-right');
-  const scroller = page?.querySelector<HTMLElement>('.nb-reading-body');
+export function paintTurningInk(spread: HTMLElement, page: HTMLElement, canvas: HTMLCanvasElement): boolean {
+  const scroller = page.querySelector<HTMLElement>('.nb-scroll');
   const context = canvas.getContext('2d');
   if (!page?.offsetHeight || !scroller || !context) return false;
 
@@ -15,7 +14,7 @@ export function paintTurningInk(spread: HTMLElement, canvas: HTMLCanvasElement):
     context.scale(canvas.width / paper.width, canvas.height / paper.height);
     const range = document.createRange();
     const elements = page.querySelectorAll<HTMLElement>(
-      '.nb-reading-header > span, .nb-entry-title, .nb-prose p, .nb-beyt > span:not(.nb-beyt-sep)',
+      '.nb-reading-header > span, .nb-entry-title, .nb-prose p, .nb-beyt > span:not(.nb-beyt-sep), .nb-toc-heading, .nb-toc-intro, .nb-toc-meta bdi, .nb-toc-title, .nb-toc-kicker span, .nb-page-num',
     );
     for (const element of elements) {
       const clipping = scroller.contains(element) ? reading : paper;

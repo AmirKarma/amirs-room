@@ -16,6 +16,12 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   transition: opacity 220ms ease;
 }
 
+/* Keep the transport mounted, but clear the paper and its touch targets while reading. */
+[data-spatial-notebook] .turntable-docked .yt-monitor-shell {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .nb-stage {
   position: fixed;
   inset: 0;
@@ -50,67 +56,6 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   will-change: transform;
 }
 
-/* Physical paper-bookmark language tabs protruding from top edge of notebook */
-.nb-bookmarks {
-  position: absolute;
-  top: -39px;
-  left: 20px;
-  right: 20px;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.nb-bookmark-tab {
-  pointer-events: auto;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  padding: 7px 12px 3px;
-  border: 1px solid rgba(112, 92, 68, 0.28);
-  border-bottom: none;
-  border-radius: 5px 5px 0 0;
-  background: #ebdec7;
-  color: #5a4a3a;
-  font-family: var(--font-serif, Georgia, serif);
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  cursor: pointer;
-  box-shadow: 0 -2px 8px rgba(24, 18, 12, 0.14);
-  transform: translateY(3px);
-  transition: transform 180ms ease, background 180ms ease, color 180ms ease;
-}
-
-.nb-bookmark-tab.is-fa {
-  font-family: 'Vazirmatn', 'Amiri', sans-serif;
-  font-size: 12.5px;
-  letter-spacing: 0;
-}
-
-.nb-bookmark-tab:hover {
-  transform: translateY(0);
-  background: #f2e6cf;
-  color: #2e231a;
-}
-
-.nb-bookmark-tab.is-active {
-  transform: translateY(0);
-  background: #71364b;
-  color: #fff7eb;
-  font-weight: 600;
-  border-color: rgba(112, 92, 68, 0.42);
-  box-shadow: 0 -3px 10px rgba(20, 14, 10, 0.18);
-}
-
-.nb-bookmark-tab:focus-visible {
-  outline: 2px solid #556648;
-  outline-offset: 2px;
-}
-
 /* Desktop pass-through wrappers (3D cover & ribbon render directly underneath in WebGL!) */
 .nb-book-viewport,
 .nb-book-cover-frame {
@@ -139,13 +84,34 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   user-select: text;
 }
 
-.nb-slot-right .nb-reading-header,
-.nb-slot-right .nb-reading-body {
-  opacity: var(--nb-reading-opacity, 1);
+/* Printed ink is on the physical leaves while a turn is in progress. */
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-header,
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-body,
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-footer,
+.nb-spread-anchor[data-turning] .nb-contents-bookmark,
+.nb-spread-anchor[data-turning] .nb-language-select,
+.nb-spread-anchor[data-turning] .nb-saved-control,
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-slot-left {
+  opacity: 0;
 }
 
-.nb-spread-anchor:not(.is-portrait-page) .nb-slot-left {
-  clip-path: inset(0 var(--nb-contents-coverage, 0%) 0 0);
+.nb-ink-stage {
+  position: absolute;
+  inset: 0 auto auto 0;
+  height: 100%;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.nb-ink-stage > .nb-page,
+.nb-ink-contents {
+  position: absolute;
+  inset: 0;
+}
+
+.nb-page-right {
+  touch-action: pan-y;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -157,6 +123,26 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 @keyframes nb-ink-arrival {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* Keep mouse grabs in the outer margin, clear of selectable text and page buttons. */
+.nb-page-grip {
+  display: none;
+}
+
+@media (any-pointer: fine) {
+  .nb-page-grip {
+    display: block;
+    position: absolute;
+    inset-block: 36px 48px;
+    width: 15px;
+    z-index: 4;
+    cursor: grab;
+  }
+
+  .nb-page-grip[data-page-grip='previous'] { left: 0; }
+  .nb-page-grip[data-page-grip='next'] { right: 0; }
+  .nb-spread-anchor[data-turning] .nb-page-grip { cursor: grabbing; }
 }
 
 /* Shared page structure */
@@ -212,7 +198,8 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 .nb-toc-kicker {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 12px;
   font-family: var(--font-serif, Georgia, serif);
   font-size: 10px;
   letter-spacing: 0.13em;
@@ -227,6 +214,56 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
+}
+
+.nb-toc-kicker > span {
+  white-space: nowrap;
+}
+
+.nb-toc-kicker[dir='ltr'],
+.nb-language-row {
+  direction: ltr;
+}
+
+.nb-language-row {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, 0.9vw, 12px);
+}
+
+.nb-language-row button {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #675849;
+  font: 500 15px var(--font-serif, Georgia, serif);
+  cursor: pointer;
+}
+
+.nb-language-row button[lang='fa'] {
+  font-family: var(--font-fa-sans, Vazirmatn, sans-serif);
+}
+
+.nb-language-row button[aria-pressed='true'] {
+  color: #783a51;
+}
+
+.nb-language-row button[aria-pressed='true'] span,
+.nb-language-row button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+}
+
+.nb-language-row button:focus-visible {
+  outline: 2px solid #783a51;
+  outline-offset: 2px;
+}
+
+.nb-language-separator {
+  color: #98876e;
 }
 
 .nb-toc-heading {
@@ -272,6 +309,10 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 .nb-toc-item {
   border-bottom: 1px dotted rgba(132, 110, 82, 0.34);
+}
+
+.nb-book-surface .nb-toc-item[data-cut-line]:not(:focus-within) {
+  opacity: 0;
 }
 
 .nb-toc-item:last-child {
@@ -513,9 +554,14 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   border: none;
   padding: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
   z-index: 9;
   overflow: hidden;
+}
+
+.nb-spread-anchor[data-turning] .nb-corner-hit {
+  cursor: grabbing;
 }
 
 .nb-corner-hit.is-next {
@@ -606,21 +652,6 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 .nb-spread-anchor.is-compact-spread .nb-prose[lang='fa'] {
   font-size: 17px;
   line-height: 1.96;
-}
-
-.nb-spread-anchor.is-compact-spread .nb-bookmarks {
-  top: -32px;
-  left: 12px;
-}
-
-.nb-spread-anchor.is-compact-spread .nb-bookmark-tab {
-  min-height: 32px;
-  padding: 5px 12px 6px;
-  font-size: 11.5px;
-}
-
-.nb-language-tabs {
-  display: contents;
 }
 
 /* Portrait mounts only ink and controls over the projected WebGL page. */
@@ -715,14 +746,14 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .nb-contents-bookmark,
-.nb-portrait-language {
+.nb-language-select {
   position: absolute;
   z-index: 6;
 }
 
 .nb-contents-bookmark,
 .nb-language-disclosure,
-.nb-portrait-language-options button {
+.nb-language-options button {
   min-width: 48px;
   min-height: 48px;
   border: 0;
@@ -734,24 +765,23 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 }
 
 .nb-contents-bookmark {
-  top: -25px;
-  left: clamp(16px, 6.4vw, 29px);
+  top: 0;
+  left: 23px;
+  min-width: 50px;
+  min-height: 50px;
   padding: 0;
+  color: #3c4928;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .nb-contents-bookmark span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 26px;
-  padding: 3px 9px;
-  border-radius: 4px 4px 1px 1px;
-  background: #71364b;
-  color: #fffaee;
-  box-shadow: 0 2px 3px #241b1847;
+  text-decoration: underline;
+  text-decoration-color: #687251;
+  text-underline-offset: 5px;
 }
 
-.nb-portrait-language {
+.nb-language-select {
   top: 0;
   right: clamp(13px, 5.6vw, 25px);
 }
@@ -759,49 +789,71 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 .nb-language-disclosure {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
+  gap: 5px;
   padding: 0 4px;
+  font-size: 15px;
 }
 
 .nb-language-disclosure span {
-  border-bottom: 1px solid #6f5741;
+  text-decoration: underline;
+  text-decoration-color: #896f59;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
-.nb-portrait-language-options {
+.nb-language-disclosure[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.nb-language-options {
   position: absolute;
   right: 0;
-  top: 44px;
-  min-width: 132px;
+  top: 46px;
+  min-width: 136px;
   padding: 3px;
-  background: #faf0d7;
-  border: 1px solid #927554;
+  background: #f5ead7;
+  border: 1px solid #aa9171;
   border-radius: 2px;
-  box-shadow: 0 6px 15px #31241b35;
+  box-shadow: 0 5px 12px #31241b35;
 }
 
-.nb-portrait-language-options button {
+.nb-language-options button {
   display: block;
   width: 100%;
   padding: 0 10px;
   text-align: start;
-  font-size: 13px;
+  font-size: 15px;
 }
 
-.nb-portrait-language-options button[aria-pressed='true'] {
-  background: #eedbdc;
+.nb-language-options button + button {
+  border-block-start: 1px solid #ded0b8;
+}
+
+.nb-language-options button[aria-pressed='true'] {
+  background: #e8dcc5;
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .nb-language-options button:hover {
+    background: #eaddc7;
+  }
 }
 
 .nb-contents-bookmark[lang='fa'],
 .nb-language-disclosure[lang='fa'],
-.nb-portrait-language-options button[lang='fa'] {
+.nb-language-options button[lang='fa'] {
   font-family: 'Vazirmatn', sans-serif;
   font-size: 13px;
 }
 
+.nb-contents-bookmark[lang='fa'] {
+  font-size: 15px;
+}
+
 .nb-contents-bookmark:focus-visible,
 .nb-language-disclosure:focus-visible,
-.nb-portrait-language-options button:focus-visible,
+.nb-language-options button:focus-visible,
 .is-portrait-page .nb-reading-body:focus-visible {
   outline: 2px solid #75384d;
   outline-offset: -2px;
@@ -817,7 +869,7 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   color: #564638;
 }
 
-.nb-toc-kicker {
+.is-portrait-page .nb-toc-kicker {
   justify-content: flex-end;
 }
 
@@ -885,8 +937,91 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 @media (prefers-reduced-motion: reduce) {
   .nb-stage,
-  .nb-bookmark-tab,
   .nb-corner-curl {
     transition: none;
   }
+}
+
+.nb-ribbon-control {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  z-index: 51;
+  pointer-events: none;
+}
+
+.nb-physical-ribbon,
+.nb-saved-button {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #71364b;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.nb-physical-ribbon:focus-visible,
+.nb-saved-button:focus-visible {
+  outline: 2px solid #71364b;
+  outline-offset: -2px;
+}
+
+.nb-saved-control {
+  position: absolute;
+  z-index: 8;
+  top: 0;
+  right: 12px;
+}
+
+.is-portrait-page .nb-saved-control {
+  right: min(105px, 30%);
+}
+
+.nb-saved-options {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  min-width: 154px;
+  background: #f5ead7;
+  border: 1px solid #927554;
+  border-radius: 2px;
+  box-shadow: 0 6px 15px #31241b35;
+}
+
+.nb-saved-options button {
+  width: 100%;
+  min-height: 48px;
+  text-align: start;
+  padding: 6px 10px;
+  font: inherit;
+  color: #3e3027;
+  background: transparent;
+  border: 0;
+}
+
+.nb-saved-options button:hover {
+  background: #eddbd5;
+}
+
+.nb-bookmark-notice:not(:empty) {
+  position: fixed;
+  z-index: 55;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  width: max-content;
+  padding: 6px 12px;
+  background: #f3ead8;
+  border-radius: 4px;
+  color: #423226;
+  font: 14px var(--font-serif, Georgia, serif);
+  animation: nb-bookmark-notice 2.7s both;
+}
+
+@keyframes nb-bookmark-notice {
+  0%, 74% { opacity: 1; }
+  100% { opacity: 0; }
 }
