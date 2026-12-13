@@ -43,7 +43,6 @@ interface RoomStageProps {
   liliMenuOpen: boolean;
   liliStatusText: string;
   spideySwinging: boolean;
-  onStopSpidey: () => void;
   spideyQuip: string;
   onSelectObject: (id: HotspotId) => void;
   onFlipView: (next: RoomViewMode, focusTarget?: HotspotId) => void;
@@ -96,7 +95,6 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   liliMenuOpen,
   liliStatusText,
   spideySwinging,
-  onStopSpidey,
   spideyQuip,
   onSelectObject,
   onFlipView,
@@ -159,6 +157,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
     }
   }, [renderMode, tvVisit, viewMode, tvFramingMonitor]);
 
+  const [liveLiliStatus, setLiveLiliStatus] = useState('');
   const liliPopoverRef = useRef<HTMLDivElement | null>(null);
 
   useModalFocusTrap(liliPopoverRef, liliMenuOpen, true);
@@ -234,7 +233,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={() => {
-        if (liliMenuOpen) onCloseLiliMenu();
+        if (liliMenuOpen && renderMode === '2d') onCloseLiliMenu();
       }}
     >
       {hasMounted3D && (
@@ -270,7 +269,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             pageVisible={pageVisible}
             liliSpot={liliSpot}
             liliAction={liliAction}
-            spideySwinging={spideySwinging}
+            onLiliStatus={setLiveLiliStatus}
             onSelectObject={handleSelectWithTrack}
           />
         </Suspense>
@@ -348,7 +347,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       {liliMenuOpen && (
         <div
           ref={liliPopoverRef}
-          className="lili-companion-popover"
+          className={`lili-companion-popover ${renderMode === '3d' ? 'lili-companion-popover--3d' : ''}`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"
@@ -369,7 +368,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
               <X size={16} />
             </button>}
           </div>
-          <p className="lili-status-line">{liliStatusText}</p>
+          <p className="lili-status-line" role="status">{renderMode === '3d' ? liveLiliStatus : liliStatusText}</p>
           <div className="lili-action-row">
             <button
               type="button"
@@ -410,10 +409,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       )}
 
       {/* Playful Spider-Man Web-Swing Easter Egg across the Altbau ceiling! */}
-      {renderMode === '3d' && spideySwinging && !hasOverlay && !liliMenuOpen && (
-        <StepBackButton onClick={onStopSpidey} />
-      )}
-      {spideySwinging && (
+      {ENABLE_2D_MODE && renderMode === '2d' && spideySwinging && (
         <div className="spidey-easter-egg" aria-live="polite">
           <div className="spidey-swing-pendulum">
             <div className="spidey-silk-line" />

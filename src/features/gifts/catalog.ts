@@ -7,6 +7,7 @@ export const GIFT_SLOTS = [
   { id: 'desk', label: 'On the writing desk' },
   { id: 'rug', label: 'Beside the rug' },
   { id: 'console', label: 'On the TV console' },
+  { id: 'bookshelf', label: 'On the bookshelf' },
   { id: 'poster', label: 'On the right wall' },
 ] as const;
 export type GiftSlot = (typeof GIFT_SLOTS)[number]['id'];

@@ -1,0 +1,101 @@
+[
+  {
+    "mobile": true,
+    "steps": [
+      {
+        "name": "playing UI",
+        "data": true
+      },
+      {
+        "name": "deck",
+        "data": [
+          {
+            "w": 355,
+            "h": 201,
+            "inViewport": false,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "dock",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": true
+          }
+        ]
+      },
+      {
+        "name": "TV before tape",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "first tape center hit",
+        "data": {
+          "self": false,
+          "hit": "Turntable",
+          "dock": true
+        }
+      },
+      {
+        "name": "TV with tape",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": true
+          },
+          {
+            "w": 350,
+            "h": 198,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "TV status",
+        "data": []
+      },
+      {
+        "name": "media elements",
+        "data": [
+          [
+            {
+              "paused": true,
+              "ready": 4,
+              "time": 9
+            }
+          ],
+          [
+            {
+              "paused": false,
+              "ready": 4,
+              "time": 2
+            }
+          ]
+        ]
+      },
+      {
+        "name": "Life cycle",
+        "data": 1
+      }
+    ]
+  }
+]

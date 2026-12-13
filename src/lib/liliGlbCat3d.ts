@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { LiliAction } from '../components/illustrations/LiliCat';
 import type { LiliPose } from './liliAnimationStateMachine';
 import { createLiliCat3d, type LiliCat3d } from './liliCat3d';
+import { ZuckerwatteHeadSupport } from './zuckerwatteHeadSupport';
 import { ZuckerwattePawContact } from './zuckerwattePawContact';
 import { ZuckerwattePivot } from './zuckerwattePivot';
 import { ZuckerwatteWalkContact } from './zuckerwatteWalkContact';
@@ -47,6 +48,7 @@ export function createLiliGlbCat3d(
   const restQuats = new Map<string, THREE.Quaternion>();
   const restPos = new Map<string, THREE.Vector3>();
   const restScale = new Map<string, THREE.Vector3>();
+  const expressionWeights: number[][] = [];
 
   // Scratch math objects (zero per-frame allocations!)
   const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
@@ -58,6 +60,7 @@ export function createLiliGlbCat3d(
   const paws: { bone: THREE.Bone; soleOffset: number }[] = [];
   const hindPaws: { chain: ZuckerwattePawContact; side: number; soleOffset: number }[] = [];
   const frontPaws: { chain: ZuckerwattePawContact; side: number; soleOffset: number }[] = [];
+  const shoulderSlides: { bone: THREE.Bone; bind: THREE.Vector3; travel: THREE.Vector3 }[] = [];
   let pivot: ZuckerwattePivot | undefined;
   let walkContact: ZuckerwatteWalkContact | undefined;
   let scratchingLeg: ZuckerwattePawContact | undefined;
@@ -69,6 +72,7 @@ export function createLiliGlbCat3d(
   const restOrigin = new THREE.Vector3();
   const pawHeights = new Float32Array(4);
   let modelContainer: THREE.Group | null = null;
+  let headSupport: ZuckerwatteHeadSupport | undefined;
 
   const normBoneName = (name: string) => name.replace(/\./g, '');
 
@@ -300,27 +304,35 @@ export function createLiliGlbCat3d(
 
     // Articulated jaw bone (real skinned mouth_021!)
     applyBoneDelta('mouth_021', pose.jawOpen * 0.62, 0, 0, 1.0);
-    applyBoneDelta('eye.L_022', -pose.eyePitch, pose.eyeYaw, 0);
-    applyBoneDelta('eye.R_023', -pose.eyePitch, pose.eyeYaw, 0);
+    const blink = THREE.MathUtils.clamp(pose.eyeClosed, 0, 1);
+    const eyeAim = 1 - blink;
+    applyBoneDelta('eye.L_022', -pose.eyePitch * eyeAim, pose.eyeYaw * eyeAim, 0);
+    applyBoneDelta('eye.R_023', -pose.eyePitch * eyeAim, pose.eyeYaw * eyeAim, 0);
 
     // Independent subtle ear swivels
     applyBoneDelta('ear.L_019', (pose.earLRot.z + 0.06) * 0.85, (pose.earLRot.y + 0.22) * 0.75, (pose.earLRot.x - 0.24) * 0.65, 1.0);
     applyBoneDelta('ear.R_020', (pose.earRRot.z + 0.06) * 0.85, (pose.earRRot.y - 0.22) * 0.75, (pose.earRRot.x + 0.24) * 0.65, 1.0);
 
-    // The local eye Y axis is vertical. Close toward the lower lid while the head-bound lid rim stays still.
-    const blink = THREE.MathUtils.clamp(pose.eyeClosed, 0, 1);
-    for (const eyeName of ['eyeL_022', 'eyeR_023']) {
-      const eye = bones.get(eyeName);
-      const scale = restScale.get(eyeName);
-      const position = restPos.get(eyeName);
-      if (!eye || !scale || !position) continue;
-      eye.scale.copy(scale);
-      eye.scale.y *= 1 - blink * .962;
-      eye.position.copy(position);
-      eye.position.y -= blink * .038;
+    for (let i = 0; i < shoulderSlides.length; i++) {
+      const { bone, bind, travel } = shoulderSlides[i];
+      const paw = pose.sleepPaws[i];
+      const folded = 1 - THREE.MathUtils.smoothstep(paw.x, .035, .105);
+      bone.position.copy(bind).addScaledVector(travel, pose.sleepContact * folded);
+    }
+    applyActionContacts(pose);
+    if (headSupport && pose.sleepContact > .02) modelContainer?.updateWorldMatrix(true, true);
+    const seatCheek = THREE.MathUtils.smoothstep(Math.abs(pose.sleepRoll), .88, 1.25);
+    const seatChin = THREE.MathUtils.smoothstep(-pose.neckRot.z, .70, .88);
+    const loadedFace = supportHeight
+      ? headSupport?.apply(supportHeight, pose.sleepContact, Math.max(seatCheek, seatChin)) ?? 0
+      : seatCheek;
+    const cheekLoad = loadedFace * seatCheek * pose.sleepContact;
+    for (const shapes of expressionWeights) {
+      shapes[0] = blink;
+      shapes[1] = pose.sleepRoll < 0 ? cheekLoad : 0;
+      shapes[2] = pose.sleepRoll > 0 ? cheekLoad : 0;
     }
 
-    applyActionContacts(pose);
     const contact = THREE.MathUtils.smoothstep(walkWeight + pose.standWeight, .36, .94);
     const standing = THREE.MathUtils.smoothstep(pose.standWeight, .44, .99) * (1 - walkWeight);
     if (contact > 0 && modelContainer && paws.length === 4) {
@@ -372,7 +384,7 @@ export function createLiliGlbCat3d(
   // Load the customized artist-sculpted calico GLB asynchronously
   const loader = new GLTFLoader();
   const baseUrl = import.meta.env.BASE_URL || '/';
-  const glbUrl = `${baseUrl.replace(/\/$/, '')}/models/lili-cat.glb`;
+  const glbUrl = `${baseUrl.replace(/\/$/, '')}/models/lili-cat-surface-rest.glb`;
 
   function releaseModel(root: THREE.Object3D) {
     const geometries = new Set<THREE.BufferGeometry>();
@@ -423,6 +435,9 @@ export function createLiliGlbCat3d(
             restScale.set(key, obj.scale.clone());
           }
           if (obj instanceof THREE.Mesh) {
+            if (obj.morphTargetInfluences && obj.morphTargetDictionary?.Eyelids === 0) {
+              expressionWeights.push(obj.morphTargetInfluences);
+            }
             obj.castShadow = true;
             obj.receiveShadow = true;
             obj.frustumCulled = false;
@@ -496,6 +511,16 @@ export function createLiliGlbCat3d(
           pivotChains.push(chain);
           (front ? frontPaws : hindPaws).push({ chain, side, soleOffset: paw.matrixWorld.elements[13] - floor });
         }
+        for (const name of ['legupperFL_014', 'legupperFR_024']) {
+          const bone = bones.get(name);
+          if (!bone?.parent) continue;
+          // The upper foreleg carries the shoulder skin. Give each side a
+          // small dorsal slide before the elbow IK resolves the planted paw.
+          bone.getWorldPosition(pawTarget);
+          forward.set(-.004, .005, 0).applyQuaternion(glbRoot.getWorldQuaternion(tmpQuat));
+          const travel = bone.parent.worldToLocal(pawTarget.add(forward)).sub(bone.position);
+          shoulderSlides.push({ bone, bind: bone.position.clone(), travel: travel.clone() });
+        }
         const hip = bones.get('thighBL_03');
         const knee = bones.get('legupperBL_04');
         const rearPaw = bones.get('footBL_06');
@@ -503,6 +528,16 @@ export function createLiliGlbCat3d(
         if (pivotChains.length === 4) {
           pivot = new ZuckerwattePivot(pivotChains);
           walkContact = new ZuckerwatteWalkContact([...frontPaws, ...hindPaws]);
+        }
+        const neck = bones.get('neck_017');
+        const head = bones.get('head_018');
+        if (supportHeight && neck && head) {
+          sceneRoot.traverse(object => {
+            if (object instanceof THREE.SkinnedMesh && object.material instanceof THREE.MeshStandardMaterial &&
+              object.material.name === 'Lili_Coat') {
+              headSupport = new ZuckerwatteHeadSupport(object, neck, head);
+            }
+          });
         }
         const walk = gltf.animations.find(clip => clip.name === 'Walk');
         if (walk) configureWalk(walk);
@@ -534,15 +569,16 @@ export function createLiliGlbCat3d(
     if (!updateRig) return;
     applyGlbPose(pose, dt);
 
+    const resting = anim.state === 'sleep' || anim.state === 'settle_sleep';
     // Keep preserved interactive props (treat bowl, yarn ball, affection heart) synced on fallback.group!
     group.children.forEach((child) => {
       if (child === bodyGroup) return;
       if (child instanceof THREE.Group) {
         // treat bowl
-        child.visible = action === 'feed';
+        child.visible = action === 'feed' && !resting;
       } else if (child instanceof THREE.Mesh) {
         if (child.material === mOchre) {
-          child.visible = action === 'play';
+          child.visible = action === 'play' && !resting;
           if (child.visible) {
             child.position.z = 0.05 + (reduced ? 0 : Math.sin(t * 2.1) * 0.05);
           }

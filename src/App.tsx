@@ -449,7 +449,7 @@ export function App() {
       return;
     }
     if (id === 'spiderman') {
-      triggerSpidey();
+      if (effectiveRenderMode === '2d') triggerSpidey();
       return;
     }
 
@@ -494,7 +494,7 @@ export function App() {
       handleSelectObject(id);
       return;
     }
-    const cinemaItems: HotspotId[] = ['turntable', 'tv', 'spiderman', 'door'];
+    const cinemaItems: HotspotId[] = ['turntable', 'tv', 'door'];
     const targetSide: RoomViewMode = cinemaItems.includes(id) ? 'cinema' : 'sanctuary';
 
     if (viewMode !== targetSide) {
@@ -561,7 +561,7 @@ export function App() {
   const handleLiliAction = (action: Exclude<LiliAction, 'idle'>) => {
     setLiliAction(action);
     if (action === 'pet') {
-      audioEngine.playCatPurr();
+      if (effectiveRenderMode === '2d') audioEngine.playCatPurr();
       setLiliStatusText('Zuckerwatte closes her eyes and purrs softly against your hand.');
     } else if (action === 'feed') {
       setLiliStatusText('Crunch, crunch… terracotta treat bowl emptied in record time.');
@@ -603,7 +603,7 @@ export function App() {
         />
       ) : (
         <>
-          <div className="room-input-scope" inert={tvVisit !== 'idle' || notebookVisit !== 'idle'}>
+          <div className={`room-input-scope ${effectiveRenderMode === '3d' && liliMenuOpen ? 'is-cat-visit' : ''}`} inert={tvVisit !== 'idle' || notebookVisit !== 'idle'}>
           <RoomStage
             renderMode={effectiveRenderMode}
             viewMode={viewMode}
@@ -630,7 +630,6 @@ export function App() {
             liliMenuOpen={liliMenuOpen}
             liliStatusText={liliStatusText}
             spideySwinging={spideySwinging}
-            onStopSpidey={stopSpidey}
             spideyQuip={SPIDEY_QUIPS[spideyQuipIdx]}
             onSelectObject={handleSelectObject}
             onFlipView={handleFlipView}

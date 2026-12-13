@@ -1,0 +1,982 @@
+{
+  "real_time": {
+    "main": {
+      "observed_seconds": 901.4,
+      "sample_count": 747,
+      "activity_seconds": {
+        "lying": 256.6,
+        "sleeping": 170.6,
+        "sitting_observing": 126.9,
+        "window_watching": 119.8,
+        "moving_to_rest": 103.8,
+        "exploring": 55.3,
+        "grooming": 32.0,
+        "standing_observing": 17.3,
+        "investigating": 13.4,
+        "yawning": 5.7
+      },
+      "sleep_bouts": [
+        {
+          "seconds": 167.3,
+          "partial": true
+        }
+      ],
+      "wakes": {},
+      "repeated_legs": {
+        "floor_desk_aisle \u2192 window_sill": 3,
+        "floor_window_base \u2192 window_sill": 3,
+        "floor_stool_east \u2192 window_sill": 2,
+        "floor_mid_east \u2192 window_sill": 2,
+        "floor_bed_side \u2192 window_sill": 2
+      },
+      "leg_count": 41,
+      "invalid_sleep_samples": {},
+      "longest_sample_gap_s": 5.25,
+      "excluded_gap_s": 0,
+      "perf": {
+        "frame_ms": {
+          "median": 16.7,
+          "p95": 18.2,
+          "max": 41.8
+        },
+        "draw_calls": {
+          "median": 482,
+          "p95": 482,
+          "max": 482
+        },
+        "triangles": {
+          "median": 113226,
+          "p95": 113226,
+          "max": 113226
+        },
+        "heap_mib": {
+          "median": 60.1,
+          "p95": 89.0,
+          "max": 99.7
+        }
+      }
+    },
+    "later_revision": {
+      "observed_seconds": 724.1,
+      "sample_count": 588,
+      "activity_seconds": {
+        "lying": 252.3,
+        "window_watching": 235.9,
+        "moving_to_rest": 87.5,
+        "sleeping": 52.3,
+        "exploring": 44.5,
+        "grooming": 22.8,
+        "sitting_observing": 19.3,
+        "yawning": 9.5
+      },
+      "sleep_bouts": [
+        {
+          "seconds": 48.3,
+          "partial": true
+        }
+      ],
+      "wakes": {},
+      "repeated_legs": {
+        "bed_foot \u2192 window_sill": 2,
+        "floor_bed_side \u2192 window_sill": 2,
+        "floor_desk_aisle \u2192 window_sill": 3,
+        "floor_window_base \u2192 window_sill": 3,
+        "window_sill \u2192 bed_mid": 2,
+        "floor_window_base \u2192 bed_mid": 2,
+        "floor_desk_aisle \u2192 bed_mid": 2,
+        "floor_bed_side \u2192 bed_mid": 2,
+        "bed_foot \u2192 bed_mid": 2,
+        "floor_bed_side \u2192 bed_foot": 2
+      },
+      "leg_count": 37,
+      "invalid_sleep_samples": {},
+      "longest_sample_gap_s": 593.17,
+      "excluded_gap_s": 593.17,
+      "perf": {
+        "frame_ms": {
+          "median": 16.7,
+          "p95": 33.1,
+          "max": 47.6
+        },
+        "draw_calls": {
+          "median": 482,
+          "p95": 482,
+          "max": 488
+        },
+        "triangles": {
+          "median": 113226,
+          "p95": 113226,
+          "max": 113226
+        },
+        "heap_mib": {
+          "median": 59.1,
+          "p95": 88.1,
+          "max": 102.5
+        }
+      }
+    }
+  },
+  "accelerated": {
+    "morning": {
+      "activity_seconds": {
+        "lying": 1185,
+        "window_watching": 981,
+        "moving_to_rest": 585,
+        "exploring": 353,
+        "sitting_observing": 553,
+        "grooming": 204,
+        "investigating": 35,
+        "yawning": 29,
+        "standing_observing": 21,
+        "sleeping": 838,
+        "stretching": 7,
+        "waking": 6,
+        "scratching": 3
+      },
+      "wakes": {
+        "stretch": 2,
+        "observe": 1,
+        "leave": 1
+      },
+      "invalid_sleep_samples": {},
+      "runs": [
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "lying": 376,
+            "window_watching": 339,
+            "moving_to_rest": 169,
+            "exploring": 119,
+            "sitting_observing": 102,
+            "grooming": 62,
+            "investigating": 14,
+            "yawning": 11,
+            "standing_observing": 8
+          },
+          "sleep_bouts": [],
+          "wakes": {},
+          "repeated_legs": {
+            "bed_foot \u2192 window_sill": 5,
+            "floor_bed_side \u2192 window_sill": 5,
+            "floor_desk_aisle \u2192 window_sill": 7,
+            "floor_window_base \u2192 window_sill": 7,
+            "floor_stool_west \u2192 chair_seat": 2,
+            "floor_chair_front \u2192 chair_seat": 2,
+            "window_sill \u2192 bed_mid": 2,
+            "floor_window_base \u2192 bed_mid": 2,
+            "floor_desk_aisle \u2192 bed_mid": 3,
+            "floor_bed_side \u2192 bed_mid": 4,
+            "bed_foot \u2192 bed_mid": 4,
+            "bed_mid \u2192 window_sill": 4,
+            "window_sill \u2192 floor_rug_west": 2,
+            "floor_window_base \u2192 floor_rug_west": 2,
+            "floor_desk_aisle \u2192 floor_rug_west": 2
+          },
+          "leg_count": 78,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 293,
+            "lying": 257,
+            "sitting_observing": 193,
+            "window_watching": 183,
+            "moving_to_rest": 154,
+            "exploring": 57,
+            "grooming": 45,
+            "yawning": 9,
+            "investigating": 5,
+            "stretching": 4
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 183,
+              "partial": false
+            },
+            {
+              "seconds": 101,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "stretch": 1
+          },
+          "repeated_legs": {
+            "bed_foot \u2192 window_sill": 3,
+            "floor_bed_side \u2192 window_sill": 3,
+            "floor_desk_aisle \u2192 window_sill": 4,
+            "floor_window_base \u2192 window_sill": 4,
+            "floor_bed_side \u2192 bed_foot": 3,
+            "floor_mid_east \u2192 bed_foot": 2
+          },
+          "leg_count": 55,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "lying": 336,
+            "sleeping": 203,
+            "window_watching": 190,
+            "sitting_observing": 154,
+            "moving_to_rest": 124,
+            "exploring": 100,
+            "grooming": 73,
+            "investigating": 8,
+            "yawning": 6,
+            "waking": 6
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 114,
+              "partial": false
+            },
+            {
+              "seconds": 82,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "observe": 1
+          },
+          "repeated_legs": {
+            "bed_foot \u2192 window_sill": 3,
+            "floor_bed_side \u2192 window_sill": 3,
+            "floor_desk_aisle \u2192 window_sill": 6,
+            "floor_window_base \u2192 window_sill": 6,
+            "floor_desk_aisle \u2192 floor_west_aisle": 2,
+            "floor_rug_west \u2192 floor_west_aisle": 2,
+            "floor_west_aisle \u2192 window_sill": 2,
+            "floor_rug_west \u2192 window_sill": 3,
+            "window_sill \u2192 bed_mid": 3,
+            "floor_window_base \u2192 bed_mid": 3,
+            "floor_desk_aisle \u2192 bed_mid": 3,
+            "floor_bed_side \u2192 bed_mid": 3,
+            "bed_foot \u2192 bed_mid": 3
+          },
+          "leg_count": 55,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 342,
+            "window_watching": 269,
+            "lying": 216,
+            "moving_to_rest": 138,
+            "sitting_observing": 104,
+            "exploring": 77,
+            "grooming": 24,
+            "standing_observing": 13,
+            "investigating": 8,
+            "stretching": 3,
+            "scratching": 3,
+            "yawning": 3
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 106,
+              "partial": false
+            },
+            {
+              "seconds": 226,
+              "partial": false
+            }
+          ],
+          "wakes": {
+            "stretch": 1,
+            "leave": 1
+          },
+          "repeated_legs": {
+            "floor_bed_side \u2192 window_sill": 2,
+            "floor_desk_aisle \u2192 window_sill": 5,
+            "floor_window_base \u2192 window_sill": 5,
+            "floor_bed_side \u2192 bed_foot": 3,
+            "floor_center \u2192 window_sill": 3,
+            "floor_stool_west \u2192 bed_foot": 2,
+            "floor_mid_east \u2192 bed_foot": 2,
+            "floor_stool_west \u2192 window_sill": 2,
+            "window_sill \u2192 stool_top": 2,
+            "floor_window_base \u2192 stool_top": 2,
+            "floor_desk_aisle \u2192 stool_top": 2,
+            "floor_center \u2192 stool_top": 2,
+            "floor_stool_west \u2192 stool_top": 2
+          },
+          "leg_count": 59,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        }
+      ]
+    },
+    "afternoon": {
+      "activity_seconds": {
+        "lying": 1101,
+        "window_watching": 649,
+        "sleeping": 1448,
+        "moving_to_rest": 539,
+        "exploring": 283,
+        "sitting_observing": 462,
+        "grooming": 183,
+        "yawning": 33,
+        "standing_observing": 51,
+        "investigating": 42,
+        "waking": 6,
+        "stretching": 3
+      },
+      "wakes": {
+        "yawn": 2,
+        "observe": 1,
+        "reposition": 1,
+        "stretch": 1,
+        "leave": 1,
+        "peek": 1
+      },
+      "invalid_sleep_samples": {},
+      "runs": [
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "lying": 338,
+            "window_watching": 242,
+            "sleeping": 206,
+            "moving_to_rest": 140,
+            "exploring": 106,
+            "sitting_observing": 100,
+            "grooming": 32,
+            "yawning": 16,
+            "standing_observing": 11,
+            "investigating": 9
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 202,
+              "partial": false
+            }
+          ],
+          "wakes": {
+            "yawn": 1
+          },
+          "repeated_legs": {
+            "bed_foot \u2192 window_sill": 2,
+            "floor_bed_side \u2192 window_sill": 2,
+            "floor_desk_aisle \u2192 window_sill": 6,
+            "floor_window_base \u2192 window_sill": 6,
+            "window_sill \u2192 chair_seat": 3,
+            "floor_window_base \u2192 chair_seat": 3,
+            "floor_desk_aisle \u2192 chair_seat": 3,
+            "floor_center \u2192 chair_seat": 3,
+            "floor_stool_west \u2192 chair_seat": 3,
+            "floor_chair_front \u2192 chair_seat": 3,
+            "floor_stool_west \u2192 window_sill": 3,
+            "floor_center \u2192 window_sill": 3,
+            "chair_seat \u2192 window_sill": 2,
+            "floor_chair_front \u2192 window_sill": 2
+          },
+          "leg_count": 65,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "lying": 365,
+            "window_watching": 274,
+            "sitting_observing": 185,
+            "moving_to_rest": 180,
+            "exploring": 96,
+            "grooming": 69,
+            "investigating": 14,
+            "standing_observing": 11,
+            "yawning": 6
+          },
+          "sleep_bouts": [],
+          "wakes": {},
+          "repeated_legs": {
+            "floor_desk_aisle \u2192 window_sill": 5,
+            "floor_window_base \u2192 window_sill": 5,
+            "window_sill \u2192 chair_seat": 3,
+            "floor_window_base \u2192 chair_seat": 3,
+            "floor_desk_aisle \u2192 chair_seat": 3,
+            "floor_center \u2192 chair_seat": 4,
+            "floor_stool_west \u2192 chair_seat": 6,
+            "floor_chair_front \u2192 chair_seat": 7,
+            "chair_seat \u2192 floor_west_aisle": 2,
+            "floor_chair_front \u2192 floor_west_aisle": 2,
+            "floor_tv_front \u2192 floor_west_aisle": 2,
+            "chair_seat \u2192 window_sill": 3,
+            "floor_chair_front \u2192 window_sill": 3,
+            "floor_stool_west \u2192 window_sill": 3,
+            "floor_center \u2192 window_sill": 3
+          },
+          "leg_count": 77,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 600,
+            "lying": 246,
+            "sitting_observing": 85,
+            "moving_to_rest": 84,
+            "window_watching": 65,
+            "grooming": 58,
+            "exploring": 34,
+            "investigating": 9,
+            "waking": 6,
+            "standing_observing": 6,
+            "yawning": 4,
+            "stretching": 3
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 174,
+              "partial": false
+            },
+            {
+              "seconds": 376,
+              "partial": false
+            },
+            {
+              "seconds": 39,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "observe": 1,
+            "reposition": 1,
+            "stretch": 1
+          },
+          "repeated_legs": {
+            "floor_desk_aisle \u2192 window_sill": 2,
+            "floor_window_base \u2192 window_sill": 2,
+            "bed_foot \u2192 bed_mid": 2
+          },
+          "leg_count": 31,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 642,
+            "lying": 152,
+            "moving_to_rest": 135,
+            "sitting_observing": 92,
+            "window_watching": 68,
+            "exploring": 47,
+            "grooming": 24,
+            "standing_observing": 23,
+            "investigating": 10,
+            "yawning": 7
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 164,
+              "partial": false
+            },
+            {
+              "seconds": 182,
+              "partial": false
+            },
+            {
+              "seconds": 284,
+              "partial": false
+            }
+          ],
+          "wakes": {
+            "leave": 1,
+            "peek": 1,
+            "yawn": 1
+          },
+          "repeated_legs": {
+            "bed_foot \u2192 window_sill": 2,
+            "floor_bed_side \u2192 window_sill": 2,
+            "floor_desk_aisle \u2192 window_sill": 3,
+            "floor_window_base \u2192 window_sill": 3,
+            "bed_foot \u2192 bed_mid": 2
+          },
+          "leg_count": 46,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        }
+      ]
+    },
+    "twilight": {
+      "activity_seconds": {
+        "sleeping": 3526,
+        "moving_to_rest": 255,
+        "lying": 370,
+        "sitting_observing": 223,
+        "window_watching": 206,
+        "exploring": 73,
+        "grooming": 54,
+        "yawning": 19,
+        "investigating": 14,
+        "stretching": 3,
+        "waking": 38,
+        "standing_observing": 19
+      },
+      "wakes": {
+        "yawn": 3,
+        "peek": 2,
+        "stretch": 1,
+        "observe": 3,
+        "leave": 1
+      },
+      "invalid_sleep_samples": {},
+      "runs": [
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 858,
+            "moving_to_rest": 100,
+            "lying": 91,
+            "sitting_observing": 90,
+            "window_watching": 17,
+            "exploring": 15,
+            "grooming": 15,
+            "yawning": 6,
+            "investigating": 5,
+            "stretching": 3
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 292,
+              "partial": false
+            },
+            {
+              "seconds": 439,
+              "partial": false
+            },
+            {
+              "seconds": 116,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "yawn": 1,
+            "peek": 1,
+            "stretch": 1
+          },
+          "repeated_legs": {
+            "floor_bed_side \u2192 bed_mid": 2,
+            "bed_foot \u2192 bed_mid": 2
+          },
+          "leg_count": 31,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 759,
+            "lying": 186,
+            "sitting_observing": 82,
+            "window_watching": 56,
+            "moving_to_rest": 47,
+            "exploring": 30,
+            "grooming": 21,
+            "waking": 9,
+            "yawning": 6,
+            "investigating": 4
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 311,
+              "partial": false
+            },
+            {
+              "seconds": 441,
+              "partial": false
+            }
+          ],
+          "wakes": {
+            "yawn": 1,
+            "peek": 1,
+            "observe": 1
+          },
+          "repeated_legs": {
+            "floor_desk_aisle \u2192 window_sill": 2,
+            "floor_window_base \u2192 window_sill": 2
+          },
+          "leg_count": 22,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 783,
+            "window_watching": 133,
+            "lying": 93,
+            "moving_to_rest": 67,
+            "sitting_observing": 51,
+            "exploring": 28,
+            "grooming": 18,
+            "waking": 15,
+            "yawning": 7,
+            "standing_observing": 5
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 268,
+              "partial": false
+            },
+            {
+              "seconds": 229,
+              "partial": false
+            },
+            {
+              "seconds": 276,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "observe": 1,
+            "yawn": 1
+          },
+          "repeated_legs": {
+            "floor_center \u2192 window_sill": 2,
+            "floor_desk_aisle \u2192 window_sill": 2,
+            "floor_window_base \u2192 window_sill": 2,
+            "floor_stool_west \u2192 stool_top": 2
+          },
+          "leg_count": 28,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 1126,
+            "moving_to_rest": 41,
+            "standing_observing": 14,
+            "waking": 14,
+            "investigating": 5
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 378,
+              "partial": false
+            },
+            {
+              "seconds": 378,
+              "partial": false
+            },
+            {
+              "seconds": 358,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "leave": 1,
+            "observe": 1
+          },
+          "repeated_legs": {},
+          "leg_count": 10,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        }
+      ]
+    },
+    "midnight": {
+      "activity_seconds": {
+        "sleeping": 3400,
+        "lying": 560,
+        "moving_to_rest": 248,
+        "window_watching": 128,
+        "exploring": 63,
+        "sitting_observing": 232,
+        "waking": 34,
+        "yawning": 31,
+        "grooming": 76,
+        "investigating": 14,
+        "standing_observing": 10,
+        "stretching": 4
+      },
+      "wakes": {
+        "yawn": 2,
+        "observe": 3,
+        "peek": 1,
+        "stretch": 1
+      },
+      "invalid_sleep_samples": {},
+      "runs": [
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 1037,
+            "lying": 54,
+            "moving_to_rest": 31,
+            "window_watching": 26,
+            "exploring": 18,
+            "sitting_observing": 13,
+            "waking": 13,
+            "yawning": 8
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 387,
+              "partial": false
+            },
+            {
+              "seconds": 356,
+              "partial": false
+            },
+            {
+              "seconds": 284,
+              "partial": false
+            }
+          ],
+          "wakes": {
+            "yawn": 1,
+            "observe": 1
+          },
+          "repeated_legs": {},
+          "leg_count": 15,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 1032,
+            "lying": 115,
+            "moving_to_rest": 23,
+            "sitting_observing": 12,
+            "grooming": 9,
+            "waking": 6,
+            "yawning": 3
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 411,
+              "partial": false
+            },
+            {
+              "seconds": 516,
+              "partial": false
+            },
+            {
+              "seconds": 94,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "observe": 1,
+            "peek": 1,
+            "yawn": 1
+          },
+          "repeated_legs": {},
+          "leg_count": 7,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 741,
+            "lying": 170,
+            "moving_to_rest": 79,
+            "sitting_observing": 79,
+            "window_watching": 64,
+            "grooming": 31,
+            "waking": 15,
+            "exploring": 12,
+            "yawning": 9
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 357,
+              "partial": false
+            },
+            {
+              "seconds": 378,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "observe": 1
+          },
+          "repeated_legs": {
+            "bed_foot \u2192 floor_center": 2,
+            "floor_bed_side \u2192 floor_center": 2,
+            "floor_stool_west \u2192 chair_seat": 2,
+            "floor_chair_front \u2192 chair_seat": 2
+          },
+          "leg_count": 26,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        },
+        {
+          "observed_seconds": 1200,
+          "sample_count": 1200,
+          "activity_seconds": {
+            "sleeping": 590,
+            "lying": 221,
+            "sitting_observing": 128,
+            "moving_to_rest": 115,
+            "window_watching": 38,
+            "grooming": 36,
+            "exploring": 33,
+            "investigating": 14,
+            "yawning": 11,
+            "standing_observing": 10,
+            "stretching": 4
+          },
+          "sleep_bouts": [
+            {
+              "seconds": 496,
+              "partial": false
+            },
+            {
+              "seconds": 87,
+              "partial": true
+            }
+          ],
+          "wakes": {
+            "stretch": 1
+          },
+          "repeated_legs": {
+            "floor_center \u2192 window_sill": 2,
+            "floor_desk_aisle \u2192 window_sill": 2,
+            "floor_window_base \u2192 window_sill": 2,
+            "floor_chair_front \u2192 chair_seat": 2
+          },
+          "leg_count": 39,
+          "invalid_sleep_samples": {},
+          "longest_sample_gap_s": null,
+          "excluded_gap_s": 0,
+          "perf": {}
+        }
+      ]
+    }
+  },
+  "directed": {
+    "walk-turn-stop": {
+      "states": [
+        "stand",
+        "walk"
+      ],
+      "route_phases": [
+        "idle",
+        "turn",
+        "walk"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.0234
+    },
+    "walk-to-rest": {
+      "states": [
+        "stand",
+        "walk",
+        "sit",
+        "lie"
+      ],
+      "route_phases": [
+        "idle",
+        "turn",
+        "walk"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.024
+    },
+    "wake-yawn-and-stretch": {
+      "states": [
+        "sleep",
+        "yawn",
+        "stand",
+        "wake_stretch"
+      ],
+      "route_phases": [
+        "idle"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.0
+    },
+    "jump-bed": {
+      "states": [
+        "stand",
+        "jump",
+        "lie"
+      ],
+      "route_phases": [
+        "idle",
+        "turn",
+        "jump"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.2798
+    },
+    "contact-rest": {
+      "states": [
+        "sit",
+        "sleep"
+      ],
+      "route_phases": [
+        "idle"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.0
+    },
+    "wake-rise": {
+      "states": [
+        "sleep",
+        "wake_rise",
+        "stand",
+        "walk"
+      ],
+      "route_phases": [
+        "idle",
+        "turn",
+        "walk"
+      ],
+      "max_adjacent_root_displacement_m_at_12fps": 0.0242
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "tiers": {
+    "automatic": "60 FPS · 16.7 ms/frame\nhigh · DPR 1 · shadow 2048px\n482 draw calls · 113,226 triangles\n311 geometries · 130 textures\nJS heap 91.7 MiB\nScene built in 269 ms · 0 ms\nFirst room frame · 610 ms",
+    "high": "60 FPS · 16.7 ms/frame\nhigh · DPR 1 · shadow 2048px\n482 draw calls · 113,226 triangles\n311 geometries · 130 textures\nJS heap 100.0 MiB\nScene built in 269 ms · 0 ms\nFirst room frame · 610 ms",
+    "balanced": "60 FPS · 16.7 ms/frame\nbalanced · DPR 1 · shadow 1024px\n482 draw calls · 113,226 triangles\n311 geometries · 130 textures\nJS heap 90.5 MiB\nScene built in 269 ms · 0 ms\nFirst room frame · 610 ms",
+    "low": "30 FPS · 33.3 ms/frame\nlow · DPR 1 · shadow 512px\n482 draw calls · 113,226 triangles\n311 geometries · 130 textures\nJS heap 86.2 MiB\nScene built in 269 ms · 0 ms\nFirst room frame · 610 ms"
+  },
+  "visibility": [],
+  "reloadTier": "low",
+  "offlineIndex": true
+}

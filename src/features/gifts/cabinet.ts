@@ -1,129 +1,268 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createWoodTexture } from '../../lib/textures3d';
 
-const width = 2.10;
+const width = 1.90;
 const height = 2.72;
 const depth = .62;
 const front = depth / 2;
-const jamb = .094;
+const jamb = .077;
+const shelves = [2.00, 1.26, .49];
 
 export const CABINET_CENTER = 1.37;
-export const CABINET_VIEW = { width: 2.22, height: 2.83 };
+export const CABINET_VIEW = { width: 2.33, height: 2.76 };
+export const CABINET_GIFTS_PER_PAGE = 8;
 
 export function cabinetShelfPoint(index: number) {
-  const x = [-.61, 0, .61][index % 3];
-  return new THREE.Vector3(x, [2.19, 1.69, 1.19, .69][Math.floor(index / 3)], .16);
+  const x = [0, .56, -.56, 0, .56, -.56, 0, .56][index];
+  const y = shelves[index < 2 ? 0 : index < 5 ? 1 : 2];
+  return new THREE.Vector3(x, y, .14);
+}
+
+function randomSequence(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 }
 
 export function createGiftCabinet() {
   const root = new THREE.Group();
   root.name = 'Little Things from You';
-
-  const grain = createWoodTexture('#ac784d', '#754726');
-  const trimGrain = createWoodTexture('#986744', '#633c28');
   const materials: THREE.Material[] = [];
   const geometries: THREE.BufferGeometry[] = [];
-  const textures: THREE.Texture[] = [grain, trimGrain];
+  const textures: THREE.Texture[] = [];
+
+  function paintedTexture(w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    paint(canvas.getContext('2d')!);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    textures.push(texture);
+    return texture;
+  }
+
+  function grain(seed: number, vertical: boolean, back = false) {
+    return paintedTexture(512, 512, ctx => {
+      const random = randomSequence(seed);
+      const color = ctx.createLinearGradient(0, 0, 512, 0);
+      color.addColorStop(0, back ? '#564739' : '#73604f');
+      color.addColorStop(.38, back ? '#7a6451' : '#846d57');
+      color.addColorStop(1, back ? '#594a3a' : '#6c5847');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.save();
+      if (vertical) { ctx.translate(512, 0); ctx.rotate(Math.PI / 2); }
+      for (let i = 0; i < 225; i++) {
+        const y = random() * 512;
+        const bend = 5 + random() * 15;
+        const start = random() * 175 - 85;
+        ctx.strokeStyle = random() > .33 ? '#30251d' : '#d0b38b';
+        ctx.globalAlpha = .025 + random() * .14;
+        ctx.lineWidth = .4 + random() * 1.15;
+        ctx.beginPath();
+        ctx.moveTo(start, y);
+        ctx.bezierCurveTo(155, y + bend, 256, y - bend * .62, 350 + random() * 215, y + bend * .42);
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (back) {
+        for (const y of [0, 156, 309, 467]) {
+          const shadow = ctx.createLinearGradient(0, y, 0, y + 42);
+          shadow.addColorStop(0, '#241c1780');
+          shadow.addColorStop(1, '#241c1700');
+          ctx.fillStyle = shadow;
+          ctx.fillRect(0, y, 512, 42);
+        }
+      }
+    });
+  }
+
   function finish(color: string, roughness: number, map?: THREE.Texture, metalness = 0) {
     const material = new THREE.MeshStandardMaterial({ color, roughness, map, metalness });
     materials.push(material);
     return material;
   }
-  const oak = finish('#eee0c5', .76, grain);
-  const shadedOak = finish('#d5b38a', .86, grain);
-  const walnut = finish('#bd977a', .82, trimGrain);
-  const reveal = finish('#3c281c', .86);
-  const brass = finish('#aa815b', .46, undefined, .52);
-  const doorGrain = grain.clone();
-  doorGrain.center.set(.5,.5);
-  doorGrain.rotation = Math.PI / 2;
-  textures.push(doorGrain);
-  const doorOak = finish('#eee0c5', .76, doorGrain);
-  const parchment = finish('#e4c097', .82);
-  const filament = new THREE.MeshStandardMaterial({
-    color: '#f5bf75', emissive: '#ffac50', emissiveIntensity: 0, roughness: .75,
-  });
-  materials.push(filament);
+
+  const timber = finish('#f3e5d4', .87, grain(49, false));
+  const frame = finish('#e1cfbe', .87, grain(927, true));
+  const panel = finish('#fff3e3', .92, grain(350, true));
+  const panelRight = finish('#f4e7da', .91, grain(530, true));
+  const backing = grain(880, true, true);
+  const shadedBack = finish('#e6d6c6', .96, backing);
+  shadedBack.emissive.set('#d7ba91');
+  shadedBack.emissiveMap = backing;
+  shadedBack.emissiveIntensity = 0;
+  const reveal = finish('#45362d', .94);
+  const brass = finish('#a78b59', .55, undefined, .58);
+  const darkBrass = finish('#69583d', .68, undefined, .48);
+  const paperEdge = finish('#d5c09f', .98);
+
+  function mesh<T extends THREE.Material>(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: T,
+    at: [number, number, number], shadow = true) {
+    const object = new THREE.Mesh(geometry, material);
+    object.position.set(...at);
+    object.castShadow = shadow;
+    object.receiveShadow = shadow;
+    parent.add(object);
+    return object;
+  }
 
   function part(parent: THREE.Object3D, size: [number, number, number], at: [number, number, number],
-    material: THREE.Material, edge = .012) {
+    material: THREE.Material, edge = .009) {
     const geometry = new RoundedBoxGeometry(...size, 2, edge);
     geometries.push(geometry);
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(...at);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
+    return mesh(parent, geometry, material, at);
   }
 
-  part(root, [width - .02, height - .21, .075], [0, 1.37, -front + .04], shadedOak);
-  part(root, [width + .055, .097, depth + .045], [0, height - .043, 0], oak, .018);
-  part(root, [width + .032, .046, depth + .032], [0, height - .106, 0], walnut);
-  part(root, [width + .016, .128, depth + .02], [0, .12, 0], walnut);
-  part(root, [width - .064, .074, depth - .055], [0, .046, -.022], reveal);
-  for (const sign of [-1, 1]) {
-    part(root, [.077, height - .23, depth], [sign * (width / 2 - .036), 1.36, 0], oak);
-    part(root, [jamb, height - .22, .051], [sign * (width / 2 - jamb / 2), 1.36, front - .005], walnut, .007);
+  part(root, [width - .02, height - .21, .075], [0, 1.37, -.27], shadedBack);
+  part(root, [width + .038, .073, depth + .034], [0, height - .037, 0], timber, .015);
+  part(root, [width - .015, .034, depth + .005], [0, height - .088, 0], frame, .007);
+  part(root, [width - .08, .14, depth - .025], [0, .19, -.01], frame);
+  for (const side of [-1, 1]) {
+    part(root, [.070, 2.46, depth - .02], [side * (width / 2 - .036), 1.36, 0], frame);
+    part(root, [jamb, 2.46, .06], [side * (width / 2 - jamb / 2), 1.36, front - .006], frame);
+    for (const z of [-.22, .21]) part(root, [.115, .15, .12], [side * (width / 2 - .133), .075, z], frame, .012);
   }
-  for (const y of [.39, .69, 1.19, 1.69, 2.19]) {
-    part(root, [width - .17, .044, depth - .095], [0, y - .022, -.008], oak);
-    part(root, [width - .17, .022, .027], [0, y - .029, front - .056], walnut, .005);
+  for (const y of shelves) {
+    part(root, [width - .148, .051, .53], [0, y - .0255, .012], timber, .008);
+    part(root, [width - .165, .014, .012], [0, y - .032, .277], frame, .004);
   }
-  // Diffused shelf wash. The LEDs are concealed behind the front trim.
-  part(root, [1.73, .022, .024], [0, 2.53, .174], filament, .006);
-  const interior = new THREE.PointLight('#ffd29a', 0, 2.35, 2);
-  interior.position.set(0, 1.8, .26);
-  root.add(interior);
+  part(root, [width - .20, .22, .51], [0, .33, .004], reveal);
+  part(root, [width - .20, .20, .04], [0, .324, .286], timber);
+  part(root, [width - .20, .064, .14], [0, 2.54, .23], frame);
 
-  const pull = new THREE.CylinderGeometry(.013, .013, .128, 12);
-  geometries.push(pull);
+  const pull = new THREE.TorusGeometry(.026, .0046, 8, 24);
+  const pin = new THREE.CylinderGeometry(.0105, .0105, .076, 10);
+  const screw = new THREE.SphereGeometry(.005, 8, 5);
+  geometries.push(pull, pin, screw);
   const doorWidth = width / 2 - jamb - .012;
   const doors = [-1, 1].map(side => {
     const hinge = new THREE.Group();
-    hinge.position.set(side * (width / 2 - jamb), 0, front + .015);
+    hinge.position.set(side * (width / 2 - jamb), 0, front + .008);
     root.add(hinge);
     const center = -side * doorWidth / 2;
-    part(hinge, [doorWidth, height - .26, .054], [center, 1.36, .014], walnut, .014);
-    // One long floating panel plus a lower kick panel, inset within the frame.
-    part(hinge, [doorWidth - .10, 1.62, .025], [center, 1.59, .044], doorOak);
-    part(hinge, [doorWidth - .10, .535, .025], [center, .522, .044], doorOak);
-    part(hinge, [doorWidth - .025, .04, .027], [center, .817, .051], walnut, .006);
-    for (const y of [.36, 2.34]) {
-      part(hinge, [.033, .074, .013], [-side * .025, y, .048], brass, .004);
+    part(hinge, [doorWidth, 2.374, .052], [center, 1.35, .005], frame, .012);
+    const mainPanel = side < 0 ? panel : panelRight;
+    for (const [y, h] of [[1.67, 1.52], [.535, .54]]) {
+      part(hinge, [doorWidth - .155, h, .021], [center, y, .031], reveal, .012);
+      part(hinge, [doorWidth - .187, h - .036, .019], [center, y, .039], mainPanel, .010);
     }
-    const bar = new THREE.Mesh(pull, brass);
-    bar.position.set(-side * (doorWidth - .084), 1.45, .087);
-    bar.castShadow = true;
-    hinge.add(bar);
-    for (const y of [1.40, 1.50]) {
-      part(hinge, [.032, .031, .046], [bar.position.x, y, .069], brass, .007);
+
+    for (const [y, h] of [[1.67, 1.52], [.535, .54]]) {
+      part(hinge, [doorWidth - .120, h, .017], [center, y, -.022], reveal, .008);
+      part(hinge, [doorWidth - .152, h - .034, .013], [center, y, -.029], mainPanel, .007);
+    }
+
+    const handleX = -side * (doorWidth - .083);
+    const escutcheon = part(hinge, [.045, .117, .013], [handleX, 1.355, .042], darkBrass);
+    const ring = mesh(hinge, pull, brass, [handleX, 1.345, .064]);
+    ring.rotation.x = -.13;
+    for (const y of [1.398, 1.312]) mesh(hinge, screw, brass, [handleX, y, escutcheon.position.z + .009], false);
+    for (const y of [.40, 2.30]) {
+      part(hinge, [.038, .069, .012], [-side * .023, y, .034], darkBrass, .004);
+      mesh(hinge, pin, brass, [-side * .002, y, .04]);
+      mesh(hinge, screw, brass, [-side * .027, y - .022, .042], false);
+      part(hinge, [.047, .057, .010], [-side * .025, y, -.030], darkBrass, .004);
+      mesh(hinge, screw, brass, [-side * .029, y, -.037], false);
     }
     return hinge;
   });
 
-  const plaqueCanvas = document.createElement('canvas');
-  plaqueCanvas.width = 768; plaqueCanvas.height = 140;
-  const label = plaqueCanvas.getContext('2d')!;
-  label.fillStyle = '#edd8b9';
-  label.fillRect(0, 0, plaqueCanvas.width, plaqueCanvas.height);
-  label.strokeStyle = '#a27a55'; label.lineWidth = 2;
-  label.strokeRect(13, 13, 742, 114);
-  label.fillStyle = '#543624'; label.textAlign = 'center';
-  label.font = '44px "Bradley Hand", "Segoe Print", cursive';
-  label.fillText('Little Things from You', 384, 87);
-  const plaqueTexture = new THREE.CanvasTexture(plaqueCanvas);
-  plaqueTexture.colorSpace = THREE.SRGBColorSpace;
-  textures.push(plaqueTexture);
-  const plaque = part(root, [1.63, .19, .027], [0, 2.445, -.210], parchment, .012);
-  const labelGeometry = new THREE.PlaneGeometry(1.58, .174);
-  geometries.push(labelGeometry);
-  const paper = new THREE.Mesh(labelGeometry, finish('#fff3dd', .92, plaqueTexture));
-  paper.userData.hotspot = plaque.userData.hotspot = 'gift-letter';
-  paper.position.copy(plaque.position);
-  paper.position.z += .017;
-  root.add(paper);
+  function paperTexture(w: number, h: number, paint: (ctx: CanvasRenderingContext2D) => void) {
+    return paintedTexture(w, h, ctx => {
+      const random = randomSequence(81);
+      ctx.fillStyle = '#efe3cb';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6200; i++) {
+        ctx.fillStyle = random() < .55 ? '#664e3121' : '#ffffff73';
+        ctx.fillRect(random() * w, random() * h, .3 + random() * 1.2, .5);
+      }
+      paint(ctx);
+    });
+  }
+  const envelopeX = -.54;
+  const envelopeY = shelves[0];
+  const envelope = new THREE.Group();
+  envelope.position.set(envelopeX, envelopeY + .007, .057);
+  envelope.rotation.set(-.19, -.055, -.065);
+  root.add(envelope);
+  part(envelope, [.47, .308, .023], [0, .164, -.012], paperEdge, .009);
+  const envelopeFace = paperTexture(448, 288, ctx => {
+    ctx.strokeStyle = '#a48a6f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(8, 276); ctx.lineTo(217, 115); ctx.lineTo(438, 275);
+    ctx.stroke();
+    ctx.fillStyle = '#695144';
+    ctx.textAlign = 'center';
+    ctx.font = '32px "Bradley Hand", "Segoe Print", cursive';
+    ctx.fillText('For you', 224, 242);
+  });
+  const faceGeometry = new THREE.PlaneGeometry(.451, .289);
+  geometries.push(faceGeometry);
+  const face = mesh(envelope, faceGeometry, finish('#fff9ec', .96, envelopeFace), [0, .165, .005], false);
+  face.userData.hotspot = 'gift-letter';
+
+  const lift = new THREE.Group();
+  lift.position.set(0, .166, -.003);
+  envelope.add(lift);
+  part(lift, [.371, .247, .008], [0, 0, 0], finish('#f3e6cf', .97), .004);
+  const flap = new THREE.Group();
+  flap.position.set(0, .311, .016);
+  envelope.add(flap);
+  const flapShape = new THREE.Shape();
+  flapShape.moveTo(-.225, 0); flapShape.lineTo(.225, 0); flapShape.lineTo(.025, -.138);
+  flapShape.quadraticCurveTo(0, -.155, -.025, -.138); flapShape.closePath();
+  const flapGeometry = new THREE.ShapeGeometry(flapShape);
+  geometries.push(flapGeometry);
+  const flapMaterial = finish('#ddc7a6', .98);
+  flapMaterial.side = THREE.DoubleSide;
+  mesh(flap, flapGeometry, flapMaterial, [0, 0, 0], false).userData.hotspot = 'gift-letter';
+  const sealGeometry = new THREE.CylinderGeometry(.035, .039, .01, 15);
+  const sealRing = new THREE.TorusGeometry(.022, .0016, 6, 20);
+  geometries.push(sealGeometry, sealRing);
+  mesh(flap, sealGeometry, finish('#874b40', .77), [0, -.128, .006], false).rotation.x = Math.PI / 2;
+  mesh(flap, sealRing, finish('#b67761', .81), [0, -.128, .012], false);
+
+  const waitingCard = new THREE.Group();
+  waitingCard.position.set(.41, envelopeY, .024);
+  waitingCard.rotation.set(-.19, .08, .035);
+  root.add(waitingCard);
+  const cardTexture = paperTexture(448, 336, ctx => {
+    ctx.strokeStyle = '#9b8e66'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(17, 18, 414, 300);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#51483b';
+    ctx.font = '42px "Bradley Hand", "Segoe Print", cursive';
+    ctx.fillText('Waiting for its', 224, 134);
+    ctx.fillText('first little memory.', 224, 190);
+    ctx.strokeStyle = '#97805f';
+    ctx.beginPath(); ctx.moveTo(191, 233); ctx.quadraticCurveTo(224, 238, 257, 230); ctx.stroke();
+  });
+  part(waitingCard, [.52, .382, .017], [0, .193, -.011], paperEdge, .005);
+  const cardGeometry = new THREE.PlaneGeometry(.505, .367);
+  geometries.push(cardGeometry);
+  mesh(waitingCard, cardGeometry, finish('#fff9ed', .96, cardTexture), [0, .193, 0], false);
+
+  const contactTexture = paintedTexture(96, 96, ctx => {
+    const shade = ctx.createRadialGradient(48, 48, 4, 48, 48, 48);
+    shade.addColorStop(0, '#170f0b93');
+    shade.addColorStop(.55, '#170f0b65');
+    shade.addColorStop(1, '#170f0b00');
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, 96, 96);
+  });
+  const contactMaterial = new THREE.MeshBasicMaterial({ map: contactTexture, transparent: true, depthWrite: false });
+  materials.push(contactMaterial);
+  const shadowGeometry = new THREE.PlaneGeometry(.69, .31);
+  geometries.push(shadowGeometry);
+  mesh(root, shadowGeometry, contactMaterial, [envelopeX, envelopeY + .002, .046], false).rotation.x = -Math.PI / 2;
+  const cardShadow = mesh(root, shadowGeometry, contactMaterial, [.41, envelopeY + .002, .025], false);
+  cardShadow.rotation.x = -Math.PI / 2;
+  const floorShadow = mesh(root, shadowGeometry, contactMaterial, [0, .004, .005], false);
+  floorShadow.scale.set(3.3, 2.35, 1);
+  floorShadow.rotation.x = -Math.PI / 2;
 
   const shelfObjects = new THREE.Group();
   root.add(shelfObjects);
@@ -131,14 +270,24 @@ export function createGiftCabinet() {
   return {
     root,
     shelfObjects,
-    // These are attachment points on the same board, used for tags and small props.
+    envelopePoint: new THREE.Vector3(envelopeX, envelopeY + .164, .075),
     worldAt(local: THREE.Vector3) { return root.localToWorld(world.copy(local)).clone(); },
     setOpen(amount: number) {
-      doors[0].rotation.y = -1.51 * amount;
-      doors[1].rotation.y = 1.51 * amount;
-      interior.intensity = .77 * amount;
-      filament.emissiveIntensity = .80 * amount;
+      // Leave space for the plant and floor lamp beside the existing cabinet.
+      doors[0].rotation.y = -1.13 * amount;
+      doors[1].rotation.y = 1.43 * amount;
+      shadedBack.emissiveIntensity = .42 * amount;
     },
+    setLetter(amount: number, highlighted: boolean) {
+      const liftAmount = THREE.MathUtils.smoothstep(amount, .22, 1);
+      envelope.position.y = envelopeY + .007 + .029 * amount;
+      flap.rotation.x = -2.65 * THREE.MathUtils.smoothstep(amount, 0, .76);
+      lift.position.y = .166 + .197 * liftAmount;
+      lift.position.z = -.003 - .031 * liftAmount;
+      face.material.emissive.set(highlighted ? '#a48658' : '#000000');
+      face.material.emissiveIntensity = highlighted ? .19 : 0;
+    },
+    setWaiting(visible: boolean) { waitingCard.visible = cardShadow.visible = visible; },
     dispose() {
       geometries.forEach(geometry => geometry.dispose());
       materials.forEach(material => material.dispose());

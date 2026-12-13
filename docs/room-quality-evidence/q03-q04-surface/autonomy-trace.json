@@ -1,0 +1,3084 @@
+{
+  "seed": 2,
+  "initialEnergy": 0.18,
+  "spots": [
+    "bed_foot",
+    "stool_top"
+  ],
+  "seconds": 439,
+  "samples": [
+    {
+      "seconds": 1,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 2,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 3,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 4,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 5,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 6,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 7,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 8,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 9,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 10,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 11,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 12,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 13,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 14,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 15,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 16,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 17,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 18,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 19,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 20,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 21,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 22,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 23,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 24,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 25,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 26,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 27,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 28,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 29,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 30,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 31,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 32,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 33,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 34,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 35,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 36,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 37,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 38,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 39,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 40,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 41,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 42,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 43,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 44,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 45,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 46,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 47,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 48,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 49,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 50,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 51,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 52,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 53,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 54,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 55,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 56,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 57,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 58,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 59,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 60,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 61,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 62,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 63,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 64,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 65,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 66,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 67,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 68,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 69,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 70,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 71,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 72,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 73,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 74,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 75,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 76,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 77,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 78,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 79,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 80,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 81,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 82,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 83,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 84,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 85,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 86,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 87,
+      "node": "bed_foot",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 88,
+      "node": "bed_foot",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 89,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 90,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 91,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 92,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 93,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 94,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 95,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 96,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 97,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 98,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 99,
+      "node": "floor_window_base",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 100,
+      "node": "floor_window_base",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 101,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 102,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 103,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 104,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 105,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 106,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 107,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 108,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 109,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 110,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 111,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 112,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 113,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 114,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 115,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 116,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 117,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 118,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 119,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 120,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 121,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 122,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 123,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 124,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 125,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 126,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 127,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 128,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 129,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 130,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 131,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 132,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 133,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 134,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 135,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 136,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 137,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 138,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 139,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 140,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 141,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 142,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 143,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 144,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "sit",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 145,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 146,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 147,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 148,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 149,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 150,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 151,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 152,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 153,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 154,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 155,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 156,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 157,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 158,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 159,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 160,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 161,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 162,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 163,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 164,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 165,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 166,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 167,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 168,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 169,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "groom",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 170,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 171,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 172,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 173,
+      "node": "window_sill",
+      "activity": "grooming",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 174,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 175,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 176,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 177,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 178,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 179,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 180,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 181,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 182,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 183,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 184,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 185,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 186,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 187,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 188,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 189,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 190,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 191,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 192,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 193,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 194,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 195,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 196,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 197,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 198,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 199,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 200,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 201,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 202,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 203,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 204,
+      "node": "window_sill",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 205,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 206,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 207,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 208,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 209,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 210,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 211,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 212,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 213,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 214,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 215,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 216,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 217,
+      "node": "floor_bed_side",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 218,
+      "node": "floor_bed_side",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 219,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 220,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 221,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 222,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 223,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 224,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 225,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 226,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 227,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 228,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 229,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 230,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 231,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 232,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 233,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 234,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 235,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 236,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 237,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 238,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 239,
+      "node": "bed_foot",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "chin_down"
+    },
+    {
+      "seconds": 240,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 241,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 242,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 243,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 244,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 245,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 246,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 247,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 248,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 249,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 250,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 251,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 252,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 253,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 254,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 255,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 256,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 257,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 258,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 259,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 260,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 261,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 262,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 263,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 264,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 265,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 266,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 267,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 268,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 269,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 270,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 271,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 272,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 273,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 274,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 275,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 276,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 277,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 278,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 279,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 280,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 281,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 282,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 283,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 284,
+      "node": "bed_foot",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 285,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 286,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 287,
+      "node": "bed_foot",
+      "activity": "stretching",
+      "animation": "wake_stretch",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 288,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "wake_stretch",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 289,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 290,
+      "node": "bed_foot",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 291,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 292,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 293,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 294,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 295,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 296,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 297,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 298,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 299,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 300,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 301,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 302,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 303,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 304,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 305,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 306,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 307,
+      "node": "bed_mid",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 308,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 309,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 310,
+      "node": "bed_mid",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 311,
+      "node": "bed_foot",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 312,
+      "node": "bed_foot",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 313,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 314,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 315,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 316,
+      "node": "floor_bed_side",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 317,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 318,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 319,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 320,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 321,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 322,
+      "node": "floor_desk_aisle",
+      "activity": "exploring",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 323,
+      "node": "floor_window_base",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 324,
+      "node": "floor_window_base",
+      "activity": "exploring",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 325,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 326,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 327,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 328,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 329,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 330,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 331,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 332,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 333,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 334,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 335,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 336,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 337,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 338,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 339,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 340,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 341,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 342,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 343,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 344,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 345,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 346,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 347,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 348,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 349,
+      "node": "window_sill",
+      "activity": "window_watching",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 350,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 351,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 352,
+      "node": "window_sill",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 353,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 354,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 355,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 356,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 357,
+      "node": "floor_window_base",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 358,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 359,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 360,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 361,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 362,
+      "node": "floor_desk_aisle",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 363,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 364,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 365,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 366,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 367,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 368,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 369,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 370,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 371,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 372,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 373,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 374,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 375,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 376,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 377,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 378,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 379,
+      "node": "floor_rug_west",
+      "activity": "sitting_observing",
+      "animation": "sit",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 380,
+      "node": "floor_rug_west",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 381,
+      "node": "floor_rug_west",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 382,
+      "node": "floor_rug_west",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 383,
+      "node": "floor_rug_west",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 384,
+      "node": "floor_rug_west",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 385,
+      "node": "floor_center",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 386,
+      "node": "floor_center",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 387,
+      "node": "floor_center",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 388,
+      "node": "floor_center",
+      "activity": "moving_to_rest",
+      "animation": "walk",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 389,
+      "node": "floor_stool_west",
+      "activity": "moving_to_rest",
+      "animation": "stand",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 390,
+      "node": "floor_stool_west",
+      "activity": "moving_to_rest",
+      "animation": "jump",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 391,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 392,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 393,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 394,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 395,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 396,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 397,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 398,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 399,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 400,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 401,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 402,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 403,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 404,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 405,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 406,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 407,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 408,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 409,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 410,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 411,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 412,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 413,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 414,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 415,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 416,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 417,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 418,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 419,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 420,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 421,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 422,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 423,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 424,
+      "node": "stool_top",
+      "activity": "lying",
+      "animation": "lie",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 425,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 426,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 427,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 428,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "settle_sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 429,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 430,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 431,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 432,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 433,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 434,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 435,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 436,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 437,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 438,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    },
+    {
+      "seconds": 439,
+      "node": "stool_top",
+      "activity": "sleeping",
+      "animation": "sleep",
+      "pose": "loaf"
+    }
+  ]
+}

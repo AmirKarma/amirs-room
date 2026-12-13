@@ -1,0 +1,17 @@
+{
+  "mode": "ios",
+  "checks": [
+    "entered 3D room",
+    "manual quality switches on the mounted 3D canvas",
+    "print → gallery → room",
+    "notebook approach and return",
+    "portrait to landscape without horizontal page overflow"
+  ],
+  "memory": [
+    {
+      "label": "settled first entry",
+      "heapMiB": null,
+      "renderer": null
+    }
+  ]
+}

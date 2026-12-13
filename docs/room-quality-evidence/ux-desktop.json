@@ -1,0 +1,58 @@
+{
+  "mode": "desktop",
+  "checks": [
+    "entered 3D room",
+    "manual quality switches on the mounted 3D canvas",
+    "print → gallery → room",
+    "notebook approach and return",
+    "letter → cabinet → room",
+    "TV approach and return",
+    "turntable open and return",
+    "telescope open and return",
+    "hallway exit and re-entry",
+    "75-second settled session after repeated interactions",
+    "synthetic WebGL context loss and restoration"
+  ],
+  "memory": [
+    {
+      "label": "settled first entry",
+      "heapMiB": 15.24,
+      "renderer": null
+    },
+    {
+      "label": "repeated gallery and notebook cycle 1",
+      "heapMiB": 18.42,
+      "renderer": null
+    },
+    {
+      "label": "repeated gallery and notebook cycle 2",
+      "heapMiB": 18.82,
+      "renderer": null
+    },
+    {
+      "label": "repeated gallery and notebook cycle 3",
+      "heapMiB": 18.53,
+      "renderer": null
+    },
+    {
+      "label": "room re-entry",
+      "heapMiB": 18.32,
+      "renderer": null
+    },
+    {
+      "label": "sustained sample 1",
+      "heapMiB": 18.66,
+      "renderer": null
+    },
+    {
+      "label": "sustained sample 2",
+      "heapMiB": 19.79,
+      "renderer": null
+    },
+    {
+      "label": "sustained sample 3",
+      "heapMiB": 18.65,
+      "renderer": null
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { type PublishedGift } from './catalog';
 import { readGiftAsset } from './giftMedia';
 
@@ -40,6 +40,8 @@ type ShelfProps = {
   selected?: PublishedGift;
   letterPoint?: ShelfPoint;
   letterOpen: boolean;
+  waiting: boolean;
+  highlightLetter: (highlighted: boolean) => void;
   paypalMe: string | null;
   page: number;
   pages: number;
@@ -48,10 +50,22 @@ type ShelfProps = {
   toggleLetter: () => void;
 };
 
-export function CabinetShelf({ entries, points, selected, letterPoint, letterOpen, paypalMe, page, pages, select, changePage, toggleLetter }: ShelfProps) {
+export function CabinetShelf({ entries, points, selected, letterPoint, letterOpen, waiting, highlightLetter, paypalMe, page, pages, select, changePage, toggleLetter }: ShelfProps) {
+  const envelope = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const letterWasOpen = useRef(false);
+  useEffect(() => {
+    if (letterOpen) close.current?.focus({ preventScroll: true });
+    else if (letterWasOpen.current) envelope.current?.focus({ preventScroll: true });
+    letterWasOpen.current = letterOpen;
+  }, [letterOpen]);
+
   return <section aria-label="Cabinet memories">
-    {letterPoint && <button className="gift-letter-button" type="button" style={{ left: letterPoint.x, top: letterPoint.y }}
-      aria-expanded={letterOpen} aria-controls="gift-cabinet-letter" onClick={toggleLetter}>Read the letter</button>}
+    {waiting && <span className="gift-waiting-copy">Waiting for its first little memory.</span>}
+    {letterPoint && <button ref={envelope} className="gift-envelope-hit" type="button" style={{ left: letterPoint.x, top: letterPoint.y }}
+      aria-label="Open Amir’s letter" aria-expanded={letterOpen} aria-controls="gift-cabinet-letter"
+      onPointerEnter={() => highlightLetter(true)} onPointerLeave={() => highlightLetter(false)}
+      onFocus={() => highlightLetter(true)} onBlur={() => highlightLetter(false)} onClick={toggleLetter} />}
     {entries.map((gift, index) => points[index] && <button key={gift.id} type="button" className="gift-shelf-tag"
       style={{ left: points[index].x, top: points[index].y }} aria-pressed={selected?.id === gift.id} onClick={() => select(gift.id)}>
       {gift.name}
@@ -62,8 +76,9 @@ export function CabinetShelf({ entries, points, selected, letterPoint, letterOpe
       <button type="button" disabled={page + 1 === pages} onClick={() => changePage(page + 1)}>Next</button>
     </nav>}
     {selected && !letterOpen && <GiftMemoryTag gift={selected} close={() => select(null)} />}
-    {letterOpen && <aside id="gift-cabinet-letter" className="gift-object-tag gift-letter" aria-labelledby="gift-letter-title">
-      <button type="button" className="gift-tag-close" onClick={toggleLetter} aria-label="Fold the letter">×</button>
+    <aside id="gift-cabinet-letter" className="gift-letter" data-open={letterOpen} inert={!letterOpen}
+      aria-labelledby="gift-letter-title" style={letterPoint ? { '--envelope-x': letterPoint.x + 'px', '--envelope-y': letterPoint.y + 'px' } as CSSProperties : undefined}>
+      <button ref={close} type="button" className="gift-tag-close" onClick={toggleLetter} aria-label="Fold the letter">×</button>
       <h2 id="gift-letter-title">Little Things from You</h2>
       <p className="gift-letter-intro">A little corner of my room, shaped by you.</p>
       <p>Want to get me a little something?</p>
@@ -73,6 +88,6 @@ export function CabinetShelf({ entries, points, selected, letterPoint, letterOpe
       {paypalMe && <a className="gift-letter-link" href={paypalMe} target="_blank" rel="noopener noreferrer">Send a gift with PayPal</a>}
       <p className="gift-letter-signoff">Thank you for making this room a little more <span>special. ♡</span></p>
       <footer>Gifts are voluntary. Specific purchases and placements are not guaranteed.</footer>
-    </aside>}
+    </aside>
   </section>;
 }

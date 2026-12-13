@@ -1,0 +1,215 @@
+{
+  "settled": {
+    "bed_mid": {
+      "curled": {
+        "min_mm": -7,
+        "max_mm": 202,
+        "head_min_mm": 51,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "side": {
+        "min_mm": -22,
+        "max_mm": 142,
+        "head_min_mm": 5,
+        "region": "legupperBR_027",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "loaf": {
+        "min_mm": -5,
+        "max_mm": 280,
+        "head_min_mm": 139,
+        "region": "footFL_016",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "chin_down": {
+        "min_mm": -8,
+        "max_mm": 225,
+        "head_min_mm": 80,
+        "region": "legupperFL_014",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "extended": {
+        "min_mm": -21,
+        "max_mm": 159,
+        "head_min_mm": 26,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      }
+    },
+    "bed_foot": {
+      "curled": {
+        "min_mm": -5,
+        "max_mm": 169,
+        "head_min_mm": 10,
+        "region": "footBR_029",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "side": {
+        "min_mm": -46,
+        "max_mm": 130,
+        "head_min_mm": -40,
+        "region": "earR_020",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "loaf": {
+        "min_mm": -7,
+        "max_mm": 271,
+        "head_min_mm": 125,
+        "region": "footFL_016",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "chin_down": {
+        "min_mm": -5,
+        "max_mm": 213,
+        "head_min_mm": 61,
+        "region": "spine01_012",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "extended": {
+        "min_mm": -22,
+        "max_mm": 167,
+        "head_min_mm": 28,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      }
+    },
+    "chair_seat": {
+      "curled": {
+        "min_mm": -4,
+        "max_mm": 197,
+        "head_min_mm": 12,
+        "region": "spine01_012",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "side": {
+        "min_mm": -35,
+        "max_mm": 130,
+        "head_min_mm": -35,
+        "region": "head_018",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "loaf": {
+        "min_mm": -24,
+        "max_mm": 272,
+        "head_min_mm": 129,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "chin_down": {
+        "min_mm": -9,
+        "max_mm": 239,
+        "head_min_mm": 77,
+        "region": "legupperFL_014",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "extended": {
+        "min_mm": -29,
+        "max_mm": 176,
+        "head_min_mm": 1,
+        "region": "footBL_06",
+        "tested": 6021,
+        "uncovered": 868
+      }
+    },
+    "stool_top": {
+      "curled": {
+        "min_mm": -13,
+        "max_mm": 157,
+        "head_min_mm": -13,
+        "region": "head_018",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "side": {
+        "min_mm": -90,
+        "max_mm": 133,
+        "head_min_mm": -73,
+        "region": "earR_020",
+        "tested": 6524,
+        "uncovered": 365
+      },
+      "loaf": {
+        "min_mm": -6,
+        "max_mm": 247,
+        "head_min_mm": 103,
+        "region": "footFL_016",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "chin_down": {
+        "min_mm": -3,
+        "max_mm": 190,
+        "head_min_mm": 31,
+        "region": "footFL_016",
+        "tested": 6684,
+        "uncovered": 205
+      },
+      "extended": {
+        "min_mm": -31,
+        "max_mm": 157,
+        "head_min_mm": -31,
+        "region": "head_018",
+        "tested": 6889,
+        "uncovered": 0
+      }
+    },
+    "floor_center": {
+      "curled": {
+        "min_mm": -5,
+        "max_mm": 203,
+        "head_min_mm": 28,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "side": {
+        "min_mm": -23,
+        "max_mm": 154,
+        "head_min_mm": -23,
+        "region": "head_018",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "loaf": {
+        "min_mm": -15,
+        "max_mm": 262,
+        "head_min_mm": 126,
+        "region": "footFL_016",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "chin_down": {
+        "min_mm": -8,
+        "max_mm": 211,
+        "head_min_mm": 61,
+        "region": "legupperFL_014",
+        "tested": 6889,
+        "uncovered": 0
+      },
+      "extended": {
+        "min_mm": -13,
+        "max_mm": 187,
+        "head_min_mm": 21,
+        "region": "footBL_06",
+        "tested": 6889,
+        "uncovered": 0
+      }
+    }
+  },
+  "transitions": {}
+}

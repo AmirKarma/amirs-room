@@ -1,0 +1,138 @@
+[
+  {
+    "mobile": false,
+    "steps": [
+      {
+        "name": "playing UI",
+        "data": true
+      },
+      {
+        "name": "deck",
+        "data": [
+          {
+            "w": 481,
+            "h": 269,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "dock",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": true
+          }
+        ]
+      },
+      {
+        "name": "TV before tape",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "TV with tape",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": true
+          },
+          {
+            "w": 465,
+            "h": 379,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "TV status",
+        "data": []
+      },
+      {
+        "name": "media elements",
+        "data": [
+          [
+            {
+              "paused": true,
+              "ready": 4,
+              "time": 7
+            }
+          ],
+          [
+            {
+              "paused": false,
+              "ready": 4,
+              "time": 2
+            }
+          ]
+        ]
+      },
+      {
+        "name": "Life cycle",
+        "data": 1
+      }
+    ]
+  },
+  {
+    "mobile": true,
+    "steps": [
+      {
+        "name": "playing UI",
+        "data": true
+      },
+      {
+        "name": "deck",
+        "data": [
+          {
+            "w": 355,
+            "h": 201,
+            "inViewport": false,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      },
+      {
+        "name": "dock",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": true
+          }
+        ]
+      },
+      {
+        "name": "TV before tape",
+        "data": [
+          {
+            "w": 230,
+            "h": 202,
+            "inViewport": true,
+            "source": "YouTube",
+            "overlayAtMid": false
+          }
+        ]
+      }
+    ]
+  }
+]

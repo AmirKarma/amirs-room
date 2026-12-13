@@ -1,0 +1,10 @@
+[
+  {
+    "mobile": false,
+    "denied": true
+  },
+  {
+    "mobile": true,
+    "denied": true
+  }
+]

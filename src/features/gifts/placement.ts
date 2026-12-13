@@ -7,10 +7,11 @@ export const PLACEMENT_ORIGINS: Record<string, [number, number, number]> = {
   desk: [2.20, .782, .24],
   rug: [3.94, .031, 4.64],
   console: [3.80, .633, 5.82],
+  bookshelf: [.958, .50, 5.96],
   poster: [ROOM_W - .05, 1.53, 1.55],
 };
 
-export const giftSlotScale = (slot: string) => slot === 'sill' ? .64 : slot === 'desk' ? .77 : 1;
+export const giftSlotScale = (slot: string) => slot === 'bookshelf' ? .55 : slot === 'sill' ? .64 : slot === 'desk' ? .77 : 1;
 
 export function roomGiftPosition(gift: PublishedGift, cabinetPoint?: (point: ReturnType<typeof cabinetShelfPoint>) => {
   x: number; y: number; z: number;

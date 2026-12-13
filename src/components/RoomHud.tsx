@@ -33,7 +33,6 @@ const INDEX_ITEMS: { id: HotspotId; label: string; hint: string; side: RoomViewM
   { id: 'turntable', label: 'Turntable · My Soundtrack', hint: 'Analog deck & stories', side: 'cinema' },
   { id: 'tv', label: 'TV · My Cinema', hint: 'Live TV · Letterboxd & Bingers', side: 'cinema' },
   { id: 'lili', label: 'Zuckerwatte · My Roommate', hint: 'Pet, feed, or play', side: 'sanctuary' },
-  { id: 'spiderman', label: 'Spider-Man · Easter Egg', hint: 'Hiding on the TV shelf', side: 'cinema' },
   { id: 'door', label: 'Room Door · Guestbook', hint: 'About Amir & notes', side: 'cinema' },
 ];
 

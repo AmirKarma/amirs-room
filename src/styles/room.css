@@ -4265,3 +4265,38 @@
   font: .72rem/1.5 var(--font-mono);
   white-space: pre-line;
 }
+
+.lili-companion-popover--3d {
+  animation: none;
+  overflow: visible;
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .lili-companion-popover--3d {
+    bottom: calc(var(--safe-bottom) + .55rem);
+    padding: .5rem .65rem;
+    width: min(calc(100vw - 1rem), 380px);
+  }
+
+  .lili-companion-popover--3d .lili-pop-head,
+  .lili-companion-popover--3d .lili-spot-row > .mono-stamp {
+    display: none;
+  }
+
+  .lili-companion-popover--3d .lili-status-line {
+    margin-bottom: .35rem;
+    font-size: .86rem;
+  }
+
+  .lili-companion-popover--3d .lili-action-row {
+    margin-bottom: .35rem;
+  }
+
+  .lili-companion-popover--3d :is(.lili-btn, .lili-spot-chip) {
+    min-height: 44px;
+  }
+}
+
+.is-cat-visit :is(.hud-top-left, .hud-bottom-dock) {
+  visibility: hidden;
+}
