@@ -1238,11 +1238,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     // Tall Solid-Oak Bookcase (x 0.52..1.40, z 5.82..6.18) with curated books & opal accent lamp
     wallNearGroup.add(booksGallery.bookcaseGroup);
     const libraryBounds = new THREE.Box3().setFromObject(booksGallery.bookcaseGroup);
+    const libraryMeshes = new Set<THREE.Object3D>(booksGallery.bookMeshes);
     booksGallery.bookcaseGroup.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.userData.hotspot = 'bookshelf';
-      interactiveMeshes.push(object);
+      if ((object as THREE.Mesh).isMesh) libraryMeshes.add(object);
     });
+    interactiveMeshes.push(...libraryMeshes);
     let libraryPhase: typeof libraryVisit = 'idle';
     let librarySaved: ReturnType<typeof getCameraSnapshot> | undefined;
     let libraryFocus: HTMLElement | null = null;
@@ -1269,6 +1269,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     lighting.deskLamp.position.set(rx(2.22), 0.78, rz(0.18));
     deskGroup.add(lighting.deskLamp);
     tagHotspot(deskGroup, 'diary');
+    writingDesk.bookStack.traverse(object => {
+      if ((object as THREE.Mesh).isMesh) libraryMeshes.add(object);
+    });
     writingDesk.monitor.group.traverse(object => { object.userData.hotspot = 'desk-monitor'; });
 
     const dChair = new THREE.Group();
@@ -1487,11 +1490,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           }
           cur = cur.parent;
         }
-        if (hit.object.userData.hotspot === 'bookshelf' && !libraryEnabled.current) continue;
-        if (visible && hit.object.userData.hotspot) {
+        const hotspot = libraryEnabled.current && libraryMeshes.has(hit.object)
+          ? 'bookshelf'
+          : hit.object.userData.hotspot;
+        if (visible && hotspot) {
           hitFrame = hit.object.userData.gallerySlot as number | undefined;
           hitGiftId = hit.object.userData.giftId as string | undefined;
-          return hit.object.userData.hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf';
+          return hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf';
         }
       }
       return null;

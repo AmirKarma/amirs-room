@@ -555,6 +555,8 @@ export function createBooksAndGallery3d(
   });
   unitBookGeo.setIndex(sortedIndices);
 
+  const bookMeshes: THREE.Mesh[] = [];
+
   /**
    * Builds one individual book mesh in local shelf coordinates:
    *  - Local X: along shelf width (offset)
@@ -569,6 +571,7 @@ export function createBooksAndGallery3d(
 
     // BoxGeometry faces: 0:+X(cover), 1:-X(cover), 2:+Y(top pages), 3:-Y(bottom pages), 4:+Z(SPINE!), 5:-Z(fore-edge pages)
     const mesh = castRec(new THREE.Mesh(unitBookGeo, [coverMat, paperMat, spineMat]));
+    bookMeshes.push(mesh);
 
     if (book.horizontal) {
       // Lying flat horizontally on the shelf (spine facing +Z into the room, cream paper fore-edge visible!)
@@ -914,6 +917,7 @@ export function createBooksAndGallery3d(
     chimneyShelvesGroup,
     bookcaseGroup,
     tvShelfGroup,
+    bookMeshes,
     dispose,
   };
 }

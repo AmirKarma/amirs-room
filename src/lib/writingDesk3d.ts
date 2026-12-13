@@ -853,6 +853,7 @@ export function createWritingDesk3d() {
   return {
     desk,
     notebook,
+    bookStack,
     monitor: {
       group: monitorGroup,
       screen: screenMesh,
