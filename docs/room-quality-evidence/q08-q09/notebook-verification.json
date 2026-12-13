@@ -1,0 +1,34 @@
+{
+  "390": {
+    "height": 844,
+    "short": "Page 1 / 25",
+    "long": "Anahita",
+    "scrollRange": 92,
+    "rtl": true,
+    "roomRestored": true
+  },
+  "412": {
+    "height": 915,
+    "short": "Page 1 / 25",
+    "long": "Beneath the Stars",
+    "scrollRange": 153,
+    "rtl": true,
+    "roomRestored": true
+  },
+  "844": {
+    "height": 390,
+    "short": "Page 1 / 25",
+    "long": "Beneath the Stars",
+    "scrollRange": 184,
+    "rtl": false,
+    "roomRestored": true
+  },
+  "1280": {
+    "height": 800,
+    "short": "Page 1 / 25",
+    "long": "Anahita",
+    "scrollRange": 125,
+    "rtl": false,
+    "roomRestored": true
+  }
+}

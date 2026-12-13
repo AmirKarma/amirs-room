@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { audioEngine } from '../../lib/audioEngine';
+import { createShelfSilk } from './silk';
 import { makeSpideyRig, scale, type AcrobatPose } from './rig';
 
 const v = (x=0,y=0,z=0) => new T.Vector3(x,y,z);
@@ -88,10 +89,8 @@ function playSound(kind: Sound, distance: number, pan: number) {
 export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
   const rig=makeSpideyRig();
   const home=shelf.clone().add(v(0,.526*scale,0));
-  const webGeometry=new T.CylinderGeometry(.0031,.0042,1,6,1);
-  const webMaterial=new T.MeshStandardMaterial({color:'#e4ddcb',roughness:.72,emissive:'#5c5345',emissiveIntensity:.23});
-  const web=new T.Mesh(webGeometry,webMaterial);
-  web.name='Collectible silk line'; web.visible=false;
+  const silkThread = createShelfSilk();
+  const web = silkThread.mesh;
   const pose: AcrobatPose={head:v(),lean:0,twist:0,hands:[v(),v()],feet:[v(),v()],elbows:[v(),v()],knees:[v(),v()]};
   const radius=1.27, angleStart=.41, angleEnd=1.045;
   const swingAxis=v(.18,0,-1).normalize();
@@ -99,7 +98,7 @@ export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
   const arcStart=swingAt(angleStart,v()), arcEnd=swingAt(angleEnd,v());
   const velocity=v().copy(swingAxis).multiplyScalar(radius*Math.cos(angleStart)).addScaledVector(up,radius*Math.sin(angleStart))
     .multiplyScalar((angleEnd-angleStart)*Math.PI/2/1.43);
-  const position=v(), hand=v(), end=v(), webDirection=v(), cameraSpace=v(), scratch=v();
+  const position=v(), hand=v(), cameraSpace=v(), scratch=v();
   let elapsed=0, busy=false, small=false, startYaw=0, variant=-1, shadowInterval=0;
   let previous=0, silkLength: number | undefined;
 
@@ -147,14 +146,16 @@ export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
         mixPose(pose,perch, landing, nod*.42);
         pose.head.y+=startYaw*nod;
         pose.head.x-=nod*.16;
-        position.y-=nod*.019;
-        pose.feet.forEach(foot=>{foot.y+=nod*.019/scale;});
+        const crouch = nod * (small ? .009 : .022);
+        position.y -= crouch;
+        if (!small) pose.lean += nod * .075;
+        pose.feet.forEach(foot => { foot.y += crouch / scale; });
       } else if (t<1.42) {
         const a=clamp((t-.72)/.70);
         connectingFlight(a,home,arcStart,.70,velocity,true);
         mixPose(pose,perch,reach,blend(a));
         pitch=-.39*Math.sin(Math.PI*a);
-        silk=blend((a-.59)/.32);
+        silk=blend((a-.60)/.34);
       } else if (t<2.85) {
         const a=clamp((t-1.42)/1.43);
         swingAt(angleStart+(angleEnd-angleStart)*Math.sin(a*Math.PI/2),position);
@@ -198,7 +199,7 @@ export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
         silk=1-blend(a/.25);
       } else {
         const a=clamp((t-6.17)/.53);
-        const compression=.13*Math.sin(Math.PI*a)*Math.exp(-a);
+        const compression=.17*Math.sin(Math.PI*a)*Math.exp(-1.6*a);
         position.y-=compression*scale;
         mixPose(pose,landing,perch,blend(a));
         pose.feet.forEach(foot=>{foot.y+=compression;});
@@ -221,17 +222,13 @@ export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
         if (silkLength!==undefined) {
           // A taut line constrains the moving grip; fade the constraint as the wrist releases.
           scratch.subVectors(hand,anchor);
-          const correction=T.MathUtils.clamp(silkLength-scratch.length(),-.19,.19)*silk;
+          const correction=T.MathUtils.clamp(silkLength-scratch.length(),-.19,.19)*silk*blend((t-1.42)/.21);
           scratch.normalize().multiplyScalar(correction);
           rig.root.position.add(scratch);
           rig.root.updateMatrixWorld(true);
           hand.add(scratch);
         }
-        end.lerpVectors(hand,anchor,silk);
-        webDirection.subVectors(end,hand);
-        web.scale.y=webDirection.length();
-        web.position.lerpVectors(hand,end,.5);
-        web.quaternion.setFromUnitVectors(up,webDirection.normalize());
+        silkThread.update(hand, anchor, camera, silk);
       }
       if (!small) {
         if (previous<1.14 && t>=1.14) sound(camera,'thwip');
@@ -246,7 +243,12 @@ export function createShelfAcrobat(shelf: T.Vector3, anchor: T.Vector3) {
       return true;
     },
     reset,
-    dispose() {rig.dispose();webGeometry.dispose();webMaterial.dispose();},
-    debug() {return {elapsed,variant,active:busy,position:rig.root.position.toArray(),web:web.visible,hand:rig.grip(v()).toArray(),anchor:anchor.toArray()};},
+    dispose() {rig.dispose();silkThread.dispose();},
+    debug() {
+      return {
+        elapsed,variant,active:busy,position:rig.root.position.toArray(), rotation:rig.root.quaternion.toArray(),
+        web:web.visible,hand:rig.grip(v()).toArray(),anchor:anchor.toArray(),
+      };
+    },
   };
 }

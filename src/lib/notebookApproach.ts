@@ -15,3 +15,7 @@ export const NOTEBOOK_CLOSE_MS = 480;
 export const NOTEBOOK_RETURN_MS = 1020;
 
 export const NOTEBOOK_SPREAD_ASPECT = 1.42; // 2 facing pages width / height
+
+export function isPortraitNotebook(width: number, height: number): boolean {
+  return width <= 768 && width < height;
+}

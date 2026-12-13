@@ -8,7 +8,8 @@ export function GalleryPlaque({ print, visible, select }: {
   visible: boolean;
   select: (slot: number) => void;
 }) {
-  const [story, setStory] = useState(false);
+  const [storySlot, setStorySlot] = useState<number>();
+  const story = print !== undefined && print.slot === storySlot;
   const metaLine = print ? [print.date, print.location].filter(Boolean).join(' · ') : '';
 
   return (
@@ -42,7 +43,7 @@ export function GalleryPlaque({ print, visible, select }: {
                 type="button"
                 className="gallery-plaque__story-btn"
                 aria-pressed={story}
-                onClick={() => setStory((value) => !value)}
+                onClick={() => setStorySlot(story ? undefined : print.slot)}
               >
                 {story ? 'Label' : 'Note'}
               </button>

@@ -818,3 +818,105 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
     transition: none;
   }
 }
+
+.nb-language-tabs {
+  display: contents;
+}
+
+.is-portrait-page.nb-spread-anchor {
+  inset: clamp(22dvh, var(--nb-reader-top, 28dvh), 33dvh)
+    max(8px, var(--safe-right)) max(8px, var(--safe-bottom)) max(8px, var(--safe-left));
+  display: flex;
+  flex-direction: column;
+  will-change: auto;
+  touch-action: pan-y;
+}
+
+.is-portrait-page .nb-bookmarks {
+  position: static;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 2px;
+  padding-inline: 5px;
+}
+
+.is-portrait-page .nb-bookmark-tab {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 5px 7px;
+  font-size: .79rem;
+  white-space: normal;
+}
+
+.is-portrait-page .nb-contents-tab {
+  margin-inline-end: auto;
+  background: #e2d9bf;
+  color: #393c2b;
+}
+
+.is-portrait-page .nb-book-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 2px 3px 4px 5px;
+  border-radius: 2px 6px 6px 5px;
+  background: #263345;
+  box-shadow: 0 10px 24px #2c23184d;
+}
+
+.is-portrait-page .nb-book-surface {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.is-portrait-page [hidden],
+.is-portrait-page .nb-olive-ribbon,
+.is-portrait-page .nb-corner-hit {
+  display: none;
+}
+
+.is-portrait-page .nb-spine-shadow {
+  inset: 0 auto 0 0;
+  width: 14px;
+  transform: none;
+  background: linear-gradient(90deg, #432c2350, transparent);
+}
+
+.is-portrait-page .nb-page {
+  padding: 12px 14px 6px 18px;
+}
+
+.is-portrait-page .nb-scroll {
+  touch-action: pan-y;
+  overflow-wrap: anywhere;
+}
+
+.is-portrait-page .nb-prose,
+.is-portrait-page .nb-prose[lang='fa'] {
+  font-size: 17px;
+  line-height: 1.68;
+}
+
+.is-portrait-page .nb-entry-title {
+  font-size: 23px;
+}
+
+.is-portrait-page .nb-nav-btn,
+.is-portrait-page .nb-toc-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.is-portrait-page .nb-beyt {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-portrait-page .nb-beyt-sep {
+  display: none;
+}
+
+.nb-portrait-turn {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #75593f, #f8edcf 57%, transparent);
+}

@@ -1,0 +1,89 @@
+{
+  "idle": {
+    "active": {
+      "frame": 79,
+      "calls": 689,
+      "triangles": 119302,
+      "points": 0,
+      "lines": 0,
+      "geometries": 380,
+      "textures": 171
+    },
+    "withoutSilk": {
+      "frame": 80,
+      "calls": 689,
+      "triangles": 119302,
+      "points": 0,
+      "lines": 0,
+      "geometries": 380,
+      "textures": 171
+    },
+    "withoutCollectible": {
+      "frame": 81,
+      "calls": 682,
+      "triangles": 114958,
+      "points": 0,
+      "lines": 0,
+      "geometries": 380,
+      "textures": 171
+    }
+  },
+  "active": {
+    "active": {
+      "frame": 273,
+      "calls": 690,
+      "triangles": 119308,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    },
+    "withoutSilk": {
+      "frame": 274,
+      "calls": 689,
+      "triangles": 119302,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    },
+    "withoutCollectible": {
+      "frame": 275,
+      "calls": 682,
+      "triangles": 114958,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    }
+  },
+  "returned": {
+    "active": {
+      "frame": 488,
+      "calls": 689,
+      "triangles": 119302,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    },
+    "withoutSilk": {
+      "frame": 489,
+      "calls": 689,
+      "triangles": 119302,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    },
+    "withoutCollectible": {
+      "frame": 490,
+      "calls": 682,
+      "triangles": 114958,
+      "points": 0,
+      "lines": 0,
+      "geometries": 381,
+      "textures": 171
+    }
+  }
+}

@@ -2,7 +2,7 @@ import { EmptyState, StepBackButton } from '../../components/ui/RoomControls';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { screenTransform } from '../../lib/tvApproach';
-import type { NotebookSpreadProjection, NotebookVisit } from '../../lib/notebookApproach';
+import { isPortraitNotebook, type NotebookSpreadProjection, type NotebookVisit } from '../../lib/notebookApproach';
 import {
   formatEntryDateLabel,
   resolveEntryForLang,
@@ -119,6 +119,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
     typeof window !== 'undefined' ? window.innerWidth <= 768 : false
   );
 
+  const [portrait, setPortrait] = useState(() => isPortraitNotebook(window.innerWidth, window.innerHeight));
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const contentsButton = useRef<HTMLButtonElement>(null);
+
   const visibleEntries = useMemo(() => entries, [entries]);
 
   const [currentIndex, setCurrentIndex] = useState<number>(() => {
@@ -156,7 +160,12 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const touchStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
 
   useEffect(() => {
-    const onResize = () => setIsTouchViewport(window.innerWidth <= 768);
+    const onResize = () => {
+      setIsTouchViewport(window.innerWidth <= 768);
+      const next = isPortraitNotebook(window.innerWidth, window.innerHeight);
+      setPortrait(next);
+      if (!next) setContentsOpen(false);
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -306,20 +315,21 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   useEffect(() => {
     if (visit !== 'open') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowLeft' && !contentsOpen) {
         e.preventDefault();
         stepBy(-1);
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' && !contentsOpen) {
         e.preventDefault();
         stepBy(1);
       } else if (e.key === 'Escape' && !e.repeat) {
         e.preventDefault();
-        onSetDown();
+        if (portrait && contentsOpen) { setContentsOpen(false); contentsButton.current?.focus(); }
+        else onSetDown();
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visit, stepBy, onSetDown]);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [visit, stepBy, onSetDown, contentsOpen, portrait]);
 
   useLayoutEffect(() => {
     const el = spreadRef.current;
@@ -330,6 +340,14 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const proj = projectNotebookRef.current?.();
+      if (portrait) {
+        el.style.removeProperty('width');
+        el.style.removeProperty('height');
+        el.style.removeProperty('transform');
+        el.style.setProperty('--nb-reader-top', proj ? `${proj.centerY + proj.heightPx * .25}px` : '28dvh');
+        return;
+      }
+      el.style.removeProperty('--nb-reader-top');
       if (proj && proj.widthPx > 100 && proj.heightPx > 70) {
         // Unified proportional scaling: keep the exact same 2-page laptop book layout on EVERY screen size,
         // scaling cleanly via matrix3d onto the real 3D open notebook on the oak desk!
@@ -363,7 +381,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
     };
-  }, [visit, projectNotebookRef]);
+  }, [visit, projectNotebookRef, portrait]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
@@ -403,6 +421,12 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
   const renderCurvedTurnOverlay = () => {
     if (!turnVisual.active || reducedMotion) return null;
+    if (portrait) {
+      return <div className="nb-portrait-turn" aria-hidden="true" style={{
+        opacity: Math.sin(turnVisual.progress * Math.PI) * .28,
+        transform: `translateX(${(turnVisual.progress - .5) * 145 * -turnVisual.direction}%)`,
+      }} />;
+    }
     const p = turnVisual.progress;
     const dir = turnVisual.direction;
     const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
@@ -487,6 +511,10 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     navigateToIndex(idx);
+                    if (portrait) {
+                      setContentsOpen(false);
+                      contentsButton.current?.focus();
+                    }
                   }}
                 >
                   <span className="nb-toc-meta">
@@ -525,6 +553,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       aria-label={resolvedActive ? resolvedActive.title : 'Reading page'}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => { touchStartRef.current = null; }}
     >
       {activeEntry && resolvedActive ? (
         <>
@@ -663,10 +692,16 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
 
       <div
         ref={spreadRef}
-        className={`nb-spread-anchor ${isTouchViewport ? 'is-compact-spread' : ''}`}
+        className={`nb-spread-anchor ${portrait ? 'is-portrait-page' : isTouchViewport ? 'is-compact-spread' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="nb-bookmarks" role="tablist" aria-label="Notebook languages">
+        <div className="nb-bookmarks">
+          {portrait && <button ref={contentsButton} type="button" className="nb-bookmark-tab nb-contents-tab"
+            aria-expanded={contentsOpen} aria-controls="nb-portrait-contents"
+            onClick={() => setContentsOpen(open => !open)}>
+            {contentsOpen ? ui.backToPage : ui.contents}
+          </button>}
+          <div className="nb-language-tabs" role="tablist" aria-label="Notebook languages">
           {LANG_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -679,15 +714,16 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
               {tab.label}
             </button>
           ))}
+          </div>
         </div>
 
         <div className="nb-book-viewport">
           <div className="nb-book-cover-frame">
             <div className="nb-book-surface">
-              <div className="nb-page-slot nb-slot-left">{renderTocPage()}</div>
+              <div id={portrait ? "nb-portrait-contents" : undefined} className="nb-page-slot nb-slot-left" hidden={portrait && !contentsOpen}>{renderTocPage()}</div>
               <div className="nb-spine-shadow" aria-hidden="true" />
               <div className="nb-olive-ribbon" aria-hidden="true" />
-              <div className="nb-page-slot nb-slot-right">{renderReadingPage()}</div>
+              <div className="nb-page-slot nb-slot-right" hidden={portrait && contentsOpen}>{renderReadingPage()}</div>
               {renderCurvedTurnOverlay()}
             </div>
           </div>

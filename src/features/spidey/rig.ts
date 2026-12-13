@@ -11,7 +11,7 @@ function weave(kind: Part) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 256;
   const c = canvas.getContext('2d')!;
-  const red = '#a93c3d', blue = '#293f64';
+  const red = '#b3383b', blue = '#243b60';
   c.fillStyle = red; c.fillRect(0, 0, 256, 256);
   if (kind === 'body' || kind === 'arm' || kind === 'leg') {
     c.fillStyle = blue;
@@ -152,11 +152,11 @@ export function makeSpideyRig() {
   skin(loft([[.587,.04,.04],[.52,.069,.061],[.49,.148,.08],[.425,.207,.092],[.346,.178,.098],[.259,.141,.085],[.14,.135,.071],[.06,.169,.087],[-.045,.173,.089],[-.103,.074,.054],[-.115,.001,.001]], 0, 0, 0), spine, 'body',
     y => y > .22 ? [chest, smooth(y, .22, .39)] : [hips, 1 - smooth(y, .045, .18)]);
   skin(loft([[.648,.023,.027],[.616,.048,.045],[.591,.047,.044],[.543,.051,.041],[.505,.059,.046]],0,0,0), neck, 'red');
-  skin(loft([[.856,.001,.001],[.831,.068,.071],[.78,.103,.096],[.715,.103,.102],[.66,.092,.091,.004],[.614,.064,.071,.012],[.591,.014,.025,.02]],0,0,0), skull, 'mask');
+  skin(loft([[.856,.001,.001],[.831,.068,.071],[.78,.103,.096],[.715,.103,.102],[.66,.089,.092,.004],[.614,.059,.073,.012],[.591,.014,.025,.02]],0,0,0), skull, 'mask');
 
   function lens(sign: number, outer: boolean) {
     const center = [.05, .720];
-    const corners = [[.012,.714],[.021,.696],[.047,.681],[.072,.684],[.094,.720],[.098,.770],[.074,.746],[.046,.727]];
+    const corners = [[.014,.711],[.023,.693],[.051,.683],[.073,.691],[.090,.721],[.097,.767],[.072,.744],[.045,.727]];
     const map = (x: number, y: number) => {
       const sx = outer ? x : center[0] + (x - center[0]) * .83;
       const sy = outer ? y : center[1] + (y - center[1]) * .83;
@@ -209,8 +209,8 @@ export function makeSpideyRig() {
     pieces.forEach(piece => piece.dispose());
     const texture = ['red','edge','lens'].includes(kind) ? undefined : weave(kind);
     const material = new T.MeshStandardMaterial({
-      map: texture, color: kind === 'red' ? '#a93c3d' : kind === 'edge' ? '#231d22' : kind === 'lens' ? '#f2eade' : '#ffffff',
-      roughness: kind === 'lens' ? .48 : .88, side: kind === 'lens' || kind === 'edge' ? T.DoubleSide : T.FrontSide,
+      map: texture, color: kind === 'red' ? '#b3383b' : kind === 'edge' ? '#211e26' : kind === 'lens' ? '#caa36c' : '#ffffff',
+      roughness: kind === 'lens' ? .53 : .88, side: kind === 'lens' || kind === 'edge' ? T.DoubleSide : T.FrontSide,
     });
     const object = new T.SkinnedMesh(geometry,material);
     object.castShadow = true; object.receiveShadow = true; object.frustumCulled = false;
@@ -263,7 +263,7 @@ export function makeSpideyRig() {
       }
       root.updateMatrixWorld(true);
     },
-    grip(out: T.Vector3) {return sleeves[0].end.localToWorld(out.set(0,-.077,.026));},
+    grip(out: T.Vector3) {return sleeves[0].end.localToWorld(out.set(0,-.017,.026));},
     dispose() {
       skeleton.dispose();
       meshes.forEach(({geometry,material})=>{geometry.dispose();material.map?.dispose();material.dispose();});
