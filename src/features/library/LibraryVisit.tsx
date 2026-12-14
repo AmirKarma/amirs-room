@@ -17,13 +17,13 @@ function widgetDocument(source: URL) {
     a{color:#344632;text-decoration-color:#8a936f;text-underline-offset:.2em}
     a:focus-visible{outline:2px solid #536a45;outline-offset:3px}
     .gr_custom_header_${widgetId}{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-    .gr_custom_each_container_${widgetId}{display:flow-root;padding:.8rem 0;border-bottom:1px solid #cfc2a5;overflow-wrap:anywhere}
-    .gr_custom_book_container_${widgetId}{float:left;margin:0 .9rem .35rem 0;width:58px}
+    .gr_custom_each_container_${widgetId}{display:grid;grid-template-columns:clamp(52px,17vw,64px) minmax(0,1fr);grid-template-areas:"cover title" "cover author" "cover rating" "cover review";grid-template-rows:auto auto auto 1fr;gap:.22rem .75rem;align-items:start;padding:.8rem 0;border-bottom:1px solid #cfc2a5;overflow-wrap:anywhere}
+    .gr_custom_book_container_${widgetId}{grid-area:cover;margin:0;min-width:0}
     .gr_custom_book_container_${widgetId} img{display:block;width:100%;height:auto;border-radius:2px 4px 4px 2px;box-shadow:2px 4px 8px #3e30173f}
-    .gr_custom_title_${widgetId}{font:600 1.15rem/1.15 Georgia,serif;margin-bottom:.3rem}
-    .gr_custom_author_${widgetId}{color:#615941}
-    .gr_custom_review_${widgetId}{margin-top:.35rem}
-    .gr_custom_rating_${widgetId}{margin-bottom:.2rem}
+    .gr_custom_title_${widgetId}{grid-area:title;font:600 1.15rem/1.2 Georgia,serif}
+    .gr_custom_author_${widgetId}{grid-area:author;color:#615941}
+    .gr_custom_review_${widgetId}{grid-area:review;margin-top:.2rem}
+    .gr_custom_rating_${widgetId}{grid-area:rating}
     center{margin-top:.7rem}center img{max-width:100%}
   </style></head><body>
   <div id="gr_custom_widget_${widgetId}"></div>
@@ -33,6 +33,9 @@ function widgetDocument(source: URL) {
       host.querySelectorAll('a[href]').forEach(link => {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
+      });
+      host.querySelectorAll('.gr_custom_title_${widgetId} a, .gr_custom_author_${widgetId} a, .gr_custom_review_${widgetId}').forEach(text => {
+        if (!text.hasAttribute('dir')) text.setAttribute('dir', 'auto');
       });
       host.querySelectorAll('.gr_custom_book_container_${widgetId} img').forEach(image => {
         image.loading = 'lazy';
@@ -100,13 +103,18 @@ export default function LibraryVisit({ settings, back }: { settings: LibrarySett
   return <div ref={panel} className="library-visit" role="dialog" aria-modal="true" aria-labelledby="room-library-title">
     <StepBackButton onClick={back} />
     <section className={source ? 'library-card has-shelves' : 'library-card'}>
-      <header className="library-heading">
-        <BookOpen size={22} aria-hidden="true" />
-        <h2 id="room-library-title">My Library</h2>
+      <header className="library-masthead">
+        <div className="library-heading">
+          <BookOpen size={22} aria-hidden="true" />
+          <h2 id="room-library-title">My Library</h2>
+        </div>
+        <a className="library-profile" href={settings.profile_url} target="_blank" rel="noopener noreferrer"
+          aria-label="View my Goodreads profile">
+          <span className="library-profile-full">View my Goodreads profile</span>
+          <span className="library-profile-short">Goodreads profile</span>
+          <ArrowUpRight size={17} aria-hidden="true" />
+        </a>
       </header>
-      <a className="library-profile" href={settings.profile_url} target="_blank" rel="noopener noreferrer">
-        View my Goodreads profile <ArrowUpRight size={17} aria-hidden="true" />
-      </a>
       {source && <>
         <nav className="library-categories" aria-label="Reading categories">
           {settings.categories.map(category => <button key={category} type="button" aria-pressed={selected === category}

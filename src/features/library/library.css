@@ -32,6 +32,7 @@
   padding: .5rem .85rem; border-radius: 999px;
   background: #415437; color: #fff3dc; text-decoration: none; font-weight: 600;
 }
+.library-profile-short { display: none; }
 .library-profile:hover { background: #34462c; }
 .library-categories { display: flex; flex-wrap: wrap; gap: .35rem; padding: 1rem 0 .45rem; }
 .library-categories button {
@@ -54,11 +55,48 @@
 .library-books p { margin: .55rem 0 0; }
 body:has([data-library-visit]) :is(.hud-corner, .hud-bottom-dock) { visibility: hidden; }
 @keyframes library-reveal { from { opacity:0; } to { opacity:1; } }
+@media (max-width: 720px), (max-width: 950px) and (max-height: 520px) {
+  .library-card {
+    --library-mobile-height: min(76dvh, calc(100dvh - max(.9rem, var(--safe-top)) - max(.65rem, var(--safe-bottom)) - 54px));
+    max-height: var(--library-mobile-height);
+    padding: .8rem;
+  }
+  .library-card.has-shelves { height: var(--library-mobile-height); }
+  .library-masthead { display: flex; align-items: center; justify-content: space-between; gap: .55rem; width: 100%; }
+  .library-heading { margin: 0; gap: .45rem; }
+  .library-heading svg { display: none; }
+  .library-heading h2 { font-size: clamp(1.45rem, 6vw, 2rem); }
+  .library-profile { flex-shrink: 0; padding-inline: .62rem; font-size: .75rem; }
+  .library-profile-full { display: none; }
+  .library-profile-short { display: inline; }
+  .library-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .3rem;
+    width: 100%;
+    padding: .55rem 0 .35rem;
+  }
+  .library-categories button { padding: .25rem .4rem; font-size: .8rem; }
+  .library-books { padding-inline-end: 0; }
+}
 @media (max-width: 720px) and (orientation: portrait) {
   .library-card {
     inset: auto max(.65rem, var(--safe-right)) max(.65rem, var(--safe-bottom)) max(.65rem, var(--safe-left));
-    width: auto; max-height: 48dvh; transform: none;
+    width: auto;
+    transform: none;
   }
-  .library-card.has-shelves { height: 48dvh; }
+}
+@media (max-width: 720px) and (max-height: 680px) and (orientation: portrait) {
+  .library-card {
+    --library-mobile-height: min(84dvh, calc(100dvh - max(.9rem, var(--safe-top)) - max(.65rem, var(--safe-bottom)) - 54px));
+  }
+}
+@media (max-width: 950px) and (max-height: 520px) and (orientation: landscape) {
+  .library-card {
+    --library-mobile-height: 90dvh;
+    inset-inline-end: max(.65rem, var(--safe-right));
+    width: min(52vw, 465px);
+  }
+  .library-categories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .library-card, .library-books { animation: none; } }
