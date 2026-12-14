@@ -31,6 +31,20 @@
   position: fixed;
   inset: max(.9rem, var(--safe-top)) auto auto max(.9rem, var(--safe-left));
   z-index: 62;
+  min-height: 46px;
+  padding-inline: 1rem;
+  border-color: #dfc7a6;
+  background: #faedda;
+  color: #2e2118;
+  font-weight: 650;
+  box-shadow: 0 2px 6px #21150f55, 0 6px 20px #21150f38;
+  pointer-events: auto;
+}
+
+.room-spatial-exit {
+  position: absolute;
+  inset: 0;
+  cursor: zoom-out;
   pointer-events: auto;
 }
 

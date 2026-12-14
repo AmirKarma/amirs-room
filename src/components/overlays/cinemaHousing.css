@@ -452,13 +452,7 @@
   box-shadow: 0 0 6px #ffc87c58, inset 0 1px #ffffff18;
 }
 
-.tv-outside-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 58;
-  background: transparent;
-  cursor: pointer;
-}
+[data-smart-tv] > .room-spatial-exit { z-index: 58; }
 
 .tv-standby-controls {
   position: absolute;
@@ -578,7 +572,7 @@
   .overlay-stage[data-smart-tv]:has(> .tv-smart-surface[data-tv-visit='open']:not(.is-standby)) {
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    padding: calc(max(.9rem, var(--safe-top)) + 48px) max(10px, var(--safe-right))
+    padding: calc(max(.9rem, var(--safe-top)) + 54px) max(10px, var(--safe-right))
       max(8px, var(--safe-bottom)) max(10px, var(--safe-left));
   }
 

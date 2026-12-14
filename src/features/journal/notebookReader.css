@@ -40,12 +40,6 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   transition: opacity 170ms ease-out;
 }
 
-.nb-stage .room-step-back {
-  background: #f3ead8e8;
-  color: #382d26;
-  box-shadow: none;
-}
-
 /* Projected 2-page spread container aligned over the 3D open notebook */
 .nb-spread-anchor {
   position: fixed;

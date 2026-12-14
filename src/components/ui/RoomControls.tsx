@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
+import { useRef, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
 import './roomControls.css';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { ref?: Ref<HTMLButtonElement> };
@@ -21,6 +21,27 @@ export function StepBackButton({ className = '', inline = false, ...props }: But
     <ArrowLeft size={17} aria-hidden="true" />
     <span>Step back</span>
   </SecondaryButton>;
+}
+
+export function SpatialExitSurface({ onExit }: { onExit: () => void }) {
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  return <div className="room-spatial-exit" aria-hidden="true"
+    onPointerDown={event => {
+      start.current = event.isPrimary && event.button === 0
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+        : null;
+    }}
+    onPointerCancel={() => { start.current = null; }}
+    onPointerUp={event => {
+      const down = start.current;
+      start.current = null;
+      const surface = event.currentTarget;
+      if (down?.id === event.pointerId && Math.hypot(event.clientX - down.x, event.clientY - down.y) <= 7
+          && surface.ownerDocument.elementFromPoint(event.clientX, event.clientY) === surface) {
+        onExit();
+      }
+    }}
+  />;
 }
 
 export function CloseButton({ 'aria-label': label = 'Close', ...props }: ButtonProps) {

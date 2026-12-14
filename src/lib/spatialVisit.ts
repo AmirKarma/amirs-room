@@ -21,10 +21,10 @@ export class SpatialVisit<Snapshot, Detail> {
     return { destination: 'visit', detail };
   }
 
-  back(): SpatialVisitMove<Snapshot, Detail> | undefined {
+  back(toRoom = false): SpatialVisitMove<Snapshot, Detail> | undefined {
     const current = this.current;
     if (current.phase === 'idle' || current.phase === 'returning') return;
-    if (current.detail !== undefined) {
+    if (current.detail !== undefined && !toRoom) {
       this.current = { phase: 'approaching', origin: current.origin };
       return { destination: 'visit' };
     }

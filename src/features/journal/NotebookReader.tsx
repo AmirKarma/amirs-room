@@ -1,4 +1,4 @@
-import { EmptyState, StepBackButton } from '../../components/ui/RoomControls';
+import { EmptyState, SpatialExitSurface, StepBackButton } from '../../components/ui/RoomControls';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -846,6 +846,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       aria-label="Pages & Fragments — Amir's Notebook"
       onWheel={stopRoomWheel}
     >
+      {isVisible && <SpatialExitSurface onExit={onSetDown} />}
       <StepBackButton onClick={onSetDown} disabled={!isVisible} />
       <div ref={bookmarkControl} className="nb-ribbon-control" hidden>
         <button ref={ribbonButton} type="button" className="nb-physical-ribbon"

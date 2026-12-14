@@ -31,6 +31,17 @@ test('rapid photo requests replace the current destination and back from a detai
   assert.equal(visit.arrive(), undefined);
 });
 
+test('an outside click from a photo detail returns directly to the original room view', () => {
+  const visit = new SpatialVisit();
+  const origin = { pos: [1, 2, 3], target: [0, 1, 0], fov: 42, focus: 'index' };
+  visit.open(0, () => origin);
+  visit.arrive();
+  assert.deepEqual(visit.back(true), { destination: 'room', origin });
+  assert.equal(visit.back(true), undefined);
+  assert.deepEqual(visit.arrive(), { destination: 'room', origin });
+  assert.equal(visit.engaged, false);
+});
+
 test('single-page composition is limited to portrait widths', () => {
   assert.ok(isPortraitNotebook(390, 844));
   assert.ok(isPortraitNotebook(412, 915));

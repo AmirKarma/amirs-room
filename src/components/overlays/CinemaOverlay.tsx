@@ -1,4 +1,4 @@
-import { StepBackButton } from '../ui/RoomControls';
+import { SpatialExitSurface, StepBackButton } from '../ui/RoomControls';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv } from 'lucide-react';
 import { screenTransform, TV_HANDOFF_MS, TV_PLAYER_MIN_PX, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
@@ -392,7 +392,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
     <>
     {visit === 'open' && (
       <>
-        <div className="tv-outside-scrim" onClick={onClose} aria-hidden="true" />
+        <SpatialExitSurface onExit={onClose} />
         <StepBackButton onClick={onClose} />
       </>
     )}

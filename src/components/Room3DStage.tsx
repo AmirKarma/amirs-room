@@ -1518,7 +1518,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     const handlePointerMove = (e: PointerEvent) => {
       // Never leave sticky hover labels on touchscreens or while orbiting/dragging
-      if (libraryPhase !== 'idle' || e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
+      if (e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
         if (hoveredIdRef.current) {
           hoveredIdRef.current = null;
           setHoveredInfo(null);
@@ -1526,6 +1526,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         return;
       }
       const target = getHitHotspot(e.clientX, e.clientY);
+      if (cabinetPhase !== 'closed' || libraryPhase !== 'idle' || gallery.engaged) {
+        const galleryReady = gallery.state.phase === 'active' || gallery.state.phase === 'nested';
+        const canExit = cabinetPhase === 'open' ? target !== 'gift-cabinet' && target !== 'gift-miniature' && target !== 'gift-letter'
+          : libraryPhase === 'open' ? target !== 'bookshelf'
+          : galleryReady && target !== 'photos';
+        const canSelect = cabinetPhase === 'open' && (target === 'gift-miniature' || target === 'gift-letter')
+          || galleryReady && target === 'photos';
+        renderer.domElement.style.cursor = canExit ? 'zoom-out' : canSelect ? 'pointer' : 'default';
+        return;
+      }
       const hit = target === 'tv-power' || target === 'spiderman' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' || target === 'desk-monitor' ? null : target;
       renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
       hoveredIdRef.current = hit;
@@ -1574,7 +1584,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (moved > 7 || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
 
       const hit = getHitHotspot(e.clientX, e.clientY);
-      if (monitorPhase !== 'idle' || libraryPhase !== 'idle') return;
+      if (monitorPhase !== 'idle' || gallery.state.phase === 'returning') return;
+      if (libraryPhase !== 'idle') {
+        if (libraryPhase === 'open' && hit !== 'bookshelf') closeLibrary();
+        return;
+      }
       if (cabinetPhase !== 'closed') {
         if (cabinetPhase === 'open' && hit === 'gift-miniature' && hitGiftId) {
           showCabinetLetter(false);
@@ -1582,13 +1596,19 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         } else if (cabinetPhase === 'open' && hit === 'gift-letter') {
           setCabinetSelection(null);
           showCabinetLetter(!letterOpenRef.current);
+        } else if (cabinetPhase === 'open' && hit !== 'gift-cabinet' && hit !== 'gift-miniature') {
+          closeCabinet();
         }
+        return;
+      }
+      if ((gallery.state.phase === 'active' || gallery.state.phase === 'nested') && hit !== 'photos') {
+        closeGallery(true);
         return;
       }
       if (hit) {
         hoveredIdRef.current = null;
         setHoveredInfo(null);
-        if (hit === 'photos') galleryControl.current?.open(gallery.engaged && gallery.state.phase !== 'returning' ? hitFrame : undefined);
+        if (hit === 'photos') galleryControl.current?.open(gallery.engaged ? hitFrame : undefined);
         else if (gallery.engaged) return;
         else if (hit === 'tv-power') onToggleTvPower();
         else if (hit === 'gift-cabinet' || hit === 'gift-miniature' || hit === 'gift-letter') openCabinet();
@@ -1971,8 +1991,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       });
       if (move?.destination === 'visit') showGallery(move.detail);
     };
-    function closeGallery() {
-      const move = gallery.back();
+    function closeGallery(toRoom = false) {
+      const move = gallery.back(toRoom);
       if (!move) return;
       if (move.destination === 'visit') { showGallery(move.detail); return; }
       setGalleryView(null);

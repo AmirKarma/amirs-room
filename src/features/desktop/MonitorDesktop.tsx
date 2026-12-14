@@ -1,4 +1,4 @@
-import { StepBackButton } from '../../components/ui/RoomControls';
+import { SpatialExitSurface, StepBackButton } from '../../components/ui/RoomControls';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { Power } from 'lucide-react';
 import { SOCIAL_APPS, socialUrl, type SocialAppId } from './socialLinks';
@@ -67,6 +67,7 @@ export function MonitorDesktop({ surfaceRef, visit, powered, reducedMotion, setP
   }
 
   return <>
+    {visit === 'open' && <SpatialExitSurface onExit={stepBack} />}
     <div ref={surfaceRef} className="room-desktop-surface" aria-label="Amir’s Desktop" aria-hidden={!interactive}
       inert={!interactive} data-powered={powered} data-ready={ready} onClickCapture={guardClick}
       onAuxClickCapture={guardClick} onContextMenuCapture={guardClick} style={{ width: DESKTOP_WIDTH, height: DESKTOP_HEIGHT }}>
