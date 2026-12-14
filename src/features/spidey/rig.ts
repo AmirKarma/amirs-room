@@ -10,7 +10,7 @@ type Part = 'mask' | 'body' | 'arm' | 'leg' | 'red' | 'edge' | 'lens';
 function weave(kind: Part) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 256;
-  const c = canvas.getContext('2d')!;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
   const red = '#b3383b', blue = '#243b60';
   c.fillStyle = red; c.fillRect(0, 0, 256, 256);
   if (kind === 'body' || kind === 'arm' || kind === 'leg') {

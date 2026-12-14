@@ -1,6 +1,7 @@
 import { printRect, type GalleryPrint } from '../features/memories/types';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   BOOKCASE_ROWS,
   CHIMNEY_SHELVES,
@@ -116,13 +117,21 @@ function createBookCoverTexture(colorHex: string): THREE.CanvasTexture {
   return tex;
 }
 
-function createBookSpineTexture(colorHex: string, accentHex: string, style: SpineStyle): THREE.CanvasTexture {
-  const w = 96;
-  const h = 256;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
+function paintBookSpineCell(
+  ctx: CanvasRenderingContext2D,
+  ox: number,
+  oy: number,
+  w: number,
+  h: number,
+  colorHex: string,
+  accentHex: string,
+  style: SpineStyle,
+) {
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.clip();
 
   ctx.fillStyle = colorHex;
   ctx.fillRect(0, 0, w, h);
@@ -145,86 +154,73 @@ function createBookSpineTexture(colorHex: string, accentHex: string, style: Spin
 
   // Spine hinge creases near left & right borders
   ctx.fillStyle = 'rgba(20, 14, 10, 0.28)';
-  ctx.fillRect(7, 0, 2, h);
-  ctx.fillRect(w - 9, 0, 2, h);
+  ctx.fillRect(Math.round(w * 0.07), 0, 2, h);
+  ctx.fillRect(w - Math.round(w * 0.09) - 1, 0, 2, h);
 
   // Subtle decorative spine typography & literary binding details
   ctx.fillStyle = accentHex;
   ctx.strokeStyle = accentHex;
+  const sx = w / 96;
+  const sy = h / 256;
 
   if (style === 'classic') {
-    // Raised gold/cream foil horizontal head & tail bands + classic centered title block + colophon dot
     ctx.globalAlpha = 0.82;
-    ctx.fillRect(10, 22, w - 20, 4);
-    ctx.fillRect(10, 30, w - 20, 2);
-    ctx.fillRect(10, h - 34, w - 20, 2);
-    ctx.fillRect(10, h - 26, w - 20, 4);
-
-    // Subtle inlaid title typography lines
+    ctx.fillRect(10 * sx, 22 * sy, (96 - 20) * sx, 4 * sy);
+    ctx.fillRect(10 * sx, 30 * sy, (96 - 20) * sx, 2 * sy);
+    ctx.fillRect(10 * sx, (256 - 34) * sy, (96 - 20) * sx, 2 * sy);
+    ctx.fillRect(10 * sx, (256 - 26) * sy, (96 - 20) * sx, 4 * sy);
     ctx.globalAlpha = 0.78;
-    ctx.fillRect(22, 64, w - 44, 5);
-    ctx.fillRect(28, 76, w - 56, 3.5);
-    ctx.fillRect(26, 86, w - 52, 3);
-    // Tiny publisher colophon lozenge near bottom
+    ctx.fillRect(22 * sx, 64 * sy, (96 - 44) * sx, 5 * sy);
+    ctx.fillRect(28 * sx, 76 * sy, (96 - 56) * sx, 3.5 * sy);
+    ctx.fillRect(26 * sx, 86 * sy, (96 - 52) * sx, 3 * sy);
     ctx.beginPath();
-    ctx.arc(w / 2, h - 54, 4.5, 0, Math.PI * 2);
+    ctx.arc(w / 2, (256 - 54) * sy, 4.5 * sx, 0, Math.PI * 2);
     ctx.fill();
   } else if (style === 'bands') {
-    // Five subtle leather/cloth raised spine ribs + delicate vertical title mark
     ctx.globalAlpha = 0.75;
     [32, 74, 146, 188, 220].forEach((by) => {
       ctx.fillStyle = 'rgba(18, 12, 8, 0.25)';
-      ctx.fillRect(9, by + 3, w - 18, 3);
+      ctx.fillRect(9 * sx, (by + 3) * sy, (96 - 18) * sx, 3 * sy);
       ctx.fillStyle = accentHex;
-      ctx.fillRect(9, by, w - 18, 3.5);
+      ctx.fillRect(9 * sx, by * sy, (96 - 18) * sx, 3.5 * sy);
     });
-    ctx.fillRect(24, 96, w - 48, 5);
-    ctx.fillRect(30, 108, w - 60, 3.5);
-    ctx.fillRect(28, 120, w - 56, 3.5);
+    ctx.fillRect(24 * sx, 96 * sy, (96 - 48) * sx, 5 * sy);
+    ctx.fillRect(30 * sx, 108 * sy, (96 - 60) * sx, 3.5 * sy);
+    ctx.fillRect(28 * sx, 120 * sy, (96 - 56) * sx, 3.5 * sy);
   } else if (style === 'label') {
-    // Classic European inlaid paper title plate on the upper third of the cloth spine!
     ctx.globalAlpha = 0.92;
     ctx.fillStyle = '#F5ECD8';
-    ctx.fillRect(15, 42, w - 30, 62);
+    ctx.fillRect(15 * sx, 42 * sy, (96 - 30) * sx, 62 * sy);
     ctx.strokeStyle = 'rgba(72, 54, 38, 0.45)';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(18, 45, w - 36, 56);
-    // Tiny printed serif lines inside label
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(18 * sx, 45 * sy, (96 - 36) * sx, 56 * sy);
     ctx.fillStyle = '#3B2F26';
     ctx.globalAlpha = 0.75;
-    ctx.fillRect(25, 58, w - 50, 4.5);
-    ctx.fillRect(29, 70, w - 58, 3.5);
-    ctx.fillRect(33, 82, w - 66, 3);
-    // Subtle publisher line near bottom
+    ctx.fillRect(25 * sx, 58 * sy, (96 - 50) * sx, 4.5 * sy);
+    ctx.fillRect(29 * sx, 70 * sy, (96 - 58) * sx, 3.5 * sy);
+    ctx.fillRect(33 * sx, 82 * sy, (96 - 66) * sx, 3 * sy);
     ctx.fillStyle = accentHex;
     ctx.globalAlpha = 0.72;
-    ctx.fillRect(28, h - 32, w - 56, 3.5);
+    ctx.fillRect(28 * sx, (256 - 32) * sy, (96 - 56) * sx, 3.5 * sy);
   } else if (style === 'stripe') {
-    // Suhrkamp / Insel / Penguin editorial horizontal band composition!
     ctx.globalAlpha = 0.88;
     ctx.fillStyle = '#F3EAD7';
-    ctx.fillRect(0, 44, w, 52);
+    ctx.fillRect(0, 44 * sy, w, 52 * sy);
     ctx.fillStyle = colorHex;
     ctx.globalAlpha = 0.82;
-    ctx.fillRect(20, 58, w - 40, 5);
-    ctx.fillRect(26, 70, w - 52, 3.5);
-    ctx.fillRect(30, 81, w - 60, 3);
+    ctx.fillRect(20 * sx, 58 * sy, (96 - 40) * sx, 5 * sy);
+    ctx.fillRect(26 * sx, 70 * sy, (96 - 52) * sx, 3.5 * sy);
+    ctx.fillRect(30 * sx, 81 * sy, (96 - 60) * sx, 3 * sy);
     ctx.fillStyle = accentHex;
     ctx.globalAlpha = 0.7;
-    ctx.fillRect(14, h - 38, w - 28, 4);
+    ctx.fillRect(14 * sx, (256 - 38) * sy, (96 - 28) * sx, 4 * sy);
   } else {
-    // Minimalist modern monograph: delicate vertical typography rule + tiny accent bar
     ctx.globalAlpha = 0.76;
-    ctx.fillRect(w / 2 - 2.5, 44, 5, 88);
-    ctx.fillRect(w / 2 + 6, 54, 2.5, 56);
-    ctx.fillRect(26, h - 34, w - 52, 3.5);
+    ctx.fillRect(w / 2 - 2.5 * sx, 44 * sy, 5 * sx, 88 * sy);
+    ctx.fillRect(w / 2 + 6 * sx, 54 * sy, 2.5 * sx, 56 * sy);
+    ctx.fillRect(26 * sx, (256 - 34) * sy, (96 - 52) * sx, 3.5 * sy);
   }
-
-  ctx.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  ctx.restore();
 }
 
 /**
@@ -499,110 +495,169 @@ export function createBooksAndGallery3d(
     })
   );
 
-  // --- Cached Book Material Factory (Zero Duplicate Textures, Mobile-Friendly!) ---
-  const coverMatCache = new Map<string, THREE.MeshStandardMaterial>();
-  const spineMatCache = new Map<string, THREE.MeshStandardMaterial>();
-  const paperMatCache = new Map<string, THREE.MeshStandardMaterial>();
+  // --- Shared Batched Book Materials + Single Spine Texture Atlas (95 books -> 9 draw calls, 3 textures!) ---
+  const mBookCoverBatched = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: trackTex(createBookCoverTexture('#FFFFFF')),
+      vertexColors: true,
+      roughness: 0.84,
+    })
+  );
+  const mBookPaperBatched = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: trackTex(createBookPaperEdgeTexture('#7c6c5a')),
+      roughness: 0.9,
+    })
+  );
 
-  const getCoverMat = (hex: string) => {
-    let m = coverMatCache.get(hex);
-    if (!m) {
-      m = trackMat(new THREE.MeshStandardMaterial({ map: trackTex(createBookCoverTexture(hex)), roughness: 0.84 }));
-      coverMatCache.set(hex, m);
-    }
-    return m;
-  };
-  const getSpineMat = (hex: string, accent: string, style: SpineStyle) => {
+  const ATLAS_COLS = 16;
+  const ATLAS_ROWS = 4;
+  const CELL_W = 64;
+  const CELL_H = 128;
+  const spineAtlasCanvas = document.createElement('canvas');
+  spineAtlasCanvas.width = ATLAS_COLS * CELL_W;
+  spineAtlasCanvas.height = ATLAS_ROWS * CELL_H;
+  const spineAtlasCtx = spineAtlasCanvas.getContext('2d')!;
+  const spineSlots = new Map<string, number>();
+
+  const getSpineAtlasSlot = (hex: string, accent: string, style: SpineStyle) => {
     const key = `${hex}|${accent}|${style}`;
-    let m = spineMatCache.get(key);
-    if (!m) {
-      m = trackMat(
-        new THREE.MeshStandardMaterial({
-          map: trackTex(createBookSpineTexture(hex, accent, style)),
-          roughness: 0.78,
-        })
-      );
-      spineMatCache.set(key, m);
+    let slot = spineSlots.get(key);
+    if (slot === undefined) {
+      slot = Math.min(spineSlots.size, ATLAS_COLS * ATLAS_ROWS - 1);
+      spineSlots.set(key, slot);
+      const col = slot % ATLAS_COLS;
+      const row = Math.floor(slot / ATLAS_COLS);
+      paintBookSpineCell(spineAtlasCtx, col * CELL_W, row * CELL_H, CELL_W, CELL_H, hex, accent, style);
     }
-    return m;
-  };
-  const getPaperMat = (hex: string) => {
-    let m = paperMatCache.get(hex);
-    if (!m) {
-      m = trackMat(
-        new THREE.MeshStandardMaterial({
-          map: trackTex(createBookPaperEdgeTexture(hex)),
-          roughness: 0.9,
-        })
-      );
-      paperMatCache.set(hex, m);
-    }
-    return m;
+    return slot;
   };
 
-  // Shared unit 1x1x1 BoxGeometry scaled per book! (Super lightweight on GPU memory!)
-  const unitBookGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1));
-  // Combine scattered faces sharing a material into contiguous index ranges.
-  // Box face order is right, left, top, bottom, front (spine), back.
-  const faceIndices = Array.from(unitBookGeo.index!.array);
-  const bookFaces = [[0, 1], [2, 3, 5], [4]];
-  const sortedIndices: number[] = [];
-  unitBookGeo.clearGroups();
-  bookFaces.forEach((faces, materialIndex) => {
-    const start = sortedIndices.length;
-    for (const face of faces) sortedIndices.push(...faceIndices.slice(face * 6, face * 6 + 6));
-    unitBookGeo.addGroup(start, sortedIndices.length - start, materialIndex);
-  });
-  unitBookGeo.setIndex(sortedIndices);
+  const spineAtlasTex = trackTex(new THREE.CanvasTexture(spineAtlasCanvas));
+  spineAtlasTex.colorSpace = THREE.SRGBColorSpace;
+  spineAtlasTex.anisotropy = 4;
+  const mBookSpineBatched = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: spineAtlasTex,
+      roughness: 0.78,
+    })
+  );
+
+  // Extract the 3 face subsets of a unit BoxGeometry (covers: +X,-X; paper: +Y,-Y,-Z; spine: +Z)
+  const extractBoxFaces = (faceIndicesList: number[]) => {
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const nonIdx = box.toNonIndexed();
+    box.dispose();
+    const pos = nonIdx.attributes.position.array as Float32Array;
+    const norm = nonIdx.attributes.normal.array as Float32Array;
+    const uv = nonIdx.attributes.uv.array as Float32Array;
+    const vertsPerFace = 6;
+    const outPos = new Float32Array(faceIndicesList.length * vertsPerFace * 3);
+    const outNorm = new Float32Array(faceIndicesList.length * vertsPerFace * 3);
+    const outUv = new Float32Array(faceIndicesList.length * vertsPerFace * 2);
+    faceIndicesList.forEach((face, fi) => {
+      const src3 = face * vertsPerFace * 3;
+      const dst3 = fi * vertsPerFace * 3;
+      outPos.set(pos.subarray(src3, src3 + vertsPerFace * 3), dst3);
+      outNorm.set(norm.subarray(src3, src3 + vertsPerFace * 3), dst3);
+      const src2 = face * vertsPerFace * 2;
+      const dst2 = fi * vertsPerFace * 2;
+      outUv.set(uv.subarray(src2, src2 + vertsPerFace * 2), dst2);
+    });
+    nonIdx.dispose();
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(outNorm, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(outUv, 2));
+    return g;
+  };
+
+  const coverFaceTemplate = extractBoxFaces([0, 1]);
+  const paperFaceTemplate = extractBoxFaces([2, 3, 5]);
+  const spineFaceTemplate = extractBoxFaces([4]);
 
   const bookMeshes: THREE.Mesh[] = [];
 
-  /**
-   * Builds one individual book mesh in local shelf coordinates:
-   *  - Local X: along shelf width (offset)
-   *  - Local Y: up from shelf top surface (y = 0)
-   *  - Local Z: out into the room (+Z = spine face!)
-   */
-  const createBookMesh = (book: ShelfBook, shelfDepth: number, bookIndex: number): THREE.Group => {
-    const holder = new THREE.Group();
-    const coverMat = getCoverMat(book.color);
-    const spineMat = getSpineMat(book.color, book.accent, book.style);
-    const paperMat = getPaperMat(book.color);
+  type ShelfBookBatch = {
+    covers: THREE.BufferGeometry[];
+    papers: THREE.BufferGeometry[];
+    spines: THREE.BufferGeometry[];
+  };
+  const createBookBatch = (): ShelfBookBatch => ({ covers: [], papers: [], spines: [] });
 
-    // BoxGeometry faces: 0:+X(cover), 1:-X(cover), 2:+Y(top pages), 3:-Y(bottom pages), 4:+Z(SPINE!), 5:-Z(fore-edge pages)
-    const mesh = castRec(new THREE.Mesh(unitBookGeo, [coverMat, paperMat, spineMat]));
-    bookMeshes.push(mesh);
-
+  const tmpColor = new THREE.Color();
+  const addBookToBatch = (
+    batch: ShelfBookBatch,
+    book: ShelfBook,
+    shelfDepth: number,
+    bookIndex: number,
+    parentMatrix: THREE.Matrix4,
+  ) => {
+    const holder = new THREE.Object3D();
+    const child = new THREE.Object3D();
     if (book.horizontal) {
-      // Lying flat horizontally on the shelf (spine facing +Z into the room, cream paper fore-edge visible!)
-      mesh.scale.set(book.thickness, book.height, book.depth);
-      mesh.rotation.z = Math.PI / 2;
-      const stackPivot = new THREE.Group();
+      child.scale.set(book.thickness, book.height, book.depth);
+      child.rotation.z = Math.PI / 2;
       const yawJitter = ((bookIndex % 3) - 1) * 0.045;
-      stackPivot.rotation.y = yawJitter;
-      stackPivot.position.set(
+      holder.rotation.y = yawJitter;
+      holder.position.set(
         book.offset,
         (book.stackY ?? 0) + book.thickness / 2,
-        shelfDepth * 0.5 - book.depth * 0.5 - 0.015
+        shelfDepth * 0.5 - book.depth * 0.5 - 0.015,
       );
-      stackPivot.add(mesh);
-      holder.add(stackPivot);
     } else {
       const tilt = book.tilt ?? 0;
       const recess = book.recess ?? 0.01;
-      mesh.scale.set(book.thickness, book.height, book.depth);
-      // Lift bottom center slightly when tilted so lower corner rests 100% flush on wood shelf top!
+      child.scale.set(book.thickness, book.height, book.depth);
       const liftY = Math.abs(Math.sin(tilt)) * (book.thickness * 0.5);
-      mesh.position.y = book.height / 2;
-
-      const pivot = new THREE.Group();
-      pivot.position.set(book.offset, liftY, shelfDepth * 0.5 - book.depth * 0.5 - recess);
-      pivot.rotation.z = -tilt; // +tilt leans toward +X, -tilt leans toward -X!
-      pivot.add(mesh);
-      holder.add(pivot);
+      child.position.y = book.height / 2;
+      holder.position.set(book.offset, liftY, shelfDepth * 0.5 - book.depth * 0.5 - recess);
+      holder.rotation.z = -tilt;
     }
+    holder.add(child);
+    holder.updateMatrixWorld(true);
+    const mat = new THREE.Matrix4().multiplyMatrices(parentMatrix, child.matrixWorld);
 
-    return holder;
+    // Cover faces with per-book vertex color
+    const cov = coverFaceTemplate.clone().applyMatrix4(mat);
+    tmpColor.set(book.color);
+    const count = cov.attributes.position.count;
+    const cols = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) tmpColor.toArray(cols, i * 3);
+    cov.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    batch.covers.push(cov);
+
+    // Paper faces
+    batch.papers.push(paperFaceTemplate.clone().applyMatrix4(mat));
+
+    // Spine face with atlas UV remapping
+    const sp = spineFaceTemplate.clone().applyMatrix4(mat);
+    const slot = getSpineAtlasSlot(book.color, book.accent, book.style);
+    const col = slot % ATLAS_COLS;
+    const row = Math.floor(slot / ATLAS_COLS);
+    const u0 = (col + 0.02) / ATLAS_COLS;
+    const u1 = (col + 0.98) / ATLAS_COLS;
+    const v1 = 1 - (row + 0.01) / ATLAS_ROWS;
+    const v0 = 1 - (row + 0.99) / ATLAS_ROWS;
+    const uvAttr = sp.attributes.uv;
+    for (let i = 0; i < uvAttr.count; i++) {
+      uvAttr.setXY(i, u0 + uvAttr.getX(i) * (u1 - u0), v0 + uvAttr.getY(i) * (v1 - v0));
+    }
+    batch.spines.push(sp);
+  };
+
+  const flushBookBatch = (batch: ShelfBookBatch, targetGroup: THREE.Group) => {
+    const mergeAndAdd = (geos: THREE.BufferGeometry[], mat: THREE.Material) => {
+      if (!geos.length) return;
+      const merged = trackGeo(mergeGeometries(geos, false));
+      geos.forEach((g) => g.dispose());
+      const mesh = castRec(new THREE.Mesh(merged, mat));
+      bookMeshes.push(mesh);
+      targetGroup.add(mesh);
+    };
+    mergeAndAdd(batch.covers, mBookCoverBatched);
+    mergeAndAdd(batch.papers, mBookPaperBatched);
+    mergeAndAdd(batch.spines, mBookSpineBatched);
   };
 
   // =========================================================================
@@ -686,17 +741,10 @@ export function createBooksAndGallery3d(
   const chimneyDepth = 0.27;
   const shelfThick = 0.036;
 
+  const chimneyBatch = createBookBatch();
   CHIMNEY_SHELVES.forEach((shelfSpec, sIdx) => {
     const sGroup = new THREE.Group();
     // Anchor at plaster wall surface x = rx(CW), shelf start z = rz(3.12), shelf bottom y = shelfSpec.y
-    // Rotate -PI/2? Wait: local +X -> +Z, local +Z -> +X? No, right-handed:
-    // If rotation.y = -Math.PI / 2: local (x, y, z) -> world (-z, y, x) -> +Z becomes -X (into wall!)
-    // If rotation.y = +Math.PI / 2: local (x, y, z) -> world (+z, y, -x) -> +Z becomes +X (out into room!), +X becomes -Z!
-    // So to make local +X run along +Z cleanly while local +Z faces +X, let's anchor at z = rz(3.88) and map offset -> (chimneySpan - offset), OR mirror?
-    // Even cleaner: anchor at z = rz(3.12) with rotation.y = Math.PI / 2 and place books at x = -offset, z = +depth/2!
-    // Let's verify: with rotation.y = +Math.PI / 2:
-    //   world_x = local_z  (so local +Z = +X out into the room! Spine +Z faces straight into the room!!)
-    //   world_z = -local_x (so local x = -offset -> world_z = +offset, running cleanly from z=3.12 toward z=3.88!!)
     sGroup.position.set(rx(CW), shelfSpec.y, rz(3.12));
     sGroup.rotation.y = Math.PI / 2;
 
@@ -727,21 +775,22 @@ export function createBooksAndGallery3d(
     bookSh.position.set(-chimneySpan / 2, shelfThick + 0.001, chimneyDepth / 2);
     sGroup.add(bookSh);
 
-    // Populate curated books (mapping book.offset along world +Z => local x = -book.offset, and flipping tilt sign so lean direction matches data!)
+    sGroup.updateMatrix();
+    const bookOffsetMat = new THREE.Matrix4().makeTranslation(0, shelfThick, chimneyDepth / 2);
+    const parentMat = new THREE.Matrix4().multiplyMatrices(sGroup.matrix, bookOffsetMat);
+
     shelfSpec.books.forEach((b, bIdx) => {
       const mapped: ShelfBook = {
         ...b,
         offset: -b.offset,
         tilt: b.tilt ? -b.tilt : undefined,
       };
-      const bookNode = createBookMesh(mapped, chimneyDepth, sIdx * 20 + bIdx);
-      bookNode.position.y = shelfThick;
-      bookNode.position.z = chimneyDepth / 2;
-      sGroup.add(bookNode);
+      addBookToBatch(chimneyBatch, mapped, chimneyDepth, sIdx * 20 + bIdx, parentMat);
     });
 
     chimneyShelvesGroup.add(sGroup);
   });
+  flushBookBatch(chimneyBatch, chimneyShelvesGroup);
 
   // =========================================================================
   // 3. TALL SOLID-OAK BOOKCASE ON NEAR WALL (x: 0.52..1.40, y: 0.01..2.12, z: 5.82..6.18)
@@ -789,7 +838,8 @@ export function createBooksAndGallery3d(
   bcFloorSh.position.set(bcW / 2, 0.002, bcD / 2 + 0.02);
   bookcaseGroup.add(bcFloorSh);
 
-  // 5 Interior solid-oak shelves + curated books + soft shelf shadows
+  // 5 Interior solid-oak shelves + curated books (batched!) + soft shelf shadows
+  const bookcaseBatch = createBookBatch();
   BOOKCASE_ROWS.forEach((rowSpec, rIdx) => {
     const localY = rowSpec.y - 0.01;
     const sThick = 0.028;
@@ -805,18 +855,16 @@ export function createBooksAndGallery3d(
     backSh.position.set(bcW / 2, localY - sThick - 0.024, 0.027);
     bookcaseGroup.add(backSh);
 
+    const rowMat = new THREE.Matrix4().makeTranslation(0, localY, 0.025 + shelfD / 2);
     rowSpec.books.forEach((b, bIdx) => {
-      // Note: in Cinema View (looking at near wall from inside the room), screen-left is larger world X (1.40) -> local x = 0!
       const mapped: ShelfBook = {
         ...b,
         offset: sideW + b.offset,
       };
-      const bookNode = createBookMesh(mapped, shelfD, rIdx * 30 + bIdx);
-      bookNode.position.y = localY;
-      bookNode.position.z = 0.025 + shelfD / 2;
-      bookcaseGroup.add(bookNode);
+      addBookToBatch(bookcaseBatch, mapped, shelfD, rIdx * 30 + bIdx, rowMat);
     });
   });
+  flushBookBatch(bookcaseBatch, bookcaseGroup);
 
   // =========================================================================
   // 4. WIDE FLOATING OAK SHELF ABOVE TV (x: 2.08..4.20, y: 2.04..2.09, z: 5.94..6.18)
@@ -862,17 +910,22 @@ export function createBooksAndGallery3d(
   //   offset = 0.14 (stack) -> world x = 3.04 + 0.14 = 3.18 (near Spider-Man at x=2.64!)
   //   offset = 0.88 (upright end) -> world x = 3.04 + 0.88 = 3.92 (toward left edge x=4.20!)
   // Because local x = 4.20 - worldX, we map localX = 4.20 - (3.04 + b.offset) = 1.16 - b.offset, and negate tilt!
+  const tvShelfBatch = createBookBatch();
+  const tvShelfBookMat = new THREE.Matrix4().makeTranslation(0, tvShelfH, tvShelfD / 2);
   TV_SHELF_BOOKS.forEach((b, bIdx) => {
     const mapped: ShelfBook = {
       ...b,
       offset: 1.16 - b.offset,
       tilt: b.tilt ? -b.tilt : undefined,
     };
-    const bookNode = createBookMesh(mapped, tvShelfD, 500 + bIdx);
-    bookNode.position.y = tvShelfH;
-    bookNode.position.z = tvShelfD / 2;
-    tvShelfGroup.add(bookNode);
+    addBookToBatch(tvShelfBatch, mapped, tvShelfD, 500 + bIdx, tvShelfBookMat);
   });
+  flushBookBatch(tvShelfBatch, tvShelfGroup);
+
+  coverFaceTemplate.dispose();
+  paperFaceTemplate.dispose();
+  spineFaceTemplate.dispose();
+  spineAtlasTex.needsUpdate = true;
 
   function setPrint(slot: number, print?: GalleryPrint, detail = false) {
     const source = detail ? print?.detailUrl || print?.imageUrl || GALLERY_FRAMES[slot].imageUrl : print?.imageUrl;

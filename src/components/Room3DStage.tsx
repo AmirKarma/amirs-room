@@ -254,6 +254,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const pageVisibleRef = useRef(pageVisible);
   pageVisibleRef.current = pageVisible;
   const hoveredIdRef = useRef<HotspotId | 'bookshelf' | null>(null);
+  const hoverTagRef = useRef<HTMLDivElement | null>(null);
   const [galleryView, setGalleryView] = useState<number | 'wall' | null>(null);
   const [galleryArrived, setGalleryArrived] = useState(false);
   const [monitorVisit, setMonitorVisit] = useState<MonitorVisit>('idle');
@@ -828,22 +829,36 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       midnight: '#161E30',
     };
 
-    const paintExteriorLayers = (tp: TimePhase, dec: boolean) => {
-      renderSkyLayer(extSky.ctx, extSky.canvas.width, extSky.canvas.height, tp);
-      extSky.tex.needsUpdate = true;
-
-      renderFarSkylineLayer(extFar.ctx, extFar.canvas.width, extFar.canvas.height, tp);
-      extFar.tex.needsUpdate = true;
-
-      renderMidgroundAltbauLayer(extMid.ctx, extMid.canvas.width, extMid.canvas.height, tp, dec);
-      extMid.tex.needsUpdate = true;
-      extStreetSkirtMat.color.set(streetSkirtColors[tp]);
-
-      renderForegroundFoliageLayer(extFore.ctx, extFore.canvas.width, extFore.canvas.height, tp, dec);
-      extFore.tex.needsUpdate = true;
+    const exteriorQueue: Array<() => void> = [];
+    const paintExteriorLayers = (tp: TimePhase, dec: boolean, incremental = false) => {
+      exteriorQueue.length = 0;
+      const steps: Array<() => void> = [
+        () => {
+          renderSkyLayer(extSky.ctx, extSky.canvas.width, extSky.canvas.height, tp);
+          extSky.tex.needsUpdate = true;
+          extStreetSkirtMat.color.set(streetSkirtColors[tp]);
+        },
+        () => {
+          renderFarSkylineLayer(extFar.ctx, extFar.canvas.width, extFar.canvas.height, tp);
+          extFar.tex.needsUpdate = true;
+        },
+        () => {
+          renderMidgroundAltbauLayer(extMid.ctx, extMid.canvas.width, extMid.canvas.height, tp, dec);
+          extMid.tex.needsUpdate = true;
+        },
+        () => {
+          renderForegroundFoliageLayer(extFore.ctx, extFore.canvas.width, extFore.canvas.height, tp, dec);
+          extFore.tex.needsUpdate = true;
+        },
+      ];
+      if (incremental) {
+        exteriorQueue.push(...steps);
+      } else {
+        steps.forEach((step) => step());
+      }
     };
     let lastExteriorKey = `${stateRef.current.timePhase}:${stateRef.current.isDecember}`;
-    paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember);
+    paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember, false);
 
     const plants = createIndoorPlants3d();
     const lighting = createLightingFixtures3d();
@@ -1483,7 +1498,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         layer.canvas.height = height;
         repaint = true;
       }
-      if (repaint) paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember);
+      if (repaint) paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember, true);
       container.dataset.qualityTier = profile.tier;
       container.dataset.dpr = String(profile.pixelRatio);
       container.dataset.shadowSize = String(profile.shadowMapSize);
@@ -1540,6 +1555,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       return null;
     };
 
+    let lastHoverRaycastMs = 0;
     const handlePointerMove = (e: PointerEvent) => {
       // Never leave sticky hover labels on touchscreens or while orbiting/dragging
       if (e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
@@ -1549,6 +1565,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
         return;
       }
+      // Move existing tooltip smoothly via DOM ref without triggering React re-renders on every pixel!
+      if (hoveredIdRef.current && hoverTagRef.current) {
+        hoverTagRef.current.style.left = `${e.clientX}px`;
+        hoverTagRef.current.style.top = `${e.clientY - 18}px`;
+      }
+      // Throttle expensive 3D raycasting to ~22Hz during pointer movement
+      const now = performance.now();
+      if (now - lastHoverRaycastMs < 45) return;
+      lastHoverRaycastMs = now;
+
       const target = getHitHotspot(e.clientX, e.clientY);
       if (cabinetPhase !== 'closed' || libraryPhase !== 'idle' || gallery.engaged) {
         const galleryReady = gallery.state.phase === 'active' || gallery.state.phase === 'nested';
@@ -1562,11 +1588,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
       const hit = target === 'tv-power' || target === 'spiderman' || target === 'gift-cabinet' || target === 'gift-miniature' || target === 'gift-placed' || target === 'gift-letter' || target === 'desk-monitor' ? null : target;
       renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
-      hoveredIdRef.current = hit;
-      if (hit) {
-        setHoveredInfo({ id: hit, x: e.clientX, y: e.clientY });
-      } else {
-        setHoveredInfo(null);
+      if (hit !== hoveredIdRef.current) {
+        hoveredIdRef.current = hit;
+        setHoveredInfo(hit ? { id: hit, x: e.clientX, y: e.clientY } : null);
       }
     };
 
@@ -2082,7 +2106,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       telescopeLoadStarted = true;
       const request = telescopeLoad;
       import('../features/telescope/telescopeWorld').then(({createTelescopeWorld}) => {
-        if(request === telescopeLoad && !disposed) telescopeWorld = createTelescopeWorld();
+        if(request === telescopeLoad && !disposed) telescopeWorld = createTelescopeWorld(renderer);
       }).catch(() => { /* Keep the lightweight optical field when the miniature is unavailable. */ });
     }
 
@@ -2476,6 +2500,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     let needsImmediateSnap = true;
     let lastTvDraw = -1;
     let lastWallMask = -1;
+    let lastSunMoving = false;
+    let lastSunShadowMs = 0;
     let lastTvPowered: boolean | undefined;
     let lastTvChannel: TvChannel | undefined;
     let lastTvTapeTitle: string | null | undefined = undefined;
@@ -2495,6 +2521,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const st = stateRef.current;
       const phase = TIME_PHASES[st.timePhase];
       const reduced = st.reducedMotion;
+      const telescopeLocked = st.zoomTarget === 'telescope' || (telescopeFramed && st.hasOverlay);
+
+      // Pause 60fps 3D room rendering when fully covered by non-spatial overlays (Turntable, Guestbook, etc.)
+      if (st.hasOverlay && st.tvVisit === 'idle' && st.notebookVisit === 'idle' && !telescopeLocked && !camAnim.active && !immediate) {
+        return;
+      }
 
       if (notebookReframeAt !== null && nowMs >= notebookReframeAt) {
         if (st.notebookVisit === 'close' && !reduced) {
@@ -2520,7 +2552,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
       const galleryArrival = camAnim.active ? undefined : gallery.arrive();
       if (galleryArrival?.destination === 'visit') setGalleryArrived(true);
-      const telescopeLocked = st.zoomTarget === 'telescope' || (telescopeFramed && st.hasOverlay);
       const tvLocked = telescopeLocked || st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || gallery.engaged || cabinetPhase !== 'closed' || monitorPhase !== 'idle' || libraryPhase !== 'idle';
       if (tvLocked) {
         if (controls.enabled) {
@@ -2649,8 +2680,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       const exteriorKey = `${st.timePhase}:${st.isDecember}`;
       if (exteriorKey !== lastExteriorKey) {
-        paintExteriorLayers(st.timePhase, st.isDecember);
+        paintExteriorLayers(st.timePhase, st.isDecember, true);
         lastExteriorKey = exteriorKey;
+      }
+      // Spread exterior canvas repaints across frames (1 layer per frame) to avoid 1-second hitching
+      if (exteriorQueue.length > 0 && !camAnim.active) {
+        exteriorQueue.shift()?.();
       }
 
       // Subtle slow outdoor courtyard branch breeze (paused when window wall hidden or reduced motion)
@@ -2669,8 +2704,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         (wallNearGroup.visible ? 2 : 0) |
         (wallLeftGroup.visible ? 4 : 0) |
         (wallRightGroup.visible ? 8 : 0);
-      if (sunMoved || wallMask !== lastWallMask || st.liliSpot !== lastLiliSpot) {
+      const sunJustSettled = lastSunMoving && !sunMoved;
+      lastSunMoving = sunMoved;
+      const sunShadowDue = sunMoved && (immediate || nowMs - lastSunShadowMs >= 110);
+      if (sunShadowDue || sunJustSettled || wallMask !== lastWallMask || st.liliSpot !== lastLiliSpot) {
         renderer.shadowMap.needsUpdate = true;
+        if (sunShadowDue) lastSunShadowMs = nowMs;
         lastWallMask = wallMask;
         lastLiliSpot = st.liliSpot;
       }
@@ -3426,6 +3465,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && !collectiblePlaying && hoveredInfo && (
         <div
+          ref={hoverTagRef}
           className="hover-3d-tag"
           style={{ left: hoveredInfo.x, top: hoveredInfo.y - 18 }}
           aria-hidden="true"

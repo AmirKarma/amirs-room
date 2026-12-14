@@ -3489,6 +3489,17 @@
 
 /* Comfortable >= 44px touch targets on phones, tablets & coarse-pointer devices */
 @media (max-width: 860px), (pointer: coarse) {
+  /* Avoid expensive live backdrop-filter blur passes over the 60fps WebGL canvas on mobile GPUs */
+  .hud-pill,
+  .hud-mode-switch,
+  .hud-time-dial,
+  .room-3d-hint,
+  .hover-3d-tag,
+  .gallery-plaque {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .hud-pill {
     min-height: 44px;
     padding: 0.45rem 0.85rem;

@@ -669,20 +669,33 @@ export function createWritingDesk3d() {
   kbCase.rotation.x = 0.055;
   kbGroup.add(kbCase);
 
-  // Sculpted low-profile keycap cluster (4 rows of crisp tactile keys + warm terracotta Esc accent!)
+  // Sculpted low-profile keycap cluster batched into 1 InstancedMesh + 1 terracotta Esc accent!
   const keyGeo = trackGeo(new RoundedBoxGeometry(0.018, 0.007, 0.017, 1, 0.002));
+  const keyPositions: [number, number, number][] = [];
   for (let row = 0; row < 4; row++) {
     const kz = -0.032 + row * 0.021;
     const cols = row === 3 ? 8 : 12;
     for (let col = 0; col < cols; col++) {
       if (row === 3 && col >= 2 && col <= 5) continue; // spacebar slot
       const kx = -0.125 + col * 0.0226 + (row === 3 && col > 5 ? 0.09 : 0);
-      const isEsc = row === 0 && col === 0;
-      const key = new THREE.Mesh(keyGeo, isEsc ? mKeyAccent : mKeycap);
-      key.position.set(kx, 0.0155 - row * 0.001, kz);
-      kbGroup.add(key);
+      const ky = 0.0155 - row * 0.001;
+      if (row === 0 && col === 0) {
+        const escKey = new THREE.Mesh(keyGeo, mKeyAccent);
+        escKey.position.set(kx, ky, kz);
+        kbGroup.add(escKey);
+      } else {
+        keyPositions.push([kx, ky, kz]);
+      }
     }
   }
+  const keyInstanced = new THREE.InstancedMesh(keyGeo, mKeycap, keyPositions.length);
+  const keyMat4 = new THREE.Matrix4();
+  keyPositions.forEach(([kx, ky, kz], i) => {
+    keyMat4.makeTranslation(kx, ky, kz);
+    keyInstanced.setMatrixAt(i, keyMat4);
+  });
+  keyInstanced.instanceMatrix.needsUpdate = true;
+  kbGroup.add(keyInstanced);
   const spacebar = new THREE.Mesh(trackGeo(new RoundedBoxGeometry(0.11, 0.007, 0.017, 1, 0.002)), mKeycap);
   spacebar.position.set(-0.012, 0.0125, 0.031);
   kbGroup.add(spacebar);

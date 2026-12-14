@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * Handcrafted, Lightweight 3D Indoor Plants for Amir's Room
@@ -610,11 +611,15 @@ export function createIndoorPlants3d() {
     { branchIdx: 0, t: 1.0, yaw: -1.1, pitch: 0.92, roll: 0.02, len: 0.135, wid: 0.062, arch: 0.015, droop: 0.012, cup: 0.016, twist: 0.04, matIdx: 3 },
   ];
 
+  const petGeos: THREE.BufferGeometry[] = [];
+  const bladeBuckets: THREE.BufferGeometry[][] = broadMats.map(() => []);
+  const leafDummy = new THREE.Object3D();
+  const childDummy = new THREE.Object3D();
   ficusLeaves.forEach((spec) => {
     const anchor = branchCurves[spec.branchIdx].getPoint(spec.t);
-    const leafPivot = new THREE.Group();
-    leafPivot.position.copy(anchor);
-    leafPivot.rotation.set(0, spec.yaw, 0);
+    leafDummy.position.copy(anchor);
+    leafDummy.rotation.set(0, spec.yaw, 0);
+    leafDummy.updateMatrix();
 
     // Slender curving petiole connecting branch node to leaf blade base
     const petLen = 0.048 + spec.len * 0.12;
@@ -623,32 +628,41 @@ export function createIndoorPlants3d() {
       new THREE.Vector3(0, petLen * 0.32, petLen * 0.55),
       new THREE.Vector3(0, petLen * 0.22, petLen),
     ]);
-    const petMesh = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(petCurve, 4, 0.0042, 5, false)), mStemGreen);
+    const petGeo = new THREE.TubeGeometry(petCurve, 4, 0.0042, 5, false);
+    petGeo.applyMatrix4(leafDummy.matrix);
+    petGeos.push(petGeo);
+
+    const bladeGeo = buildCurvedLeafGeometry({
+      length: spec.len,
+      width: spec.wid,
+      arch: spec.arch,
+      tipDroop: spec.droop,
+      cup: spec.cup,
+      twist: spec.twist,
+      shape: 'ficus',
+      segLen: 8,
+      segWid: 4,
+    });
+    childDummy.position.set(0, petLen * 0.22, petLen);
+    childDummy.rotation.set(-spec.pitch, 0, spec.roll);
+    childDummy.updateMatrix();
+    bladeGeo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(leafDummy.matrix, childDummy.matrix));
+    bladeBuckets[spec.matIdx].push(bladeGeo);
+  });
+  if (petGeos.length) {
+    const mergedPet = trackGeo(mergeGeometries(petGeos, false));
+    petGeos.forEach((g) => g.dispose());
+    const petMesh = new THREE.Mesh(mergedPet, mStemGreen);
     petMesh.castShadow = true;
-    leafPivot.add(petMesh);
-
-    const blade = new THREE.Mesh(
-      trackGeo(
-        buildCurvedLeafGeometry({
-          length: spec.len,
-          width: spec.wid,
-          arch: spec.arch,
-          tipDroop: spec.droop,
-          cup: spec.cup,
-          twist: spec.twist,
-          shape: 'ficus',
-          segLen: 8,
-          segWid: 4,
-        })
-      ),
-      broadMats[spec.matIdx]
-    );
-    blade.position.set(0, petLen * 0.22, petLen);
-    blade.rotation.set(-spec.pitch, 0, spec.roll);
-    blade.castShadow = blade.receiveShadow = true;
-    leafPivot.add(blade);
-
-    floorFoliage.add(leafPivot);
+    floorFoliage.add(petMesh);
+  }
+  bladeBuckets.forEach((geos, matIdx) => {
+    if (!geos.length) return;
+    const mergedBlades = trackGeo(mergeGeometries(geos, false));
+    geos.forEach((g) => g.dispose());
+    const mesh = new THREE.Mesh(mergedBlades, broadMats[matIdx]);
+    mesh.castShadow = mesh.receiveShadow = true;
+    floorFoliage.add(mesh);
   });
 
   // =========================================================================
@@ -712,25 +726,22 @@ export function createIndoorPlants3d() {
     trackGeo(buildCurvedLeafGeometry({ length: 0.058, width: 0.046, arch: 0.01, tipDroop: 0.016, cup: 0.008, twist: 0.06, shape: 'heart', segLen: 6, segWid: 4 })),
   ];
 
+  const pothosBuckets: THREE.BufferGeometry[][] = pothosMats.map(() => []);
+  const vineGeos: THREE.BufferGeometry[] = [];
+  const pDummy = new THREE.Object3D();
   pothosVines.forEach((pts, vIdx) => {
     const curve = new THREE.CatmullRomCurve3(pts);
-    const vineTube = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 16, 0.0034, 5, false)), mStemGreen);
-    vineTube.castShadow = true;
-    shelfVinesGroup.add(vineTube);
+    vineGeos.push(new THREE.TubeGeometry(curve, 16, 0.0034, 5, false));
 
     const leafStops = vIdx === 0 ? [0.22, 0.42, 0.62, 0.8, 0.98] : vIdx === 1 ? [0.26, 0.5, 0.74, 0.98] : [0.35, 0.72, 0.98];
     leafStops.forEach((t, li) => {
       const pt = curve.getPoint(t);
-      const leaf = new THREE.Mesh(
-        heartGeos[li === leafStops.length - 1 ? 2 : (li + vIdx) % 2],
-        pothosMats[(li + vIdx) % pothosMats.length]
-      );
-      leaf.position.copy(pt);
-      // Orient heart leaves facing outward into the room (-Z) with alternating tilt & gentle downward drape!
       const sideSign = li % 2 === 0 ? 1 : -1;
-      leaf.rotation.set(0.45 + t * 0.42, Math.PI + sideSign * (0.48 + (li % 3) * 0.14), sideSign * 0.22);
-      leaf.castShadow = leaf.receiveShadow = true;
-      shelfVinesGroup.add(leaf);
+      pDummy.position.copy(pt);
+      pDummy.rotation.set(0.45 + t * 0.42, Math.PI + sideSign * (0.48 + (li % 3) * 0.14), sideSign * 0.22);
+      pDummy.updateMatrix();
+      const geo = heartGeos[li === leafStops.length - 1 ? 2 : (li + vIdx) % 2].clone().applyMatrix4(pDummy.matrix);
+      pothosBuckets[(li + vIdx) % pothosMats.length].push(geo);
     });
   });
 
@@ -741,11 +752,26 @@ export function createIndoorPlants3d() {
     { pos: [0.005, 0.132, 0.025], rot: [-0.75, Math.PI + 0.15, 0.08], g: 1, m: 2 },
     { pos: [-0.02, 0.126, -0.028], rot: [-0.32, Math.PI - 0.5, -0.1], g: 2, m: 2 },
   ].forEach((cLeaf) => {
-    const lf = new THREE.Mesh(heartGeos[cLeaf.g], pothosMats[cLeaf.m]);
-    lf.position.set(cLeaf.pos[0], cLeaf.pos[1], cLeaf.pos[2]);
-    lf.rotation.set(cLeaf.rot[0], cLeaf.rot[1], cLeaf.rot[2]);
-    lf.castShadow = lf.receiveShadow = true;
-    shelfVinesGroup.add(lf);
+    pDummy.position.set(cLeaf.pos[0], cLeaf.pos[1], cLeaf.pos[2]);
+    pDummy.rotation.set(cLeaf.rot[0], cLeaf.rot[1], cLeaf.rot[2]);
+    pDummy.updateMatrix();
+    pothosBuckets[cLeaf.m].push(heartGeos[cLeaf.g].clone().applyMatrix4(pDummy.matrix));
+  });
+
+  if (vineGeos.length) {
+    const mergedVines = trackGeo(mergeGeometries(vineGeos, false));
+    vineGeos.forEach((g) => g.dispose());
+    const vineMesh = new THREE.Mesh(mergedVines, mStemGreen);
+    vineMesh.castShadow = true;
+    shelfVinesGroup.add(vineMesh);
+  }
+  pothosBuckets.forEach((geos, matIdx) => {
+    if (!geos.length) return;
+    const mergedLeaves = trackGeo(mergeGeometries(geos, false));
+    geos.forEach((g) => g.dispose());
+    const mesh = new THREE.Mesh(mergedLeaves, pothosMats[matIdx]);
+    mesh.castShadow = mesh.receiveShadow = true;
+    shelfVinesGroup.add(mesh);
   });
 
   // =========================================================================
@@ -790,24 +816,28 @@ export function createIndoorPlants3d() {
     ],
   ];
 
+  const eucTransforms: THREE.Matrix4[] = [];
+  const eucDummy = new THREE.Object3D();
   sillSprigs.forEach((pts, sIdx) => {
     const curve = new THREE.CatmullRomCurve3(pts);
     const stem = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 8, 0.0028, 5, false)), mStemGreen);
-    stem.castShadow = true;
     sillVase.add(stem);
 
     [0.45, 0.72, 0.96].forEach((t, li) => {
       const pt = curve.getPoint(t);
       for (const side of [-1, 1]) {
         if (li === 2 && side === -1) continue; // single terminal leaf at tip!
-        const lf = new THREE.Mesh(eucGeo, mEucalyptus);
-        lf.position.copy(pt);
-        lf.rotation.set(0.2 - li * 0.15, side * 1.15 + sIdx * 0.5, side * 0.35);
-        lf.castShadow = true;
-        sillVase.add(lf);
+        eucDummy.position.copy(pt);
+        eucDummy.rotation.set(0.2 - li * 0.15, side * 1.15 + sIdx * 0.5, side * 0.35);
+        eucDummy.updateMatrix();
+        eucTransforms.push(eucDummy.matrix.clone());
       }
     });
   });
+  const eucInstanced = new THREE.InstancedMesh(eucGeo, mEucalyptus, eucTransforms.length);
+  eucTransforms.forEach((m, i) => eucInstanced.setMatrixAt(i, m));
+  eucInstanced.instanceMatrix.needsUpdate = true;
+  sillVase.add(eucInstanced);
 
   function dispose() {
     geometries.forEach((g) => g.dispose());

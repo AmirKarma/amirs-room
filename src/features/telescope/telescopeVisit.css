@@ -12,15 +12,15 @@
   opacity: 0;
   clip-path: circle(0px);
   background:
-    radial-gradient(1.3px at 22% 26%, #f6d8ad 94%, transparent),
-    radial-gradient(1px at 81% 24%, #bac8de 94%, transparent),
-    radial-gradient(1px at 23% 69%, #ddc69b 94%, transparent),
-    radial-gradient(1.7px at 67% 48%, #f6d8ad 94%, transparent),
-    radial-gradient(ellipse at 32% 26%, #263b63, #121c35 53%, #090e22);
+    radial-gradient(1.4px at 22% 26%, #f8e3be 94%, transparent),
+    radial-gradient(1.1px at 81% 24%, #c2d4f0 94%, transparent),
+    radial-gradient(1.1px at 23% 69%, #e6cea3 94%, transparent),
+    radial-gradient(1.8px at 67% 48%, #f8e3be 94%, transparent),
+    radial-gradient(ellipse at 30% 28%, #182a4d, #0b1428 54%, #050914);
 }
 
 .telescope-visit .room-step-back {
-  z-index: 1;
+  z-index: 5;
 }
 
 /* An active embedded player keeps its visible controls while the optics are open. */
@@ -29,7 +29,7 @@
 }
 
 .telescope-eyepiece {
-  --optic-size: max(113dvh, 64vw);
+  --optic-size: min(92dvh, 62vw);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -52,62 +52,134 @@
   border-radius: 50%;
 }
 
+/* Deeply beveled, aged dark brass concentric telescope barrel */
 .telescope-eyepiece::before {
   content: '';
-  width: calc(var(--optic-size) * 1.4);
+  width: calc(var(--optic-size) * 1.54);
   background:
-    repeating-conic-gradient(from 25deg, #1d130c1a 0deg .31deg, transparent .45deg 1.17deg, #e6bf7624 1.4deg 1.55deg, transparent 1.68deg 3.2deg),
-    radial-gradient(circle closest-side,
-      transparent 70.7%, #111417 71.2% 72.4%, #251e16 72.8%, #8a6943 73.1%, #221a13 73.45%,
-      #100f10 74.4% 77%, #362e24 77.3%, #766044 78%, #302418 78.9%,
-      #16130e 79.5% 81.8%, #42321f 82.4%, #a18052 83%, #372715 83.8%,
-      #100e0c 84.9% 87.6%, #383025 88.2%, #765d3b 89%, #20180f 90.2%,
-      #19140d 92%, #5e4d32 93.35%, #21180d 94.2%, #0c0b09 98%, #070707 100%),
-    conic-gradient(from 36deg, #675234 3%, #1c1919 18%, #bc9258 29%, #291c11 45%, #e0b174 58%, #30231a 73%, #775b38 84%, #675234 100%);
+    /* Fine brushed radial metal grain */
+    repeating-conic-gradient(
+      from 18deg,
+      #1a120a24 0deg .28deg,
+      transparent .42deg 1.05deg,
+      #f0c87d28 1.25deg 1.42deg,
+      transparent 1.6deg 2.9deg
+    ),
+    /* Deep machined concentric brass rings & stepped bevels */
+    radial-gradient(
+      circle closest-side,
+      transparent 64.6%,
+      #0c0c0d 64.9% 65.8%,
+      #2a2117 66.1%,
+      #9c7a48 66.5%,
+      #c9a063 66.8%,
+      #342618 67.3%,
+      #0b0a09 67.8% 69.8%,
+      #271f16 70.2%,
+      #7c5f39 70.9%,
+      #b58d54 71.5%,
+      #594226 72.3%,
+      #14110e 73.1% 75.4%,
+      #2e2419 75.9%,
+      #8e6d42 76.7%,
+      #caa264 77.4%,
+      #63492a 78.4%,
+      #120f0c 79.4% 82.0%,
+      #33271a 82.6%,
+      #8b6b40 83.6%,
+      #ba9156 84.4%,
+      #4a3620 85.6%,
+      #13100d 86.8% 90.2%,
+      #2c2217 91.2%,
+      #6b5130 92.6%,
+      #221910 94.4%,
+      #090807 97.5%,
+      #050505 100%
+    ),
+    /* Warm lower-left sunset & upper-right studio reflection around the brass barrel */
+    conic-gradient(
+      from 22deg,
+      #5c4628 0%,
+      #1b1612 14%,
+      #a8814a 26%,
+      #cfa364 31%,
+      #322416 44%,
+      #14110e 53%,
+      #b3884d 63%,
+      #e6bc77 69%,
+      #7a5b33 78%,
+      #1c1611 89%,
+      #5c4628 100%
+    );
   background-blend-mode: soft-light, multiply, normal;
-  mask-image: radial-gradient(circle closest-side, transparent 70.7%, #000 71.25%);
-  z-index: 1;
+  mask-image: radial-gradient(circle closest-side, transparent 64.6%, #000 65.0%);
+  z-index: 2;
 }
 
+/* Outer vignette framing the darkened telescope interior */
 .telescope-eyepiece::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 42% 48%, transparent 58%, #030303a8 100%);
+  background: radial-gradient(ellipse at 48% 50%, transparent 52%, #020203c8 100%);
+  z-index: 3;
 }
 
+/* Curved optical glass aperture with inner shadow, sunset rim scatter & subtle chromatic edge */
 .telescope-glass {
   width: var(--optic-size);
   overflow: hidden;
-  box-shadow: 0 0 0 120vmax #070707, inset 0 0 20px 7px #04070e89, inset 0 0 3px 1px #8d929033;
+  box-shadow:
+    0 0 0 120vmax #050506,
+    inset 0 0 28px 9px #03060dcc,
+    inset 0 0 4px 1px #b8a38248,
+    inset 14px -16px 34px -10px #f6bd6a26;
   background:
-    radial-gradient(ellipse at 50% 50%, transparent 60%, #090e2470 100%),
-    radial-gradient(ellipse at 24% 19%, #eddfba24, transparent 28%),
-    radial-gradient(ellipse at 86% 76%, #a5bedd0c, transparent 33%);
+    /* Subtle optical edge darkening */
+    radial-gradient(circle at 50% 50%, transparent 66%, #04081490 100%),
+    /* Warm lower-left sunset internal scatter on lens glass */
+    radial-gradient(ellipse at 16% 80%, #ffcf8228, #e69d4c0e 28%, transparent 52%),
+    /* Cool upper-right glass coating sheen */
+    radial-gradient(ellipse at 82% 24%, #8bb0e812, transparent 38%);
+  z-index: 1;
 }
 
+/* Delicate prismatic chromatic aberration arc along lower-right & subtle upper-left optical bevel */
 .telescope-glass::before {
   content: '';
   position: absolute;
-  inset: 2.5%;
-  border: 1px solid transparent;
-  border-left-color: #b0adc536;
-  border-right-color: #8db4bb24;
+  inset: 1.4%;
   border-radius: 50%;
-  rotate: -26deg;
+  border: 2.5px solid transparent;
+  border-bottom-color: #6ab6ff2e;
+  border-right-color: #f4a46028;
+  box-shadow:
+    inset -3px -3px 8px #5da7ff22,
+    inset -1px -1px 4px #e889b51c,
+    inset 2px 2px 6px #f7e6c41a;
+  rotate: -18deg;
+  filter: blur(.6px);
 }
 
+/* Curved upper-left specular glass lens reflection streak matching cinema reference */
 .telescope-glass::after {
   content: '';
   position: absolute;
-  top: 6%;
-  left: 13%;
-  width: 24%;
-  height: 28%;
-  rotate: 29deg;
+  top: 5.5%;
+  left: 11%;
+  width: 30%;
+  height: 11%;
+  rotate: -38deg;
   border-radius: 50%;
-  background: linear-gradient(80deg, #fff5d400 15%, #b4bbd513 43%, #cbd4e709 72%, transparent 100%);
-  filter: blur(7px);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #e8f0ff0a 22%,
+    #fff7e61a 50%,
+    #d4e4ff0a 78%,
+    transparent 100%
+  );
+  filter: blur(6px);
 }
 
 @media (orientation: portrait) {
