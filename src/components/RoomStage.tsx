@@ -6,6 +6,7 @@ import type { TimePhase } from '../lib/frankfurtTime';
 import type { RoomViewMode } from '../lib/iso';
 import { projectIllustratedScreen, readIllustratedScreen, tvViewingFrame, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
 import type { NotebookSpreadProjection, NotebookVisit } from '../lib/notebookApproach';
+import type { TelescopeOptics } from '../features/telescope/optics';
 import { ENABLE_2D_MODE } from '../lib/featureFlags';
 import { useModalFocusTrap } from '../lib/modalFocusTrap';
 import { type HotspotId, type LiliSpot, SanctuaryView } from './illustrations/SanctuaryView';
@@ -31,6 +32,7 @@ interface RoomStageProps {
   tvFramingMonitor: boolean;
   tvVisit: TvVisit;
   tvScreenRef: React.RefObject<(() => TvScreenProjection | null) | null>;
+  telescopeOptics: React.RefObject<TelescopeOptics | null>;
   notebookVisit: NotebookVisit;
   onNotebookOpened: () => void;
   notebookSpreadRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
@@ -86,7 +88,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   isDecember,
   isPlayingMusic,
   tvChannel, tvPowered, activeTapeTitle, trailerLiveInRoom, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
-  notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
+  telescopeOptics, notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -261,6 +263,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             tvFramingMonitor={tvFramingMonitor}
             tvVisit={tvVisit}
             tvScreenRef={tvScreenRef}
+            telescopeOptics={telescopeOptics}
             notebookVisit={notebookVisit}
             onNotebookOpened={onNotebookOpened}
             notebookSpreadRef={notebookSpreadRef}

@@ -1,3 +1,4 @@
+import { TELESCOPE_APPROACH_MS, TELESCOPE_RETURN_MS, type TelescopeOptics } from '../features/telescope/optics';
 import { isPortraitNotebook } from '../lib/notebookApproach';
 import { SpatialVisit } from '../lib/spatialVisit';
 import { usePublicLibrary } from '../features/library/usePublicLibrary';
@@ -99,6 +100,7 @@ interface Room3DStageProps {
   tvFramingMonitor: boolean;
   tvVisit: TvVisit;
   tvScreenRef: React.RefObject<(() => TvScreenProjection | null) | null>;
+  telescopeOptics: React.RefObject<TelescopeOptics | null>;
   notebookVisit: NotebookVisit;
   onNotebookOpened: () => void;
   notebookSpreadRef: React.RefObject<(() => NotebookSpreadProjection | null) | null>;
@@ -222,7 +224,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   isDecember,
   isPlayingMusic,
   tvChannel, tvPowered, activeTapeTitle, trailerLiveInRoom = false, onToggleTvPower, tvFramingMonitor, tvVisit, tvScreenRef,
-  notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
+  telescopeOptics, notebookVisit, onNotebookOpened, notebookSpreadRef, notebookTurnRef,
   zoomTarget,
   hasOverlay,
   reducedMotion,
@@ -317,6 +319,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     stop: () => void;
     transitionTo: (pos: THREE.Vector3, target: THREE.Vector3, durationMs: number, television?: boolean, gallery?: boolean) => void;
     focusTv: (durationMs: number) => void;
+    focusTelescope: (durationMs: number) => void;
     focusLili: (durationMs: number) => void;
     activateCollectible: () => void;
     projectTv: () => TvScreenProjection | null;
@@ -433,6 +436,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         ctrl.focusTv(TV_APPROACH_MS * durScale);
         return;
       }
+      if (zoomTarget === 'telescope') {
+        ctrl.focusTelescope(TELESCOPE_APPROACH_MS * durScale);
+        return;
+      }
       if (zoomTarget === 'diary') {
         ctrl.focusNotebook(NOTEBOOK_APPROACH_MS * durScale);
         return;
@@ -449,13 +456,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const restored = savedCamRef.current;
       savedCamRef.current = null;
       const returnDuration =
-        prevZoom === 'tv' ? TV_APPROACH_MS : prevZoom === 'diary' ? NOTEBOOK_RETURN_MS : 620;
+        prevZoom === 'tv' ? TV_APPROACH_MS : prevZoom === 'diary' ? NOTEBOOK_RETURN_MS
+          : prevZoom === 'telescope' ? TELESCOPE_RETURN_MS : 620;
       ctrl.transitionTo(
         restored.pos,
         restored.target,
         returnDuration * durScale,
         prevZoom === 'tv',
-        prevZoom === 'diary'
+        prevZoom === 'diary' || prevZoom === 'telescope'
       );
     } else if (viewChanged) {
       // Only glide to default room view on an explicit viewMode change (NEVER on ambient Lili spot wandering!)
@@ -1326,7 +1334,23 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const brassCap = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.066, 0.16, 18), mBrass));
     brassCap.rotation.x = Math.PI / 2;
     brassCap.position.z = -0.37;
-    teleTube.add(tubeBody, brassCap);
+    const eyepieceZ = .442;
+    const eyepieceRadius = .043;
+    const eyepieceBrass = new THREE.TorusGeometry(.049, .006, 9, 40);
+    const eyepieceRing = new THREE.Mesh(eyepieceBrass, mBrass);
+    eyepieceRing.position.z = eyepieceZ + .002;
+    const eyepieceHousing = new THREE.LatheGeometry([
+      new THREE.Vector2(.055, 0), new THREE.Vector2(.055, .028),
+      new THREE.Vector2(.049, .048), new THREE.Vector2(.049, .065),
+    ], 32);
+    eyepieceHousing.rotateX(Math.PI / 2);
+    const housing = new THREE.Mesh(eyepieceHousing, mBrass);
+    housing.position.z = eyepieceZ - .064;
+    const lensGeometry = new THREE.CircleGeometry(eyepieceRadius, 40);
+    const lensMaterial = new THREE.MeshBasicMaterial({ color: '#111f34' });
+    const lens = new THREE.Mesh(lensGeometry, lensMaterial);
+    lens.position.z = eyepieceZ;
+    teleTube.add(tubeBody, brassCap, housing, eyepieceRing, lens);
     telescopeGroup.add(teleTube);
     roomRoot.add(telescopeGroup);
     tagHotspot(telescopeGroup, 'telescope');
@@ -1581,7 +1605,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       pointerDownInfo = null;
 
       // Prevent accidental clicks after dragging, pinching, slow holds, or wheel-zooming
-      if (moved > 7 || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
+      const tapTolerance = e.pointerType === 'touch' ? 16 : 7;
+      if (moved > tapTolerance || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
 
       const hit = getHitHotspot(e.clientX, e.clientY);
       if (monitorPhase !== 'idle' || gallery.state.phase === 'returning') return;
@@ -2029,6 +2054,66 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       transitionTo(new THREE.Vector3(target.x, target.y, target.z - distance), target, durationMs, true);
     }
 
+    const eyeCenter = new THREE.Vector3();
+    const eyeNormal = new THREE.Vector3();
+    const eyeEdge = new THREE.Vector3();
+    let telescopeFramed = false;
+    let telescopeWorld: ReturnType<typeof import('../features/telescope/telescopeWorld').createTelescopeWorld> | undefined;
+    let telescopePaint: THREE.WebGLRenderTarget | undefined;
+    let telescopeLoad = 0;
+    let telescopeLoadStarted = false;
+    let lastLensDraw = 0;
+
+    function releaseTelescopeWorld() {
+      telescopeLoad++;
+      telescopeLoadStarted = false;
+      telescopeWorld?.dispose();
+      telescopeWorld = undefined;
+      telescopePaint?.dispose();
+      telescopePaint = undefined;
+      lensMaterial.map = null;
+      lensMaterial.color.set('#111f34');
+      lensMaterial.needsUpdate = true;
+      lastLensDraw = 0;
+    }
+
+    function requestTelescopeWorld() {
+      if(telescopeLoadStarted) return;
+      telescopeLoadStarted = true;
+      const request = telescopeLoad;
+      import('../features/telescope/telescopeWorld').then(({createTelescopeWorld}) => {
+        if(request === telescopeLoad && !disposed) telescopeWorld = createTelescopeWorld();
+      }).catch(() => { /* Keep the lightweight optical field when the miniature is unavailable. */ });
+    }
+
+    function focusTelescope(durationMs: number) {
+      teleTube.localToWorld(eyeCenter.set(0, 0, eyepieceZ));
+      eyeNormal.set(0, 0, 1).transformDirection(teleTube.matrixWorld);
+      const halfDiagonal = Math.hypot(camera.aspect, 1);
+      const distance = eyepieceRadius / (Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * halfDiagonal * 1.10);
+      transitionTo(eyeCenter.clone().addScaledVector(eyeNormal, distance), eyeCenter.clone(), durationMs, false, true);
+      telescopeFramed = true;
+    }
+
+    function updateTelescopeOptics(arrived: boolean, rendered: boolean) {
+      if (!container) return;
+      teleTube.localToWorld(eyeCenter.set(0, 0, eyepieceZ));
+      eyeNormal.set(0, 0, 1).transformDirection(teleTube.matrixWorld);
+      const facing = eyeEdge.subVectors(camera.position, eyeCenter).normalize().dot(eyeNormal);
+      camera.updateMatrixWorld();
+      eyeCenter.project(camera);
+      teleTube.localToWorld(eyeEdge.set(eyepieceRadius, 0, eyepieceZ)).project(camera);
+      const rect = container.getBoundingClientRect();
+      telescopeOptics.current = {
+        x: rect.left + (.5 + eyeCenter.x * .5) * rect.width,
+        y: rect.top + (.5 - eyeCenter.y * .5) * rect.height,
+        radius: eyeCenter.z > 1 || eyeCenter.z < -1 ? 0 : Math.hypot((eyeEdge.x - eyeCenter.x) * rect.width, (eyeEdge.y - eyeCenter.y) * rect.height) * .5,
+        facing,
+        arrived,
+        rendered,
+      };
+    }
+
     const nbCornersScratch: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3] = [
       new THREE.Vector3(),
       new THREE.Vector3(),
@@ -2305,6 +2390,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (cabinetPhase === 'closed' && gallery.state.phase !== 'returning') camera.fov = asp < 0.85 ? 42 : 35;
       camera.aspect = asp;
       camera.updateProjectionMatrix();
+      if (stateRef.current.zoomTarget === 'telescope') {
+        const remaining = telescopeFramed ? Math.max(0, camAnim.startMs + camAnim.durationMs - performance.now()) : TELESCOPE_APPROACH_MS;
+        focusTelescope(stateRef.current.reducedMotion ? 0 : remaining);
+      }
       const notebookVisit = stateRef.current.notebookVisit;
       if (notebookVisit === 'open') focusNotebook(0);
       else if (notebookVisit === 'approach') {
@@ -2431,7 +2520,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
       const galleryArrival = camAnim.active ? undefined : gallery.arrive();
       if (galleryArrival?.destination === 'visit') setGalleryArrived(true);
-      const tvLocked = st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || gallery.engaged || cabinetPhase !== 'closed' || monitorPhase !== 'idle' || libraryPhase !== 'idle';
+      const telescopeLocked = st.zoomTarget === 'telescope' || (telescopeFramed && st.hasOverlay);
+      const tvLocked = telescopeLocked || st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || gallery.engaged || cabinetPhase !== 'closed' || monitorPhase !== 'idle' || libraryPhase !== 'idle';
       if (tvLocked) {
         if (controls.enabled) {
           // Flush pending orbit damping without changing the saved camera.
@@ -2797,7 +2887,44 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         monitorLight = nextLight;
         writingDesk.monitor.update(monitorLight, monitorCutout);
       }
-      renderer.render(scene, camera);
+      const near = telescopeLocked ? .012 : .1;
+      if (near !== camera.near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+      const telescopeInside = st.zoomTarget === 'telescope' && telescopeFramed && !camAnim.active;
+      let renderRoom = true;
+      if (telescopeLocked && container) {
+        requestTelescopeWorld();
+        if (telescopeWorld) {
+          const width = Math.max(1,container.clientWidth), height = Math.max(1,container.clientHeight);
+          telescopeWorld.prepare(nowMs,telescopeInside,reduced,width,height);
+          if (telescopeInside) {
+            renderer.render(telescopeWorld.scene,telescopeWorld.camera);
+            renderRoom = false;
+          } else if (!telescopePaint || nowMs - lastLensDraw >= 36) {
+            const ratio = Math.min(1, 440 / Math.max(width,height));
+            const w = Math.round(width*ratio), h = Math.round(height*ratio);
+            telescopePaint ??= new THREE.WebGLRenderTarget(w,h);
+            telescopePaint.setSize(w,h);
+            renderer.setRenderTarget(telescopePaint);
+            renderer.render(telescopeWorld.scene,telescopeWorld.camera);
+            renderer.setRenderTarget(null);
+            if (lensMaterial.map !== telescopePaint.texture) {
+              lensMaterial.map = telescopePaint.texture;
+              lensMaterial.color.set(0xffffff);
+              lensMaterial.needsUpdate = true;
+            }
+            lastLensDraw = nowMs;
+          }
+        }
+        updateTelescopeOptics(telescopeInside, Boolean(telescopeWorld && (telescopeInside || telescopePaint)));
+      } else if (telescopeFramed) {
+        telescopeFramed = false;
+        telescopeOptics.current = null;
+        releaseTelescopeWorld();
+      }
+      if (renderRoom) renderer.render(scene, camera);
       const notebookDrawn = afterNotebookDraw;
       afterNotebookDraw = undefined;
       notebookDrawn?.();
@@ -3015,6 +3142,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       getCameraSnapshot,
       projectHotspot,
       focusTv,
+      focusTelescope,
       focusLili,
       projectTv,
       focusNotebook,
@@ -3155,6 +3283,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       // These maps are created and shared only by the live room stage.
       for (const texture of [oakFloorTex, plasterTex, oakTex, walnutTex, rugTex, rustKnitTex, ochreKnitTex, tvTex]) texture.dispose();
       for (const material of [mPlaster, mTrim, mOakFloor, mOak, mWalnut, mLinen, mRust, mOchre, mVelvet, mTerracotta, mBrass, mCharcoal]) material.dispose();
+      releaseTelescopeWorld();
+      eyepieceBrass.dispose();
+      eyepieceHousing.dispose();
+      lensGeometry.dispose();
+      lensMaterial.dispose();
+      telescopeOptics.current = null;
       tvCanvasMat.dispose();
       tvCutoutMat.dispose();
       renderer.dispose();
@@ -3219,6 +3353,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
                 key={id}
                 type="button"
                 className="room-3d-a11y-btn"
+                data-room-hotspot={id}
                 style={pt ? { left: pt.x, top: pt.y } : undefined}
                 aria-label={`${LABELS[id].title} — ${LABELS[id].sub}`}
                 onFocus={() => handleKeyboardFocus3D(id)}

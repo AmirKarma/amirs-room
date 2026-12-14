@@ -40,6 +40,8 @@ import { type SoundtrackTransport, type TrackItem, TurntableOverlay } from './co
 import { type PhotoMemory, PhotoWallOverlay } from './components/overlays/PhotoWallOverlay';
 import { CinemaOverlay, type FilmItem } from './components/overlays/CinemaOverlay';
 import { type CuriosityStar, TelescopeOverlay } from './components/overlays/TelescopeOverlay';
+import { TelescopeVisit } from './features/telescope/TelescopeVisit';
+import { TELESCOPE_RETURN_MS, type TelescopeOptics } from './features/telescope/optics';
 import { GuestbookDoorOverlay } from './components/overlays/GuestbookDoorOverlay';
 
 const recordOverrides = (musicConfig.records ?? {}) as Record<
@@ -110,6 +112,7 @@ export function App() {
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay>(null);
   const [isClosingOverlay, setIsClosingOverlay] = useState(false);
   const [zoomTarget, setZoomTarget] = useState<HotspotId | null>(null);
+  const spatialTelescope = activeOverlay === 'telescope' && effectiveRenderMode === '3d';
 
   const [tvFramingMonitor, setTvFramingMonitor] = useState(false);
   const [tvVisit, setTvVisit] = useState<TvVisit>('idle');
@@ -135,11 +138,13 @@ export function App() {
   const liliTimerRef = useRef<number | null>(null);
   const lastFocusRef = useRef<HTMLElement | null>(null);
   const overlayStageRef = useRef<HTMLDivElement | null>(null);
+  const telescopeOptics = useRef<TelescopeOptics | null>(null);
 
   // Trap keyboard Tab cycling inside any active content overlay; App's closeOverlay handles focus restore cleanly
   useModalFocusTrap(
     overlayStageRef,
     Boolean(activeOverlay) &&
+      !spatialTelescope &&
       !isClosingOverlay &&
       (activeOverlay !== 'tv' || tvVisit === 'open') &&
       (activeOverlay !== 'diary' || notebookVisit === 'open' || effectiveRenderMode === '2d'),
@@ -258,7 +263,10 @@ export function App() {
     requestAnimationFrame(() => {
       if (lastFocusRef.current) return;
       const fallback = document.querySelector<HTMLElement>('.hud-index-btn');
-      const target = previous?.isConnected && !previous.closest('[inert]') ? previous : fallback;
+      const telescope = previous?.dataset.roomHotspot === 'telescope'
+        ? document.querySelector<HTMLElement>('[data-room-hotspot="telescope"]')
+        : null;
+      const target = previous?.isConnected && !previous.closest('[inert]') ? previous : telescope ?? fallback;
       target?.focus({ preventScroll: true });
     });
   }, []);
@@ -336,6 +344,7 @@ export function App() {
       }
       return;
     }
+    if (activeOverlay === 'telescope' && isClosingOverlay) return;
     setZoomTarget(null);
     if (!activeOverlay) return;
     if (activeOverlay === 'turntable') {
@@ -358,8 +367,8 @@ export function App() {
       setIsClosingOverlay(false);
       closeTimerRef.current = null;
       restoreFocus();
-    }, 280);
-  }, [activeOverlay, activeTrack.videoId, activeTrack.playlistId, isPlayingMusic, media.musicSuspendedForTrailer, notebookVisit, reducedMotion, restoreFocus, tvVisit, finishTvReturn]);
+    }, activeOverlay === 'telescope' && effectiveRenderMode === '3d' ? TELESCOPE_RETURN_MS + 34 : 280);
+  }, [activeOverlay, isClosingOverlay, effectiveRenderMode, activeTrack.videoId, activeTrack.playlistId, isPlayingMusic, media.musicSuspendedForTrailer, notebookVisit, reducedMotion, restoreFocus, tvVisit, finishTvReturn]);
 
   const closeLiliMenu = useCallback(() => {
     setLiliMenuOpen(false);
@@ -453,7 +462,7 @@ export function App() {
     }
 
     if (document.activeElement instanceof HTMLElement) {
-      lastFocusRef.current = document.activeElement;
+      lastFocusRef.current = id === 'telescope' && document.activeElement === document.body ? null : document.activeElement;
     }
     setLiliMenuOpen(false);
     setZoomTarget(id);
@@ -468,6 +477,11 @@ export function App() {
     }
     if (id === 'diary' && effectiveRenderMode === '3d') {
       setNotebookVisit('approach');
+      return;
+    }
+    if (id === 'telescope' && effectiveRenderMode === '3d') {
+      telescopeOptics.current = null;
+      setActiveOverlay(id);
       return;
     }
     const delay = reducedMotion ? 0 : 280;
@@ -489,7 +503,7 @@ export function App() {
   });
 
   const handleNavigateFromIndex = (id: HotspotId) => {
-    if (id === 'tv' || (id === 'diary' && effectiveRenderMode === '3d')) {
+    if (id === 'tv' || (effectiveRenderMode === '3d' && (id === 'diary' || id === 'telescope'))) {
       handleSelectObject(id);
       return;
     }
@@ -602,7 +616,7 @@ export function App() {
         />
       ) : (
         <>
-          <div className={`room-input-scope ${effectiveRenderMode === '3d' && liliMenuOpen ? 'is-cat-visit' : ''}`} inert={tvVisit !== 'idle' || notebookVisit !== 'idle'}>
+          <div className={`room-input-scope ${effectiveRenderMode === '3d' && liliMenuOpen ? 'is-cat-visit' : ''}`} inert={tvVisit !== 'idle' || notebookVisit !== 'idle' || spatialTelescope}>
           <RoomStage
             renderMode={effectiveRenderMode}
             viewMode={viewMode}
@@ -617,6 +631,7 @@ export function App() {
             tvFramingMonitor={tvFramingMonitor}
             tvVisit={tvVisit}
             tvScreenRef={tvScreenRef}
+            telescopeOptics={telescopeOptics}
             notebookVisit={notebookVisit}
             onNotebookOpened={handleNotebookOpened}
             notebookSpreadRef={notebookSpreadRef}
@@ -664,7 +679,7 @@ export function App() {
           </div>
 
           {(activeOverlay || notebookVisit !== 'idle' || musicDocked || (media.tvPowered && Boolean(media.activeTape))) && (
-            <div ref={overlayStageRef} data-smart-tv={tvVisit !== 'idle' || undefined} data-spatial-notebook={notebookVisit !== 'idle' || undefined} className={`overlay-stage ${isClosingOverlay ? 'is-closing' : ''} ${!activeOverlay && notebookVisit === 'idle' ? 'music-only' : ''}`}>
+            <div ref={overlayStageRef} data-spatial-telescope={spatialTelescope || undefined} data-smart-tv={tvVisit !== 'idle' || undefined} data-spatial-notebook={notebookVisit !== 'idle' || undefined} className={`overlay-stage ${isClosingOverlay ? 'is-closing' : ''} ${!activeOverlay && notebookVisit === 'idle' ? 'music-only' : ''}`}>
               {activeOverlay === 'diary' && effectiveRenderMode === '2d' && <DiaryOverlay onClose={closeOverlay} />}
               {effectiveRenderMode === '3d' && notebookVisit !== 'idle' && (
                 <NotebookReader
@@ -746,7 +761,9 @@ export function App() {
                 />
               )}
               {activeOverlay === 'telescope' && (
-                <TelescopeOverlay stars={STARS} timePhase={timePhase} onClose={closeOverlay} />
+                effectiveRenderMode === '3d'
+                  ? <TelescopeVisit optics={telescopeOptics} returning={isClosingOverlay} onBack={closeOverlay} />
+                  : <TelescopeOverlay stars={STARS} timePhase={timePhase} onClose={closeOverlay} />
               )}
               {activeOverlay === 'door' && (
                 <GuestbookDoorOverlay

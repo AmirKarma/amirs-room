@@ -123,7 +123,7 @@ export function createLiliPettingInput({ canvas, camera, cat, occluders, availab
     const distance = Math.hypot(event.clientX - lastX, event.clientY - lastY);
     const interval = now - lastSample;
     const gentle = interval < 260 && distance <= Math.max(6, interval * .55);
-    if (owned && distance > 2) movedWhileOwned = true;
+    if (owned && distance > (event.pointerType === 'touch' ? 8 : 2)) movedWhileOwned = true;
 
     if (contact) {
       const yaw = -localOffset.z * 2.8;
