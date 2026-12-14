@@ -2361,8 +2361,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       };
     };
 
+    // Keep liliVisitLight.visible = true permanently (intensity = 0 when idle) to avoid Three.js full-scene shader recompilation!
     const liliVisitLight = new THREE.PointLight('#f8dfc7', 0, 1.65, 2);
-    liliVisitLight.visible = false;
     scene.add(liliVisitLight);
     let framedLiliAt: THREE.Vector3 | undefined;
     const visibilityRay = new THREE.Raycaster();
@@ -2500,6 +2500,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     let needsImmediateSnap = true;
     let lastTvDraw = -1;
     let lastWallMask = -1;
+    let pendingWallShadow = false;
     let lastSunMoving = false;
     let lastSunShadowMs = 0;
     let lastTvPowered: boolean | undefined;
@@ -2525,6 +2526,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       // Pause 60fps 3D room rendering when fully covered by non-spatial overlays (Turntable, Guestbook, etc.)
       if (st.hasOverlay && st.tvVisit === 'idle' && st.notebookVisit === 'idle' && !telescopeLocked && !camAnim.active && !immediate) {
+        return;
+      }
+
+      // Fast path while inside the telescope lens: skip all hidden room simulation (Lili AI, TV, atmosphere, monitor)
+      if (st.zoomTarget === 'telescope' && telescopeFramed && !camAnim.active && telescopeWorld && container) {
+        const width = Math.max(1, container.clientWidth);
+        const height = Math.max(1, container.clientHeight);
+        telescopeWorld.prepare(nowMs, true, reduced, width, height);
+        renderer.render(telescopeWorld.scene, telescopeWorld.camera);
+        updateTelescopeOptics(true, true);
+        if (import.meta.env.DEV) diagnostics?.sample(rawDtMs, qualityMonitor.getProfile());
         return;
       }
 
@@ -2707,10 +2719,22 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const sunJustSettled = lastSunMoving && !sunMoved;
       lastSunMoving = sunMoved;
       const sunShadowDue = sunMoved && (immediate || nowMs - lastSunShadowMs >= 110);
-      if (sunShadowDue || sunJustSettled || wallMask !== lastWallMask || st.liliSpot !== lastLiliSpot) {
+      const wallChanged = wallMask !== lastWallMask;
+      if (wallChanged) {
+        lastWallMask = wallMask;
+        if (activePointers.size > 0 && !immediate) {
+          pendingWallShadow = true;
+        } else {
+          renderer.shadowMap.needsUpdate = true;
+          pendingWallShadow = false;
+        }
+      } else if (pendingWallShadow && activePointers.size === 0) {
+        renderer.shadowMap.needsUpdate = true;
+        pendingWallShadow = false;
+      }
+      if (sunShadowDue || sunJustSettled || st.liliSpot !== lastLiliSpot) {
         renderer.shadowMap.needsUpdate = true;
         if (sunShadowDue) lastSunShadowMs = nowMs;
-        lastWallMask = wallMask;
         lastLiliSpot = st.liliSpot;
       }
 
@@ -2859,8 +2883,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           framedLiliAt && framedLiliAt.distanceToSquared(liliAgent.worldPos) > .36) focusLili(reduced ? 0 : 780);
       }
       liliVisitLight.intensity = viewingCat && (st.timePhase === 'midnight' || st.timePhase === 'twilight') ? .62 : 0;
-      liliVisitLight.visible = liliVisitLight.intensity > 0;
-      if (liliVisitLight.visible) {
+      if (liliVisitLight.intensity > 0) {
         liliVisitLight.position.copy(liliAgent.worldPos).lerp(camera.position, .30);
         liliVisitLight.position.y += .16;
       }
@@ -2934,20 +2957,23 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const telescopeInside = st.zoomTarget === 'telescope' && telescopeFramed && !camAnim.active;
       let renderRoom = true;
       if (telescopeLocked && container) {
-        requestTelescopeWorld();
+        const width = Math.max(1, container.clientWidth);
+        const height = Math.max(1, container.clientHeight);
+        const compactDevice = width < 768 || window.matchMedia('(pointer: coarse)').matches;
+        // On phones, let the camera zoom finish smoothly before constructing & compiling the telescope world
+        if (!compactDevice || telescopeInside) requestTelescopeWorld();
         if (telescopeWorld) {
-          const width = Math.max(1,container.clientWidth), height = Math.max(1,container.clientHeight);
-          telescopeWorld.prepare(nowMs,telescopeInside,reduced,width,height);
+          telescopeWorld.prepare(nowMs, telescopeInside, reduced, width, height);
           if (telescopeInside) {
-            renderer.render(telescopeWorld.scene,telescopeWorld.camera);
+            renderer.render(telescopeWorld.scene, telescopeWorld.camera);
             renderRoom = false;
-          } else if (!telescopePaint || nowMs - lastLensDraw >= 36) {
-            const ratio = Math.min(1, 440 / Math.max(width,height));
-            const w = Math.round(width*ratio), h = Math.round(height*ratio);
-            telescopePaint ??= new THREE.WebGLRenderTarget(w,h);
-            telescopePaint.setSize(w,h);
+          } else if (!compactDevice && (!telescopePaint || nowMs - lastLensDraw >= 120)) {
+            const ratio = Math.min(1, 256 / Math.max(width, height));
+            const w = Math.round(width * ratio), h = Math.round(height * ratio);
+            telescopePaint ??= new THREE.WebGLRenderTarget(w, h);
+            telescopePaint.setSize(w, h);
             renderer.setRenderTarget(telescopePaint);
-            renderer.render(telescopeWorld.scene,telescopeWorld.camera);
+            renderer.render(telescopeWorld.scene, telescopeWorld.camera);
             renderer.setRenderTarget(null);
             if (lensMaterial.map !== telescopePaint.texture) {
               lensMaterial.map = telescopePaint.texture;
@@ -3221,10 +3247,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       compiledReady = true;
       renderSingleFrame(true);
       setIsReady(true);
-      // Let the first room frame paint before the optional detailed character download starts.
-      characterLoadFrame = requestAnimationFrame(() => {
-        characterLoadFrame = requestAnimationFrame(lili.loadDetailedModel);
-      });
+      // Let the first room frame and door transition settle smoothly before loading the optional detailed cat GLB
+      let idleHandle = 0;
+      const scheduleCatLoad = () => {
+        if (!disposed) lili.loadDetailedModel();
+      };
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(scheduleCatLoad, { timeout: 900 });
+        characterLoadFrame = idleHandle;
+      } else {
+        characterLoadFrame = window.setTimeout(scheduleCatLoad, 550);
+      }
       if (import.meta.env.DEV) diagnostics?.mark('First room frame');
       if (isActiveRef.current && pageVisibleRef.current) {
         startLoop();
@@ -3243,7 +3276,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(characterLoadFrame);
+      if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(characterLoadFrame);
+      window.clearTimeout(characterLoadFrame);
       loopControlRef.current = null;
       stopLoop();
       controls.removeEventListener('start', stopGlide);

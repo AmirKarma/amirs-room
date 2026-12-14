@@ -49,8 +49,8 @@ const shadow = new THREE.Color('#4a3f38');
 const umber = new THREE.Color('#8c4c34');
 const lichen = new THREE.Color('#6a7346');
 
-export function createAsteroid() {
-  const shape = new THREE.IcosahedronGeometry(1, 46);
+export function createAsteroid(compact = false) {
+  const shape = new THREE.IcosahedronGeometry(1, compact ? 22 : 32);
   shape.deleteAttribute('normal');
   shape.deleteAttribute('uv');
   const geometry = mergeVertices(shape);

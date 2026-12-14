@@ -35,6 +35,13 @@
   overflow: hidden;
   pointer-events: none;
   opacity: 0;
+  background: radial-gradient(
+    circle closest-side at 50% 50%,
+    transparent calc(var(--optic-size) * 0.496),
+    #050506 calc(var(--optic-size) * 0.504)
+  );
+  will-change: opacity;
+  contain: strict;
   transition: opacity .55s ease;
 }
 
@@ -130,7 +137,6 @@
   width: var(--optic-size);
   overflow: hidden;
   box-shadow:
-    0 0 0 120vmax #050506,
     inset 0 0 28px 9px #03060dcc,
     inset 0 0 4px 1px #b8a38248,
     inset 14px -16px 34px -10px #f6bd6a26;
@@ -158,7 +164,6 @@
     inset -1px -1px 4px #e889b51c,
     inset 2px 2px 6px #f7e6c41a;
   rotate: -18deg;
-  filter: blur(.6px);
 }
 
 /* Curved upper-left specular glass lens reflection streak matching cinema reference */
@@ -171,15 +176,50 @@
   height: 11%;
   rotate: -38deg;
   border-radius: 50%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    #e8f0ff0a 22%,
-    #fff7e61a 50%,
-    #d4e4ff0a 78%,
-    transparent 100%
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #fff7e620 0%,
+    #e8f0ff0e 45%,
+    transparent 76%
   );
-  filter: blur(6px);
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  /* Single-pass metallic brass on mobile Safari without heavy soft-light repeating-conic compositing */
+  .telescope-eyepiece::before {
+    background:
+      radial-gradient(
+        circle closest-side,
+        transparent 64.6%,
+        #0c0c0d 64.9% 65.8%,
+        #2a2117 66.1%,
+        #9c7a48 66.5%,
+        #c9a063 66.8%,
+        #342618 67.3%,
+        #0b0a09 67.8% 69.8%,
+        #271f16 70.2%,
+        #7c5f39 70.9%,
+        #b58d54 71.5%,
+        #594226 72.3%,
+        #14110e 73.1% 75.4%,
+        #2e2419 75.9%,
+        #8e6d42 76.7%,
+        #caa264 77.4%,
+        #63492a 78.4%,
+        #120f0c 79.4% 82.0%,
+        #33271a 82.6%,
+        #8b6b40 83.6%,
+        #ba9156 84.4%,
+        #4a3620 85.6%,
+        #13100d 86.8% 90.2%,
+        #2c2217 91.2%,
+        #6b5130 92.6%,
+        #221910 94.4%,
+        #090807 97.5%,
+        #050505 100%
+      );
+    background-blend-mode: normal;
+  }
 }
 
 @media (orientation: portrait) {

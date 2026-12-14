@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createAsteroid } from './asteroid';
 
 const asset = (file: string) => `${import.meta.env.BASE_URL}telescope/${file}`;
@@ -8,44 +9,44 @@ const activities = ['Beside the rose', 'Watering the rose', 'Watching the sunset
 
 function paintedSky() {
   const canvas = document.createElement('canvas');
-  canvas.width = 1600;
-  canvas.height = 1000;
+  canvas.width = 512;
+  canvas.height = 512;
   const g = canvas.getContext('2d')!;
 
-  // Rich, deep midnight-blue cosmic gradient
-  const sky = g.createLinearGradient(0, 0, 1520, 1000);
+  // Rich, deep midnight-blue cosmic gradient (stars are rendered in crisp 3D Points)
+  const sky = g.createLinearGradient(0, 0, 486, 512);
   sky.addColorStop(0, '#091022');
   sky.addColorStop(.38, '#0f1c38');
   sky.addColorStop(.72, '#0a142a');
   sky.addColorStop(1, '#050915');
   g.fillStyle = sky;
-  g.fillRect(0, 0, 1600, 1000);
+  g.fillRect(0, 0, 512, 512);
 
   // Delicate diagonal Milky Way / cosmic dust band from lower-left to mid-right
   g.save();
-  g.translate(820, 560);
+  g.translate(262, 286);
   g.rotate(-.34);
   g.scale(1.65, .30);
-  const nebula = g.createRadialGradient(0, 0, 20, 0, 0, 560);
+  const nebula = g.createRadialGradient(0, 0, 6, 0, 0, 180);
   nebula.addColorStop(0, '#4f659448');
   nebula.addColorStop(.42, '#32446e2b');
   nebula.addColorStop(.75, '#1d2b4d12');
   nebula.addColorStop(1, '#10183000');
   g.fillStyle = nebula;
-  g.fillRect(-620, -620, 1240, 1240);
+  g.fillRect(-200, -200, 400, 400);
   g.restore();
 
   // Secondary warm cosmic dust wisp along the right side of the Milky Way
   g.save();
-  g.translate(1060, 510);
+  g.translate(340, 260);
   g.rotate(-.42);
   g.scale(1.2, .22);
-  const warmDust = g.createRadialGradient(0, 0, 0, 0, 0, 320);
+  const warmDust = g.createRadialGradient(0, 0, 0, 0, 0, 105);
   warmDust.addColorStop(0, '#c28f6428');
   warmDust.addColorStop(.55, '#6e7da818');
   warmDust.addColorStop(1, '#202b4800');
   g.fillStyle = warmDust;
-  g.fillRect(-350, -350, 700, 700);
+  g.fillRect(-120, -120, 240, 240);
   g.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -109,10 +110,10 @@ function createStarfield() {
 
 function sunsetFlareTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
+  canvas.width = 256;
+  canvas.height = 256;
   const g = canvas.getContext('2d')!;
-  const glow = g.createRadialGradient(256, 256, 0, 256, 256, 252);
+  const glow = g.createRadialGradient(128, 128, 0, 128, 128, 126);
   glow.addColorStop(0, '#fff2c2ff');
   glow.addColorStop(.12, '#ffd074e6');
   glow.addColorStop(.28, '#ee9e3882');
@@ -120,19 +121,19 @@ function sunsetFlareTexture() {
   glow.addColorStop(.80, '#783c140e');
   glow.addColorStop(1, '#00000000');
   g.fillStyle = glow;
-  g.fillRect(0, 0, 512, 512);
+  g.fillRect(0, 0, 256, 256);
 
   // Subtle diagonal golden sunbeam streak
   g.save();
-  g.translate(256, 256);
+  g.translate(128, 128);
   g.rotate(-.34);
   g.scale(1.75, .17);
-  const beam = g.createRadialGradient(0, 0, 0, 0, 0, 230);
+  const beam = g.createRadialGradient(0, 0, 0, 0, 0, 115);
   beam.addColorStop(0, '#ffe29c78');
   beam.addColorStop(.45, '#e89d3e2c');
   beam.addColorStop(1, '#00000000');
   g.fillStyle = beam;
-  g.fillRect(-250, -250, 500, 500);
+  g.fillRect(-125, -125, 250, 250);
   g.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -274,9 +275,11 @@ function roseModel() {
     { count: 7, radius: .084, height: .106, width: .050 },
     { count: 9, radius: .116, height: .085, width: .064 },
   ];
+  const petalBuckets: THREE.BufferGeometry[][] = colors.map(() => []);
+  const petalDummy = new THREE.Object3D();
   for (const [layer, tier] of tiers.entries()) {
     for (let i = 0; i < tier.count; i++) {
-      const petal = new THREE.PlaneGeometry(2, 1, 8, 7);
+      const petal = new THREE.PlaneGeometry(2, 1, 6, 5);
       const positions = petal.attributes.position;
       for (let j = 0; j < positions.count; j++) {
         const u = positions.getX(j);
@@ -291,12 +294,19 @@ function roseModel() {
         );
       }
       petal.computeVertexNormals();
-      const mesh = new THREE.Mesh(petal, colors[(i + layer) % colors.length]);
-      mesh.rotation.y = (i + layer * .38) * Math.PI * 2 / tier.count;
-      mesh.position.y = -layer * .009;
-      bloom.add(mesh);
+      petalDummy.position.set(0, -layer * .009, 0);
+      petalDummy.rotation.set(0, (i + layer * .38) * Math.PI * 2 / tier.count, 0);
+      petalDummy.updateMatrix();
+      petal.applyMatrix4(petalDummy.matrix);
+      petalBuckets[(i + layer) % colors.length].push(petal);
     }
   }
+  petalBuckets.forEach((geos, idx) => {
+    if (!geos.length) return;
+    const merged = mergeGeometries(geos, false);
+    geos.forEach(g => g.dispose());
+    bloom.add(new THREE.Mesh(merged, colors[idx]));
+  });
   rose.add(bloom);
   return { rose, bloom };
 }
@@ -410,12 +420,14 @@ function disposeTree(scene: THREE.Object3D) {
 }
 
 export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
+  const compact = typeof window !== 'undefined' && (window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, .05, 95);
   const sky = paintedSky();
   scene.background = sky;
 
-  const envTarget = buildEnvironment(renderer);
+  // Skip heavy synchronous PMREM cubemap generation on phones so opening the telescope never hangs
+  const envTarget = compact ? undefined : buildEnvironment(renderer);
   if (envTarget) scene.environment = envTarget.texture;
 
   // World-space warm golden sunset flare anchored at the lower-left edge of the eyepiece
@@ -447,7 +459,7 @@ export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
   const rim = new THREE.DirectionalLight('#6089db', 1.45);
   rim.position.set(3.8, 3.4, -3.2);
 
-  const rock = createAsteroid();
+  const rock = createAsteroid(compact);
   rock.scale.set(.92, .88, .93);
   scene.add(key, hairRim, fill, rim, rock);
   let disposed = false;

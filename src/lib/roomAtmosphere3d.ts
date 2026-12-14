@@ -464,11 +464,12 @@ export function createRoomAtmosphere3d(params: AtmosphereSetupParams) {
     floorLight.intensity += (rig.floorIntensity - floorLight.intensity) * k;
 
     // Smart shared accent light: follows wall sconce when chimney wall is shown, or bookcase lamp in Cinema view
+    // Keep accentLight.visible = true permanently (zero intensity when hidden) so Three.js NEVER recompiles PBR shaders mid-rotation!
     const showBookcase = wallNearGroup.visible && !wallLeftGroup.visible;
+    const accentActive = wallLeftGroup.visible || wallNearGroup.visible;
     accentLight.position.copy(showBookcase ? bookcasePos : sconcePos);
-    accentLight.visible = wallLeftGroup.visible || wallNearGroup.visible;
     accentLight.color.lerp(tmpCol.set(rig.accentColor), k);
-    accentLight.intensity += (rig.accentIntensity - accentLight.intensity) * k;
+    accentLight.intensity += ((accentActive ? rig.accentIntensity : 0) - accentLight.intensity) * k;
 
     // Calm, slowly flickering windowsill candle glow decals (zero extra point light cost!)
     const candleFlicker = 1 + Math.sin(t * 3.9) * 0.055 + Math.sin(t * 7.2) * 0.03;

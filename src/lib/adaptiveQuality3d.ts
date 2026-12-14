@@ -12,10 +12,32 @@ export interface QualityProfile {
 
 const tiers: QualityTier[] = ['high', 'balanced', 'low'];
 
+function isSafariWebKit() {
+  const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+  return /^((?!chrome|android|crios|fxios).)*safari/i.test(ua);
+}
+
 function profileFor(tier: QualityTier): QualityProfile {
   const dpr = window.devicePixelRatio || 1;
-  if (tier === 'high') return { tier, pixelRatio: Math.min(dpr, 2), shadowMapSize: 2048, maxAnisotropy: 4, tvIntervalSec: .032 };
-  if (tier === 'balanced') return { tier, pixelRatio: Math.min(dpr, 1.35), shadowMapSize: 1024, maxAnisotropy: 2, tvIntervalSec: .05 };
+  const safari = isSafariWebKit();
+  if (tier === 'high') {
+    return {
+      tier,
+      pixelRatio: Math.min(dpr, safari ? 1.5 : 2),
+      shadowMapSize: safari ? 1024 : 2048,
+      maxAnisotropy: safari ? 2 : 4,
+      tvIntervalSec: .032,
+    };
+  }
+  if (tier === 'balanced') {
+    return {
+      tier,
+      pixelRatio: Math.min(dpr, safari ? 1.15 : 1.35),
+      shadowMapSize: safari ? 512 : 1024,
+      maxAnisotropy: 2,
+      tvIntervalSec: .05,
+    };
+  }
   return { tier, pixelRatio: Math.min(dpr, 1), shadowMapSize: 512, maxAnisotropy: 2, tvIntervalSec: .066 };
 }
 
