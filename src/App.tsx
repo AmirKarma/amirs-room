@@ -1,5 +1,5 @@
 import { OPEN_SPATIAL_GALLERY } from './features/memories/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import catalog from './content/musicCatalog.json';
 import musicConfig from './content/musicConfig.json';
 import tracksData from './content/tracks.json';
@@ -19,7 +19,6 @@ import {
   type NotebookTurnFrame,
 } from './lib/notebookApproach';
 import { usePublishedJournal } from './features/journal/usePublishedJournal';
-import { NotebookReader } from './features/journal/NotebookReader';
 import type { JournalLang } from './features/journal/types';
 import { useModalFocusTrap } from './lib/modalFocusTrap';
 import type { RoomViewMode } from './lib/iso';
@@ -35,14 +34,21 @@ import { preloadRoom3DStage } from './lib/loadRoomStage';
 import { RoomHud } from './components/RoomHud';
 import type { HotspotId, LiliSpot } from './components/illustrations/SanctuaryView';
 import type { LiliAction } from './components/illustrations/LiliCat';
-import { DiaryOverlay } from './components/overlays/DiaryOverlay';
-import { type SoundtrackTransport, type TrackItem, TurntableOverlay } from './components/overlays/TurntableOverlay';
-import { type PhotoMemory, PhotoWallOverlay } from './components/overlays/PhotoWallOverlay';
-import { CinemaOverlay, type FilmItem } from './components/overlays/CinemaOverlay';
-import { type CuriosityStar, TelescopeOverlay } from './components/overlays/TelescopeOverlay';
-import { TelescopeVisit } from './features/telescope/TelescopeVisit';
+import type { SoundtrackTransport, TrackItem } from './components/overlays/TurntableOverlay';
+import type { PhotoMemory } from './components/overlays/PhotoWallOverlay';
+import type { FilmItem } from './components/overlays/CinemaOverlay';
+import type { CuriosityStar } from './components/overlays/TelescopeOverlay';
 import { TELESCOPE_RETURN_MS, type TelescopeOptics } from './features/telescope/optics';
-import { GuestbookDoorOverlay } from './components/overlays/GuestbookDoorOverlay';
+
+// Lazy-load heavy overlays so initial Door Entry & 3D Room load significantly faster on mobile Safari
+const NotebookReader = lazy(() => import('./features/journal/NotebookReader').then((m) => ({ default: m.NotebookReader })));
+const DiaryOverlay = lazy(() => import('./components/overlays/DiaryOverlay').then((m) => ({ default: m.DiaryOverlay })));
+const TurntableOverlay = lazy(() => import('./components/overlays/TurntableOverlay').then((m) => ({ default: m.TurntableOverlay })));
+const PhotoWallOverlay = lazy(() => import('./components/overlays/PhotoWallOverlay').then((m) => ({ default: m.PhotoWallOverlay })));
+const CinemaOverlay = lazy(() => import('./components/overlays/CinemaOverlay').then((m) => ({ default: m.CinemaOverlay })));
+const TelescopeOverlay = lazy(() => import('./components/overlays/TelescopeOverlay').then((m) => ({ default: m.TelescopeOverlay })));
+const TelescopeVisit = lazy(() => import('./features/telescope/TelescopeVisit').then((m) => ({ default: m.TelescopeVisit })));
+const GuestbookDoorOverlay = lazy(() => import('./components/overlays/GuestbookDoorOverlay').then((m) => ({ default: m.GuestbookDoorOverlay })));
 
 const recordOverrides = (musicConfig.records ?? {}) as Record<
   string,
@@ -102,8 +108,28 @@ export function App() {
   const initialNow = getFrankfurtNow();
 
   const [hasEntered, setHasEntered] = useState(false);
+  const [preloadArmed, setPreloadArmed] = useState(false);
+  const [roomLoadProgress, setRoomLoadProgress] = useState(0);
   const [renderMode, setRenderMode] = useState<RenderDimension>(() => resolveRenderMode('3d'));
   const effectiveRenderMode: RenderDimension = ENABLE_2D_MODE ? renderMode : '3d';
+  const handleRoomLoadProgress = useCallback((pct: number) => {
+    setRoomLoadProgress((prev) => (pct > prev ? pct : prev));
+  }, []);
+
+  // Quietly preload and warm the 3D room behind the entry door right after first paint
+  // so stepping inside lands immediately on a GPU-ready scene with zero startup freeze.
+  useEffect(() => {
+    if (effectiveRenderMode !== '3d') {
+      setRoomLoadProgress(100);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setPreloadArmed(true);
+      preloadRoom3DStage();
+      setRoomLoadProgress((prev) => Math.max(prev, 15));
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [effectiveRenderMode]);
   const [viewMode, setViewMode] = useState<RoomViewMode>('sanctuary');
   const [timePhase, setTimePhase] = useState<TimePhase>(initialNow.phase);
   const [frankfurtClock, setFrankfurtClock] = useState(initialNow.formattedTime);
@@ -617,17 +643,29 @@ export function App() {
       {/* Subtle analog paper/film grain across the entire room */}
       <div className="analog-grain" aria-hidden="true" />
 
-      {!hasEntered ? (
+      {!hasEntered && (
         <DoorEntry
           timePhase={timePhase}
           frankfurtClock={frankfurtClock}
-          onStart={effectiveRenderMode === '3d' ? preloadRoom3DStage : undefined}
+          loadProgress={effectiveRenderMode === '3d' ? roomLoadProgress : 100}
+          onStart={effectiveRenderMode === '3d' ? () => {
+            setPreloadArmed(true);
+            preloadRoom3DStage();
+          } : undefined}
           onEnter={handleEnterRoom}
         />
-      ) : (
-        <>
+      )}
+
+      {(hasEntered || preloadArmed) && (
+        <div
+          className={hasEntered ? 'room-entered-shell' : 'room-preload-shell'}
+          aria-hidden={!hasEntered || undefined}
+          inert={!hasEntered}
+        >
           <div className={`room-input-scope ${effectiveRenderMode === '3d' && liliMenuOpen ? 'is-cat-visit' : ''}`} inert={tvVisit !== 'idle' || notebookVisit !== 'idle' || spatialTelescope}>
           <RoomStage
+            isEntered={hasEntered}
+            onLoadProgress={handleRoomLoadProgress}
             renderMode={effectiveRenderMode}
             viewMode={viewMode}
             timePhase={timePhase}
@@ -690,6 +728,7 @@ export function App() {
 
           {(activeOverlay || notebookVisit !== 'idle' || musicDocked || (media.tvPowered && Boolean(media.activeTape))) && (
             <div ref={overlayStageRef} data-spatial-telescope={spatialTelescope || undefined} data-smart-tv={tvVisit !== 'idle' || undefined} data-spatial-notebook={notebookVisit !== 'idle' || undefined} className={`overlay-stage ${isClosingOverlay ? 'is-closing' : ''} ${!activeOverlay && notebookVisit === 'idle' ? 'music-only' : ''}`}>
+              <Suspense fallback={null}>
               {activeOverlay === 'diary' && effectiveRenderMode === '2d' && <DiaryOverlay onClose={closeOverlay} />}
               {effectiveRenderMode === '3d' && notebookVisit !== 'idle' && (
                 <NotebookReader
@@ -788,9 +827,10 @@ export function App() {
                   }}
                 />
               )}
+              </Suspense>
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

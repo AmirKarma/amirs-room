@@ -74,7 +74,7 @@ export const RoomHud: React.FC<RoomHudProps> = ({
       {/* Discreet Top-Left: Quiet Room Whisper (NO conventional navbar!) */}
       <div className="hud-corner hud-top-left">
         <span className="room-whisper-title">Amir’s Room</span>
-        <span className="room-whisper-sub">15 m² · Frankfurt · {frankfurtClock}</span>
+        <span className="room-whisper-sub">Frankfurt · {frankfurtClock}</span>
       </div>
 
       {/* Discreet Top-Right: Optional 2D vs 3D Mode Switch + Quiet Room Index */}
@@ -187,7 +187,7 @@ export const RoomHud: React.FC<RoomHudProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="index-drawer-head">
-              <span className="mono-stamp">IN THIS 15 M² ROOM</span>
+              <span className="mono-stamp">IN AMIR’S ROOM</span>
               <CloseButton onClick={() => setIndexOpen(false)} aria-label="Close index" />
             </div>
             <label className="index-graphics">

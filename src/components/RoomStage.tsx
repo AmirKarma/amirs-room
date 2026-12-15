@@ -52,6 +52,8 @@ interface RoomStageProps {
   onLiliAction: (action: Exclude<LiliAction, 'idle'>) => void;
   onMoveLili: (spot: LiliSpot) => void;
   onCloseLiliMenu: () => void;
+  isEntered?: boolean;
+  onLoadProgress?: (progress: number) => void;
 }
 
 // View-aware gentle guided camera focus origins for 2D mode
@@ -104,6 +106,8 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   onLiliAction,
   onMoveLili,
   onCloseLiliMenu,
+  isEntered = true,
+  onLoadProgress,
 }) => {
   const [hovered, setHovered] = useState<HotspotId | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -242,7 +246,7 @@ export const RoomStage: React.FC<RoomStageProps> = ({
       {hasMounted3D && (
         <Suspense
           fallback={
-            renderMode === '3d' ? (
+            renderMode === '3d' && isEntered ? (
               <div className="room-3d-loading mono-stamp" role="status" aria-live="polite">
                 Loading 3D room…
               </div>
@@ -250,7 +254,8 @@ export const RoomStage: React.FC<RoomStageProps> = ({
           }
         >
           <Room3DStage
-            isActive={renderMode === '3d'}
+            isActive={renderMode === '3d' && isEntered}
+            onLoadProgress={onLoadProgress}
             viewMode={viewMode}
             timePhase={timePhase}
             isDecember={isDecember}

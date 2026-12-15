@@ -113,6 +113,7 @@ interface Room3DStageProps {
   liliAction: LiliAction;
   onSelectObject: (id: HotspotId) => void;
   onLiliStatus: (status: string) => void;
+  onLoadProgress?: (progress: number) => void;
 }
 
 const CX = ROOM_W / 2; // 2.825
@@ -233,7 +234,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   liliAction,
   onSelectObject,
   onLiliStatus,
+  onLoadProgress,
 }) => {
+  const onLoadProgressRef = useRef(onLoadProgress);
+  onLoadProgressRef.current = onLoadProgress;
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf'; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
@@ -522,6 +526,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       return () => cancelAnimationFrame(failureFrame);
     }
     const sceneStart = performance.now();
+    onLoadProgressRef.current?.(25);
     renderer.setSize(width, height);
     renderer.setPixelRatio(initQuality.pixelRatio);
     renderer.shadowMap.enabled = true;
@@ -929,10 +934,40 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     mirrorFrame.position.set(rx(CW / 2 + 0.05), 1.44, rz((CZ_END + CHZ) / 2 + 0.04));
     mirrorFrame.rotation.y = -chamferAngle;
     wallLeftGroup.add(mirrorFrame);
-    const mirrorGlass = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.44, 1.24),
-      new THREE.MeshStandardMaterial({ color: '#C8D6DF', roughness: 0.15, metalness: 0.65 })
-    );
+    // Handcrafted glass mirror with soft diagonal sheen that adapts warmly across all 4 times of day
+    const mirrorCanvas = document.createElement('canvas');
+    mirrorCanvas.width = 128;
+    mirrorCanvas.height = 320;
+    const mCtx = mirrorCanvas.getContext('2d')!;
+    const mGrad = mCtx.createLinearGradient(0, 0, 128, 320);
+    mGrad.addColorStop(0, '#eef3f6');
+    mGrad.addColorStop(0.42, '#cfdbe3');
+    mGrad.addColorStop(0.75, '#b6c5d1');
+    mGrad.addColorStop(1, '#9eb0bf');
+    mCtx.fillStyle = mGrad;
+    mCtx.fillRect(0, 0, 128, 320);
+    // Soft diagonal glass specular reflection bands
+    mCtx.save();
+    mCtx.translate(64, 160);
+    mCtx.rotate(-0.48);
+    mCtx.fillStyle = 'rgba(255, 252, 245, 0.34)';
+    mCtx.fillRect(-140, -68, 280, 34);
+    mCtx.fillStyle = 'rgba(255, 252, 245, 0.18)';
+    mCtx.fillRect(-140, -18, 280, 14);
+    mCtx.fillStyle = 'rgba(255, 244, 224, 0.14)';
+    mCtx.fillRect(-140, 56, 280, 22);
+    mCtx.restore();
+    const mirrorTex = new THREE.CanvasTexture(mirrorCanvas);
+    mirrorTex.colorSpace = THREE.SRGBColorSpace;
+    const mirrorMat = new THREE.MeshStandardMaterial({
+      map: mirrorTex,
+      color: '#dce6ee',
+      roughness: 0.16,
+      metalness: 0.18,
+      emissive: '#384654',
+      emissiveIntensity: 0.16,
+    });
+    const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 1.24), mirrorMat);
     mirrorGlass.position.set(rx(CW / 2 + 0.075), 1.44, rz((CZ_END + CHZ) / 2 + 0.06));
     mirrorGlass.rotation.y = Math.PI / 2 - chamferAngle;
     wallLeftGroup.add(mirrorGlass);
@@ -1423,10 +1458,41 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     roomRoot.add(lighting.lanternGroup);
 
     // ================= 10. HANDCRAFTED 3D LILI THE CALICO CAT + AUTONOMOUS NAVIGATION =================
+    const collectObjectTextures = (root: THREE.Object3D): THREE.Texture[] => {
+      const seen = new Set<THREE.Texture>();
+      root.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Sprite)) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of mats) {
+          if (!mat) continue;
+          for (const value of Object.values(mat)) {
+            if (value instanceof THREE.Texture) seen.add(value);
+          }
+        }
+      });
+      return [...seen];
+    };
+
+    const precompileDynamicObject = async (object: THREE.Object3D) => {
+      if (disposed || contextLost) return;
+      // Never upload textures or trigger shader compiles mid-drag; wait briefly until pointer releases
+      while (activePointers.size > 0 && !disposed && !contextLost) {
+        await new Promise((resolve) => window.setTimeout(resolve, 120));
+      }
+      if (disposed || contextLost) return;
+      for (const tex of collectObjectTextures(object)) {
+        if (disposed || contextLost) return;
+        renderer.initTexture(tex);
+      }
+      if (typeof renderer.compileAsync === 'function') {
+        await renderer.compileAsync(object, camera, scene).catch(() => {});
+      }
+    };
+
     const catSurfaces = createZuckerwatteSurfaces(floorTop, rugMesh, cozyBed.bed, lounge.chair, lounge.stool, sillSurface);
     let liliAgent = new LiliBehaviorAgent('bed_foot', catSurfaces);
     const catContact = (x: number, z: number) => liliAgent.getContactHeight(x, z);
-    const lili = createLiliGlbCat3d(mTerracotta, mWalnut, mOchre, catContact);
+    const lili = createLiliGlbCat3d(mTerracotta, mWalnut, mOchre, catContact, precompileDynamicObject);
     const catShadow = createZuckerwatteContactShadow();
     roomRoot.add(catShadow.mesh);
     const liliGroup = lili.group;
@@ -2524,6 +2590,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     }
 
     const sceneBuiltMs = Math.round(performance.now() - sceneStart);
+    onLoadProgressRef.current?.(52);
     let compiledReady = false;
     let contextLost = false;
     let diagnostics: ReturnType<typeof import('../lib/roomPerformanceDiagnostics').createRoomPerformanceDiagnostics> | undefined;
@@ -2668,10 +2735,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
 
       camOffset.copy(camera.position).sub(controls.target);
-      wallFarGroup.visible = camOffset.z > -0.6;
-      wallNearGroup.visible = camOffset.z < 0.6;
-      wallLeftGroup.visible = camOffset.x > -0.6;
-      wallRightGroup.visible = camOffset.x < 0.6 || cabinetPhase === 'open';
+      // Hysteresis band (0.54..0.72m) prevents cutaway walls from flickering or thrashing shadows near 90° orbit angles
+      wallFarGroup.visible = immediate ? camOffset.z > -0.6 : (wallFarGroup.visible ? camOffset.z > -0.72 : camOffset.z > -0.54);
+      wallNearGroup.visible = immediate ? camOffset.z < 0.6 : (wallNearGroup.visible ? camOffset.z < 0.72 : camOffset.z < 0.54);
+      wallLeftGroup.visible = immediate ? camOffset.x > -0.6 : (wallLeftGroup.visible ? camOffset.x > -0.72 : camOffset.x > -0.54);
+      wallRightGroup.visible = cabinetPhase === 'open' || (immediate ? camOffset.x < 0.6 : (wallRightGroup.visible ? camOffset.x < 0.72 : camOffset.x < 0.54));
       for (const gift of placedRoot.children) {
         const slot = gift.userData.giftSlot;
         gift.visible = slot === 'sill' || slot === 'desk' ? wallFarGroup.visible
@@ -2695,7 +2763,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         st.tvPowered !== lastTvPowered ||
         st.tvChannel !== lastTvChannel ||
         st.activeTapeTitle !== lastTvTapeTitle;
-      if (wallNearGroup.visible && (tvStateDirty || immediate || (st.tvPowered && !st.activeTapeTitle && st.tvVisit !== 'open' && !reduced && t - lastTvDraw > tvInterval))) {
+      const dragging = activePointers.size > 0;
+      if (wallNearGroup.visible && (tvStateDirty || immediate || (!dragging && st.tvPowered && !st.activeTapeTitle && st.tvVisit !== 'open' && !reduced && t - lastTvDraw > tvInterval))) {
         if (!st.tvPowered) {
           tvCtx.fillStyle = '#101013';
           tvCtx.fillRect(0, 0, 320, 180);
@@ -2748,6 +2817,18 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
 
       const phaseChanged = st.timePhase !== lastPhaseRendered;
+      if (phaseChanged || immediate) {
+        const mirrorTints: Record<TimePhase, { color: string; emissive: string; intensity: number }> = {
+          morning: { color: '#eaf1f5', emissive: '#c8d6df', intensity: 0.24 },
+          afternoon: { color: '#eff4f7', emissive: '#d6e2ea', intensity: 0.28 },
+          twilight: { color: '#8f9eb5', emissive: '#6e5a4d', intensity: 0.22 },
+          midnight: { color: '#5c6b82', emissive: '#594230', intensity: 0.18 },
+        };
+        const mt = mirrorTints[st.timePhase];
+        mirrorMat.color.set(mt.color);
+        mirrorMat.emissive.set(mt.emissive);
+        mirrorMat.emissiveIntensity = mt.intensity;
+      }
       const sunMoved = atmosphere.update(reduced ? 0 : t, st.timePhase, immediate || reduced, st.notebookVisit !== 'idle' && st.notebookVisit !== 'return');
       const wallMask =
         (wallFarGroup.visible ? 1 : 0) |
@@ -2771,9 +2852,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         pendingWallShadow = false;
       }
       if (sunShadowDue || sunJustSettled || st.liliSpot !== lastLiliSpot) {
-        renderer.shadowMap.needsUpdate = true;
-        if (sunShadowDue) lastSunShadowMs = nowMs;
-        lastLiliSpot = st.liliSpot;
+        if (dragging && !immediate && st.liliSpot === lastLiliSpot) {
+          pendingWallShadow = true;
+        } else {
+          renderer.shadowMap.needsUpdate = true;
+          if (sunShadowDue) lastSunShadowMs = nowMs;
+          lastLiliSpot = st.liliSpot;
+        }
       }
 
       if (!notebookApproaching) {
@@ -3294,12 +3379,63 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const finishInit = () => {
       if (disposed || contextLost || compiledReady) return;
       compiledReady = true;
+      onLoadProgressRef.current?.(78);
+
+      // Pre-draw the initial TV frame and run a 1×1 scissor-clipped warmup render with all 4 cutaway walls
+      // + Spidey temporarily visible so every VBO/VAO, texture, and shadow-map depth shader is GPU-resident
+      // BEFORE the user's first rotation (eliminating the 140-170ms+ mid-drag freeze when revealing the TV wall!).
+      const st = stateRef.current;
+      if (!st.tvPowered) {
+        tvCtx.fillStyle = '#101013';
+        tvCtx.fillRect(0, 0, 320, 180);
+      } else if (!st.activeTapeTitle) {
+        renderTvCartoonFrame(tvCtx, 320, 180, st.tvChannel, tvCartoonClock(performance.now(), st.reducedMotion));
+      }
+      if (!st.activeTapeTitle || !st.tvPowered) {
+        lastTvPowered = st.tvPowered;
+        lastTvChannel = st.tvChannel;
+        lastTvTapeTitle = st.activeTapeTitle;
+        tvTex.needsUpdate = true;
+      }
+
+      const prevWallVis = [wallFarGroup.visible, wallNearGroup.visible, wallLeftGroup.visible, wallRightGroup.visible];
+      const prevCollectibleVis = collectible.actor.visible;
+      const savedCamPos = camera.position.clone();
+      const savedCamQuat = camera.quaternion.clone();
+      wallFarGroup.visible = true;
+      wallNearGroup.visible = true;
+      wallLeftGroup.visible = true;
+      wallRightGroup.visible = true;
+      collectible.actor.visible = true;
+      renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.shadowMap.needsUpdate = true;
+      // Render 1×1 pixel from Cinema angle so wallNearGroup (TV, Turntable, Bookcase, Spidey)
+      // and wallRightGroup (Cabinet) are 100% inside the frustum and never frustum-culled!
+      camera.position.set(-6.5, 5.2, -6.5);
+      camera.lookAt(0, 1.0, 0);
+      camera.updateMatrixWorld(true);
+      renderer.render(scene, camera);
+      camera.position.copy(savedCamPos);
+      camera.quaternion.copy(savedCamQuat);
+      camera.updateMatrixWorld(true);
+      renderer.setScissorTest(false);
+      [wallFarGroup.visible, wallNearGroup.visible, wallLeftGroup.visible, wallRightGroup.visible] = prevWallVis;
+      collectible.actor.visible = prevCollectibleVis;
+      renderer.shadowMap.needsUpdate = true;
+
       renderSingleFrame(true);
       setIsReady(true);
+      onLoadProgressRef.current?.(100);
       // Let the first room frame and door transition settle smoothly before loading the optional detailed cat GLB
       let idleHandle = 0;
       const scheduleCatLoad = () => {
-        if (!disposed) lili.loadDetailedModel();
+        if (disposed) return;
+        if (activePointers.size > 0 || camAnim.active) {
+          characterLoadFrame = window.setTimeout(scheduleCatLoad, 220);
+          return;
+        }
+        lili.loadDetailedModel();
       };
       if (typeof window.requestIdleCallback === 'function') {
         idleHandle = window.requestIdleCallback(scheduleCatLoad, { timeout: 900 });
@@ -3405,7 +3541,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         layer.mat.dispose();
       }
       // These maps are created and shared only by the live room stage.
-      for (const texture of [oakFloorTex, plasterTex, oakTex, walnutTex, rugTex, rustKnitTex, ochreKnitTex, tvTex]) texture.dispose();
+      for (const texture of [oakFloorTex, plasterTex, oakTex, walnutTex, rugTex, rustKnitTex, ochreKnitTex, tvTex, mirrorTex]) texture.dispose();
       for (const material of [mPlaster, mTrim, mOakFloor, mOak, mWalnut, mLinen, mRust, mOchre, mVelvet, mTerracotta, mBrass, mCharcoal]) material.dispose();
       releaseTelescopeWorld();
       eyepieceBrass.dispose();

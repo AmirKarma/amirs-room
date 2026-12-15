@@ -209,7 +209,8 @@ export function makeSpideyRig() {
     pieces.forEach(piece => piece.dispose());
     const texture = ['red','edge','lens'].includes(kind) ? undefined : weave(kind);
     const material = new T.MeshStandardMaterial({
-      map: texture, color: kind === 'red' ? '#b3383b' : kind === 'edge' ? '#211e26' : kind === 'lens' ? '#caa36c' : '#ffffff',
+      ...(texture ? { map: texture } : {}),
+      color: kind === 'red' ? '#b3383b' : kind === 'edge' ? '#211e26' : kind === 'lens' ? '#caa36c' : '#ffffff',
       roughness: kind === 'lens' ? .53 : .88, side: kind === 'lens' || kind === 'edge' ? T.DoubleSide : T.FrontSide,
     });
     const object = new T.SkinnedMesh(geometry,material);

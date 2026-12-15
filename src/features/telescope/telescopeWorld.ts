@@ -555,6 +555,11 @@ export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
   drops.visible = false;
   scene.add(drops);
 
+  // Pre-compile static telescope world shaders asynchronously while the camera zooms into the eyepiece
+  if (renderer && typeof renderer.compileAsync === 'function') {
+    renderer.compileAsync(scene, camera).catch(() => {});
+  }
+
   let mixer: THREE.AnimationMixer | undefined;
   let rig: THREE.Object3D | undefined;
   let canAnchor: THREE.Object3D | undefined;
@@ -588,6 +593,7 @@ export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(asset('prince.glb')).then(gltf => {
     if (disposed) { disposeTree(gltf.scene); return; }
     rig = gltf.scene;
+    rig.visible = false;
     rig.traverse(object => {
       if (object instanceof THREE.SkinnedMesh) object.frustumCulled = false;
       if (object instanceof THREE.Mesh && !Array.isArray(object.material) && object.material instanceof THREE.MeshStandardMaterial) {
@@ -604,9 +610,15 @@ export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
       }
     }
     const usedMaterials = new Set<THREE.Material>();
+    const rigTextures = new Set<THREE.Texture>();
     rig.traverse(object => {
       if (object instanceof THREE.Mesh) {
-        for (const material of Array.isArray(object.material) ? object.material : [object.material]) usedMaterials.add(material);
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+          usedMaterials.add(material);
+          for (const value of Object.values(material)) {
+            if (value instanceof THREE.Texture) rigTextures.add(value);
+          }
+        }
       }
     });
     for (const material of previousEyeMaterials) if (!usedMaterials.has(material)) material.dispose();
@@ -626,6 +638,19 @@ export function createTelescopeWorld(renderer?: THREE.WebGLRenderer) {
     });
     for (const bone of [head, chest, ...scarf]) if (bone) animatedRotations.set(bone, bone.quaternion.clone());
     pose(2, nextTime);
+    const revealRig = () => {
+      if (!disposed && rig) rig.visible = true;
+    };
+    if (renderer) {
+      for (const tex of rigTextures) renderer.initTexture(tex);
+      if (typeof renderer.compileAsync === 'function') {
+        renderer.compileAsync(rig, camera, scene).then(revealRig, revealRig);
+      } else {
+        revealRig();
+      }
+    } else {
+      revealRig();
+    }
   }).catch(() => { /* The miniature and its rose remain visible after a failed character request. */ });
 
   function pose(index: number, time: number) {

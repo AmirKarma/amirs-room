@@ -23,6 +23,7 @@ export function createLiliGlbCat3d(
   mWalnut: THREE.Material,
   mOchre: THREE.Material,
   supportHeight?: (x: number, z: number) => number | undefined,
+  precompile?: (object: THREE.Object3D) => Promise<void>,
 ): LiliCat3d & { loadDetailedModel: () => void } {
   // Keep the procedural cat visible until the detailed model has loaded and posed.
   const fallback = createLiliCat3d(mTerracotta, mWalnut, mOchre);
@@ -542,15 +543,24 @@ export function createLiliGlbCat3d(
         const walk = gltf.animations.find(clip => clip.name === 'Walk');
         if (walk) configureWalk(walk);
 
-        // Swap smoothly: hide procedural fallback meshes (keeping interactive bowl/yarn/heart!), show GLB Lili!
-        bodyGroup.children.forEach((child) => {
-          if (child !== glbRoot) child.visible = false;
-        });
-        glbRoot.visible = true;
-        glbReady = true;
+        const revealGlb = () => {
+          if (disposed) return;
+          // Swap smoothly: hide procedural fallback meshes (keeping interactive bowl/yarn/heart!), show GLB Lili!
+          bodyGroup.children.forEach((child) => {
+            if (child !== glbRoot) child.visible = false;
+          });
+          glbRoot.visible = true;
+          glbReady = true;
 
-        // Immediately apply current pose so there's zero bind-pose flash!
-        applyGlbPose(anim.update(0.001, false));
+          // Immediately apply current pose so there's zero bind-pose flash!
+          applyGlbPose(anim.update(0.001, false));
+        };
+
+        if (precompile) {
+          precompile(glbRoot).then(revealGlb, revealGlb);
+        } else {
+          revealGlb();
+        }
       },
       undefined,
       (err) => {

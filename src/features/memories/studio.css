@@ -50,3 +50,41 @@ body:has(#root > .studio) { background: #f6f0e2; }
 .studio-social-actions p { margin: 0; }
 .studio-social-fields input { scroll-margin-top: 6rem; }
 .studio-social-fields input[aria-invalid="true"] { border-color: #945442; }
+
+.studio-guestbook-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.studio-guestbook-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.studio-guestbook-body {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.studio-guestbook-quote {
+  margin: 0 0 6px;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.studio-guestbook-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.studio-guestbook-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

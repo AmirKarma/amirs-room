@@ -10,6 +10,19 @@
   overflow: hidden;
 }
 
+.room-input-scope,
+.room-entered-shell {
+  display: contents;
+}
+
+.room-preload-shell {
+  position: fixed;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .mono-stamp {
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -23,6 +36,7 @@
    ========================================================================== */
 .door-entry {
   position: relative;
+  z-index: 20;
   width: 100%;
   height: 100%;
   display: grid;
@@ -39,10 +53,10 @@
 
 .door-hallway-glow {
   position: absolute;
-  width: 520px;
-  height: 520px;
+  width: 560px;
+  height: 560px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(242, 185, 110, 0.24) 0%, transparent 68%);
+  background: radial-gradient(circle, rgba(242, 185, 110, 0.16) 0%, transparent 66%);
   pointer-events: none;
 }
 
@@ -54,194 +68,230 @@
   z-index: 2;
 }
 
-.door-frame {
+.door-scene {
   position: relative;
-  width: 230px;
-  height: 365px;
-  padding: 12px 12px 0;
-  background: #EFE7D9;
-  border: 2px solid #49392C;
-  border-radius: 8px 8px 2px 2px;
-  box-shadow:
-    0 24px 55px rgba(30, 20, 14, 0.22),
-    inset 0 0 0 3px #D8CBB6;
-  perspective: 900px;
+  width: clamp(248px, 37vh, 336px);
+  aspect-ratio: 360 / 468;
+  user-select: none;
 }
 
-.door-inside-warmth {
+.door-floor-light {
   position: absolute;
-  inset: 12px 12px 0;
-  background: radial-gradient(circle at 60% 45%, #FFE3AC 0%, #DF9D53 60%, #734B2D 100%);
-  border-radius: 2px 2px 0 0;
+  left: -17%;
+  right: -17%;
+  bottom: -18.5%;
+  width: 134%;
+  height: auto;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.45s ease, transform 0.6s var(--ease-cozy);
+}
+
+.door-scene:has(.door-leaf:hover) .door-floor-light,
+.door-entry.is-opening .door-floor-light {
+  opacity: 1.15;
+  transform: scaleX(1.06);
+}
+
+.door-casing-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+  filter: drop-shadow(0 24px 48px rgba(4, 8, 16, 0.55));
+}
+
+.door-opening-aperture {
+  position: absolute;
+  left: 12.22%;
+  top: 10.26%;
+  width: 75.56%;
+  height: 88.89%;
+  perspective: 960px;
+  perspective-origin: 50% 48%;
+  z-index: 2;
+}
+
+.door-hinge {
+  position: absolute;
+  left: -1.8%;
+  width: 2.5%;
+  height: 6.8%;
+  border-radius: 2.5px;
+  background: linear-gradient(90deg, #5F4319 0%, #D3AE62 48%, #7F5C24 100%);
+  border: 1px solid #442E0F;
+  box-shadow: 1px 1px 3px rgba(25, 16, 8, 0.45);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.door-hinge::before,
+.door-hinge::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(66, 44, 14, 0.7);
+}
+
+.door-hinge::before {
+  top: 33%;
+}
+
+.door-hinge::after {
+  top: 66%;
+}
+
+.door-hinge-top {
+  top: 10.5%;
+}
+
+.door-hinge-bottom {
+  bottom: 12%;
 }
 
 .door-leaf {
   position: relative;
   width: 100%;
   height: 100%;
-  background: linear-gradient(160deg, #F4ECE0 0%, #E3D6C1 100%);
-  border: 1.8px solid #4C3B2E;
-  border-bottom: none;
-  border-radius: 2px 2px 0 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
   transform-origin: left center;
-  transition: transform 0.85s cubic-bezier(0.25, 1, 0.3, 1), box-shadow 0.4s ease;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px 18px;
-  gap: 18px;
+  transform-style: preserve-3d;
+  transform: rotateY(-23deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.door-leaf:hover {
-  transform: rotateY(-12deg);
-  box-shadow: 12px 0 26px rgba(42, 26, 14, 0.2);
+.door-leaf:hover,
+.door-leaf:focus-visible {
+  transform: rotateY(-30deg);
 }
 
 .door-entry.is-opening .door-leaf {
   transform: rotateY(-76deg);
 }
 
-.door-panel {
+.door-leaf-svg {
   width: 100%;
-  border: 1.5px solid rgba(90, 70, 52, 0.35);
-  background: rgba(255, 250, 240, 0.28);
-  border-radius: 2px;
-  box-shadow: inset 0 2px 5px rgba(70, 52, 36, 0.08);
+  height: 100%;
+  display: block;
+  backface-visibility: hidden;
+  filter: drop-shadow(8px 10px 18px rgba(10, 12, 18, 0.42));
 }
 
-.door-panel-top {
-  height: 145px;
-}
-
-.door-panel-bottom {
-  height: 125px;
-}
-
-.door-plate {
+.door-leaf-edge {
   position: absolute;
-  top: 52px;
-  background: linear-gradient(135deg, #D5AA60 0%, #B7873F 100%);
-  color: #2B1F14;
-  padding: 6px 14px;
-  border-radius: 3px;
-  border: 1px solid #6E4F22;
-  box-shadow: 0 2px 6px rgba(45, 30, 15, 0.22);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.15;
-}
-
-.door-plate-name {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.door-plate-sub {
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.06em;
-  opacity: 0.8;
-}
-
-.door-hardware {
-  position: absolute;
-  right: 16px;
-  top: 54%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.door-handle {
-  width: 24px;
-  height: 7px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #E2BE79 0%, #A97A34 100%);
-  border: 1px solid #5D421A;
-  transform: translateX(-6px);
-  box-shadow: 0 2px 4px rgba(35, 22, 10, 0.3);
-}
-
-.door-keyhole {
-  width: 7px;
-  height: 13px;
-  border-radius: 4px;
-  background: #5C4321;
-  opacity: 0.7;
-}
-
-.door-sticky-note {
-  position: absolute;
-  left: 22px;
-  top: 126px;
-  background: #FBF1D6;
-  color: #413327;
-  padding: 7px 9px;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 0.72rem;
-  line-height: 1.25;
-  text-align: left;
-  transform: rotate(-4deg);
-  border: 1px solid rgba(90, 68, 45, 0.2);
-  box-shadow: 0 4px 10px rgba(40, 28, 16, 0.14);
-  display: flex;
-  flex-direction: column;
-}
-
-.door-underlight {
-  position: absolute;
-  left: -18px;
-  right: -18px;
-  bottom: -14px;
-  height: 16px;
-  background: radial-gradient(ellipse at center, rgba(246, 198, 118, 0.65) 0%, transparent 72%);
+  top: 0;
+  left: 100%;
+  width: 13px;
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, #D5C7B0 0%, #BEA98D 55%, #9B876C 100%);
+  border-top: 1px solid #9A8972;
+  border-bottom: 1px solid #7C6B55;
+  box-shadow: inset 1px 0 3px rgba(255, 240, 200, 0.45);
   pointer-events: none;
 }
 
+.door-edge-plate {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 50%;
+  height: 12%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #D5B165 0%, #9E7730 50%, #7C5A20 100%);
+  border: 1px solid #593E14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+}
+
+.door-edge-latch,
+.door-edge-bolt {
+  width: 68%;
+  height: 22%;
+  border-radius: 1px;
+  background: #4E3714;
+  box-shadow: inset 0 1px 1px rgba(255, 226, 155, 0.45);
+}
+
 .door-caption {
+  position: relative;
+  z-index: 3;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
 .door-caption h1 {
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+  font-size: clamp(1.85rem, 3.6vw, 2.55rem);
   letter-spacing: -0.015em;
 }
 
 .door-meta {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
   color: var(--ink-soft);
 }
 
 .door-enter-btn {
+  position: relative;
+  overflow: hidden;
   margin-top: 0.65rem;
-  padding: 0.7rem 1.45rem;
+  padding: 0.78rem 1.75rem;
+  min-width: 196px;
   border-radius: 999px;
-  background: var(--accent-rust);
+  background: linear-gradient(180deg, #AC5B3E 0%, #96492F 100%);
   color: #FBF5EA;
   font-family: var(--font-serif);
-  font-size: 1.02rem;
+  font-size: 1.06rem;
   letter-spacing: 0.01em;
-  border: 1.5px solid rgba(52, 28, 18, 0.35);
-  box-shadow: 0 8px 22px rgba(140, 68, 46, 0.28);
-  transition: transform 0.25s var(--ease-spring), background 0.25s ease;
+  border: 1px solid rgba(255, 214, 180, 0.16);
+  box-shadow:
+    0 10px 28px rgba(164, 76, 46, 0.36),
+    0 0 20px rgba(176, 86, 54, 0.22);
+  transition: transform 0.25s var(--ease-spring), background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.door-enter-label {
+  position: relative;
+  z-index: 1;
+}
+
+.door-enter-progress {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 216, 162, 0.24), rgba(255, 228, 182, 0.36));
+  transform-origin: left center;
+  transition: transform 0.14s linear;
+  pointer-events: none;
+}
+
+.door-enter-btn.is-waiting {
+  cursor: wait;
 }
 
 .door-enter-btn:hover {
   transform: translateY(-2px);
-  background: #8D4530;
+  background: linear-gradient(180deg, #B96446 0%, #9F4F34 100%);
+  box-shadow:
+    0 12px 32px rgba(176, 84, 52, 0.44),
+    0 0 26px rgba(196, 100, 62, 0.28);
 }
 
 /* ==========================================================================
@@ -3366,121 +3416,225 @@
    ========================================================================== */
 .postcard-modal {
   position: relative;
-  width: min(100%, 820px);
+  width: min(100%, 840px);
   background: var(--paper);
   color: #2B221B;
-  border: 2px solid #594433;
-  border-radius: 10px;
-  padding: 1.7rem 1.85rem;
+  border: 1.5px solid rgba(90, 68, 49, 0.42);
+  border-radius: 16px;
+  padding: 1.75rem 1.9rem;
   box-shadow: 0 28px 65px rgba(18, 12, 8, 0.42);
-  margin-top: 2rem;
+  margin-top: 1.5rem;
   animation: bookSlideUp 0.36s var(--ease-cozy) both;
 }
 
 .postcard-grid {
   display: grid;
   grid-template-columns: 1fr 1px 1fr;
-  gap: 1.65rem;
+  gap: 1.7rem;
 }
 
 .postcard-divider {
-  background: rgba(88, 68, 50, 0.22);
+  background: rgba(88, 68, 50, 0.16);
+}
+
+.postcard-left {
+  display: flex;
+  flex-direction: column;
 }
 
 .postcard-left h2 {
-  margin: 0.4rem 0 0.85rem;
+  margin: 0 0 0.8rem;
   font-family: var(--font-serif);
-  font-size: 1.8rem;
-  font-weight: 500;
+  font-size: clamp(1.75rem, 4.5vw, 2.05rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
 }
 
-.postcard-left p {
-  margin: 0 0 1rem;
+.postcard-bio {
+  margin: 0 0 1.1rem;
   font-family: var(--font-serif);
-  font-size: 1.02rem;
-  line-height: 1.68;
+  font-size: 1.01rem;
+  line-height: 1.62;
+  color: #362B22;
 }
 
 .postcard-langs {
-  font-size: 0.92rem !important;
-  color: #5B4D40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.48rem 0.55rem;
+  margin: 0 0 1.15rem;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  color: #3F3329;
+}
+
+.postcard-langs-label {
+  font-weight: 600;
+}
+
+.postcard-lang-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.postcard-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(90, 68, 49, 0.26);
+  background: #FBF7EE;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #2E241C;
+  line-height: 1.3;
+}
+
+.postcard-hallway-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: fit-content;
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  font-size: 0.92rem;
 }
 
 .postcard-right {
   position: relative;
-}
-
-.postcard-right > .mono-stamp {
-  display: block;
-  padding-right: 58px;
-  min-height: 46px;
-  display: flex;
-  align-items: center;
-}
-
-.stamp-box {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 46px;
-  border: 1.5px dashed #9C533E;
-  background: #EFE4CE;
   display: flex;
   flex-direction: column;
+}
+
+.postcard-section-head {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: #8A4532;
+  gap: 0.45rem;
+  color: #6B5746;
+}
+
+.postcard-section-head .mono-stamp {
+  opacity: 0.88;
 }
 
 .postcard-form {
   margin-top: 0.85rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.62rem;
+}
+
+.postcard-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.postcard-input-icon {
+  position: absolute;
+  left: 0.78rem;
+  color: #847261;
+  pointer-events: none;
 }
 
 .postcard-form input,
 .postcard-form textarea {
   width: 100%;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 0.94rem;
-  padding: 0.52rem 0.68rem;
-  border-radius: 6px;
-  border: 1px solid rgba(82, 63, 46, 0.3);
+  padding: 0.64rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid rgba(82, 63, 46, 0.28);
   background: #FBF7EE;
   color: #2B221B;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.postcard-form input {
+  padding-left: 2.25rem;
+}
+
+.postcard-form input:focus,
+.postcard-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-rust);
+  box-shadow: 0 0 0 3px rgba(164, 78, 52, 0.14);
+}
+
+.postcard-form textarea {
+  resize: vertical;
+  min-height: 82px;
+  line-height: 1.48;
+}
+
+.postcard-submit-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+
+.postcard-submit-btn:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+
+.postcard-feedback {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.82rem;
+  color: #48633E;
+}
+
+.postcard-feedback.is-error {
+  color: #9A3B2B;
 }
 
 .postcard-notes-list {
-  margin-top: 1rem;
+  margin-top: 0.95rem;
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  max-height: 165px;
+  gap: 0.6rem;
+  max-height: 185px;
   overflow-y: auto;
 }
 
+.postcard-notes-empty {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: #77685B;
+}
+
 .mini-note {
-  background: #EFE6D5;
-  padding: 0.55rem 0.72rem;
-  border-radius: 7px;
-  border-left: 2.5px solid var(--accent-ochre);
+  background: #F3EAD9;
+  padding: 0.72rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid rgba(90, 68, 49, 0.1);
 }
 
 .mini-note p {
-  margin: 0 0 0.2rem;
+  margin: 0 0 0.35rem;
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 0.88rem;
+  font-size: 0.93rem;
+  line-height: 1.42;
+  color: #2C221A;
+  overflow-wrap: anywhere;
 }
 
 .mini-note span {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: #6E5F52;
+  font-size: 0.7rem;
+  color: #726254;
 }
 
 /* ==========================================================================
@@ -3829,14 +3983,74 @@
     padding: 1.15rem 1.05rem;
   }
 
-  /* Room Door Postcard & Guestbook */
+  /* Room Door Postcard & Guestbook — dead-center compact floating card on smartphones */
+  .postcard-backdrop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(3.6rem, calc(var(--safe-top) + 3.2rem)) 0.85rem max(3.6rem, calc(var(--safe-bottom) + 3.2rem));
+  }
+
   .postcard-modal {
-    padding: 1.05rem 1rem 1.25rem;
+    width: min(91vw, 356px);
+    max-height: min(67dvh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 0;
+    padding: 0.95rem 0.95rem 1.05rem;
+    border-radius: 14px;
   }
 
   .postcard-grid {
-    grid-template-columns: 1fr;
-    gap: 1.1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+
+  .postcard-left,
+  .postcard-right {
+    min-width: 0;
+  }
+
+  .postcard-left h2 {
+    margin: 0 0 0.38rem;
+    font-size: 1.38rem;
+  }
+
+  .postcard-bio {
+    margin: 0 0 0.58rem;
+    font-size: 0.81rem;
+    line-height: 1.42;
+  }
+
+  .postcard-langs {
+    margin: 0 0 0.58rem;
+    gap: 0.24rem 0.28rem;
+    font-size: 0.71rem;
+    flex-wrap: wrap;
+  }
+
+  .postcard-langs-label {
+    white-space: nowrap;
+  }
+
+  .postcard-lang-pills {
+    gap: 0.2rem;
+    flex-wrap: wrap;
+  }
+
+  .postcard-lang-pill {
+    padding: 0.08rem 0.36rem;
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+
+  .postcard-hallway-btn {
+    width: fit-content;
+    padding: 0.38rem 0.75rem;
+    min-height: 34px;
+    font-size: 0.76rem;
+    border-radius: 8px;
   }
 
   .postcard-divider {
@@ -3844,9 +4058,63 @@
     width: 100%;
   }
 
+  .postcard-section-head .mono-stamp {
+    font-size: 0.62rem;
+  }
+
+  .postcard-form {
+    margin-top: 0.45rem;
+    gap: 0.38rem;
+  }
+
+  .postcard-input-icon {
+    left: 0.62rem;
+  }
+
+  .postcard-form input {
+    padding: 0.34rem 0.62rem 0.34rem 1.9rem;
+    min-height: 34px;
+    font-size: 0.82rem;
+    border-radius: 8px;
+  }
+
+  .postcard-form textarea {
+    padding: 0.38rem 0.62rem;
+    min-height: 52px;
+    height: 54px;
+    max-height: 74px;
+    font-size: 0.82rem;
+    border-radius: 8px;
+    line-height: 1.35;
+  }
+
+  .postcard-submit-btn {
+    padding: 0.46rem 0.85rem;
+    min-height: 38px;
+    font-size: 0.84rem;
+    border-radius: 8px;
+  }
+
   .postcard-notes-list {
+    margin-top: 0.6rem;
+    gap: 0.45rem;
     max-height: none;
     overflow-y: visible;
+  }
+
+  .mini-note {
+    padding: 0.46rem 0.64rem;
+    border-radius: 8px;
+  }
+
+  .mini-note p {
+    margin: 0 0 0.16rem;
+    font-size: 0.78rem;
+    line-height: 1.32;
+  }
+
+  .mini-note span {
+    font-size: 0.6rem;
   }
 }
 
@@ -4121,31 +4389,11 @@
 
   .door-stage {
     flex-direction: row;
-    gap: 1.5rem;
+    gap: 1.75rem;
   }
 
-  .door-frame {
-    width: 165px;
-    height: 262px;
-  }
-
-  .door-panel-top {
-    height: 100px;
-  }
-
-  .door-panel-bottom {
-    height: 86px;
-  }
-
-  .door-plate {
-    top: 34px;
-    padding: 4px 10px;
-  }
-
-  .door-sticky-note {
-    top: 90px;
-    left: 14px;
-    font-size: 0.64rem;
+  .door-scene {
+    width: clamp(168px, 44dvh, 215px);
   }
 }
 
