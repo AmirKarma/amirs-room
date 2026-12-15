@@ -80,7 +80,7 @@ export function createGiftCabinet() {
   }
 
   function finish(color: string, roughness: number, map?: THREE.Texture, metalness = 0) {
-    const material = new THREE.MeshStandardMaterial({ color, roughness, map, metalness });
+    const material = new THREE.MeshStandardMaterial({ color, roughness, metalness, ...(map ? { map } : {}) });
     materials.push(material);
     return material;
   }
@@ -188,7 +188,12 @@ export function createGiftCabinet() {
   envelope.position.set(envelopeX, envelopeY + .007, .057);
   envelope.rotation.set(-.19, -.055, -.065);
   root.add(envelope);
-  part(envelope, [.47, .308, .023], [0, .164, -.012], paperEdge, .009);
+  // Envelope rear pocket wall (z: -0.014 .. -0.006), leaving a physical slot for the letter sheet at z = -0.001
+  part(envelope, [.47, .308, .008], [0, .164, -.010], paperEdge, .003);
+  // Subtle interior pocket lining visible once the flap opens
+  const innerLiningGeo = new THREE.PlaneGeometry(.446, .286);
+  geometries.push(innerLiningGeo);
+  mesh(envelope, innerLiningGeo, finish('#d8c19e', .98), [0, .164, -.005], false);
   const envelopeFace = paperTexture(448, 288, ctx => {
     ctx.strokeStyle = '#a48a6f';
     ctx.lineWidth = 2;
@@ -200,20 +205,40 @@ export function createGiftCabinet() {
     ctx.font = '32px "Bradley Hand", "Segoe Print", cursive';
     ctx.fillText('For you', 224, 242);
   });
-  const faceGeometry = new THREE.PlaneGeometry(.451, .289);
+  const faceGeometry = new THREE.PlaneGeometry(.454, .292);
   geometries.push(faceGeometry);
-  const face = mesh(envelope, faceGeometry, finish('#fff9ec', .96, envelopeFace), [0, .165, .005], false);
+  const face = mesh(envelope, faceGeometry, finish('#fff9ec', .96, envelopeFace), [0, .164, .004], false);
   face.userData.hotspot = 'gift-letter';
 
+  // Letter sheet tucked physically INSIDE the envelope pocket (between back z=-0.005 and front z=+0.004)
+  const letterTexture = paperTexture(384, 256, ctx => {
+    ctx.fillStyle = '#5a4636';
+    ctx.font = 'italic 22px Georgia, serif';
+    ctx.fillText('Little Things from You', 34, 54);
+    ctx.strokeStyle = '#9a846888';
+    ctx.lineWidth = 2;
+    for (let line = 0; line < 5; line++) {
+      const y = 92 + line * 28;
+      ctx.beginPath();
+      ctx.moveTo(34, y);
+      ctx.lineTo(line === 4 ? 235 : 342, y);
+      ctx.stroke();
+    }
+  });
   const lift = new THREE.Group();
-  lift.position.set(0, .166, -.003);
+  lift.position.set(0, .154, -.001);
   envelope.add(lift);
-  part(lift, [.371, .247, .008], [0, 0, 0], finish('#f3e6cf', .97), .004);
+  const letterSheetGeo = new THREE.BoxGeometry(.396, .248, .0035);
+  geometries.push(letterSheetGeo);
+  const letterSheet = mesh(lift, letterSheetGeo, finish('#faf2e1', .96, letterTexture), [0, 0, 0], false);
+  letterSheet.userData.hotspot = 'gift-letter';
+
+  // Top flap hinged flush at the top edge of the envelope pocket (z = +0.005)
   const flap = new THREE.Group();
-  flap.position.set(0, .311, .016);
+  flap.position.set(0, .310, .005);
   envelope.add(flap);
   const flapShape = new THREE.Shape();
-  flapShape.moveTo(-.225, 0); flapShape.lineTo(.225, 0); flapShape.lineTo(.025, -.138);
+  flapShape.moveTo(-.227, 0); flapShape.lineTo(.227, 0); flapShape.lineTo(.025, -.138);
   flapShape.quadraticCurveTo(0, -.155, -.025, -.138); flapShape.closePath();
   const flapGeometry = new THREE.ShapeGeometry(flapShape);
   geometries.push(flapGeometry);
@@ -223,7 +248,9 @@ export function createGiftCabinet() {
   const sealGeometry = new THREE.CylinderGeometry(.035, .039, .01, 15);
   const sealRing = new THREE.TorusGeometry(.022, .0016, 6, 20);
   geometries.push(sealGeometry, sealRing);
-  mesh(flap, sealGeometry, finish('#874b40', .77), [0, -.128, .006], false).rotation.x = Math.PI / 2;
+  const sealMesh = mesh(flap, sealGeometry, finish('#874b40', .77), [0, -.128, .006], false);
+  sealMesh.rotation.x = Math.PI / 2;
+  sealMesh.userData.hotspot = 'gift-letter';
   mesh(flap, sealRing, finish('#b67761', .81), [0, -.128, .012], false);
 
   const waitingCard = new THREE.Group();
@@ -244,7 +271,8 @@ export function createGiftCabinet() {
   part(waitingCard, [.52, .382, .017], [0, .193, -.011], paperEdge, .005);
   const cardGeometry = new THREE.PlaneGeometry(.505, .367);
   geometries.push(cardGeometry);
-  mesh(waitingCard, cardGeometry, finish('#fff9ed', .96, cardTexture), [0, .193, 0], false);
+  const cardFaceMat = finish('#fff9ed', .96, cardTexture);
+  mesh(waitingCard, cardGeometry, cardFaceMat, [0, .193, 0], false);
 
   const contactTexture = paintedTexture(96, 96, ctx => {
     const shade = ctx.createRadialGradient(48, 48, 4, 48, 48, 48);
@@ -273,19 +301,27 @@ export function createGiftCabinet() {
     envelopePoint: new THREE.Vector3(envelopeX, envelopeY + .164, .075),
     worldAt(local: THREE.Vector3) { return root.localToWorld(world.copy(local)).clone(); },
     setOpen(amount: number) {
-      // Leave space for the plant and floor lamp beside the existing cabinet.
-      doors[0].rotation.y = -1.13 * amount;
-      doors[1].rotation.y = 1.43 * amount;
-      shadedBack.emissiveIntensity = .42 * amount;
+      // Swing both doors wide open without clipping the floor lamp on the right
+      doors[0].rotation.y = -1.68 * amount;
+      doors[1].rotation.y = 1.48 * amount;
+      shadedBack.emissiveIntensity = .82 * amount;
+      // Warm interior shelf-light bounce on the card and letter so text is effortlessly readable even at midnight
+      cardFaceMat.emissive.set('#f5dfb8');
+      cardFaceMat.emissiveIntensity = .32 * amount;
+      letterSheet.material.emissive.set('#f5dfb8');
+      letterSheet.material.emissiveIntensity = .34 * amount;
     },
     setLetter(amount: number, highlighted: boolean) {
-      const liftAmount = THREE.MathUtils.smoothstep(amount, .22, 1);
-      envelope.position.y = envelopeY + .007 + .029 * amount;
-      flap.rotation.x = -2.65 * THREE.MathUtils.smoothstep(amount, 0, .76);
-      lift.position.y = .166 + .197 * liftAmount;
-      lift.position.z = -.003 - .031 * liftAmount;
-      face.material.emissive.set(highlighted ? '#a48658' : '#000000');
-      face.material.emissiveIntensity = highlighted ? .19 : 0;
+      const flapOpen = THREE.MathUtils.smoothstep(amount, 0, .55);
+      const liftAmount = THREE.MathUtils.smoothstep(amount, .32, 1);
+      envelope.position.y = envelopeY + .007 + .018 * amount;
+      // Swing flap forward -> up -> all the way over (-3.32 rad = -190deg) so it rests cleanly BEHIND the open pocket
+      flap.rotation.x = -3.32 * flapOpen;
+      // Slide handwritten letter cleanly upward out of the pocket in front of the opened flap
+      lift.position.y = .154 + .235 * liftAmount;
+      lift.position.z = -.001 + .007 * liftAmount;
+      face.material.emissive.set(highlighted ? '#c8a66e' : '#f5dfb8');
+      face.material.emissiveIntensity = highlighted ? .46 : .28;
     },
     setWaiting(visible: boolean) { waitingCard.visible = cardShadow.visible = visible; },
     dispose() {

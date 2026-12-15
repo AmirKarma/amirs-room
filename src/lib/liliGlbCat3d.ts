@@ -572,7 +572,7 @@ export function createLiliGlbCat3d(
     const resting = anim.state === 'sleep' || anim.state === 'settle_sleep';
     // Keep preserved interactive props (treat bowl, yarn ball, affection heart) synced on fallback.group!
     group.children.forEach((child) => {
-      if (child === bodyGroup) return;
+      if (child === bodyGroup || child.name === 'lili-hit-box') return;
       if (child instanceof THREE.Group) {
         // treat bowl
         child.visible = action === 'feed' && !resting;

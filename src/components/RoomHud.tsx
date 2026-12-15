@@ -22,16 +22,18 @@ interface RoomHudProps {
   onSelectTime: (phase: TimePhase) => void;
   onToggleDecember: () => void;
   onToggleMusic: () => void;
-  onNavigateObject: (id: HotspotId) => void;
+  onNavigateObject: (id: HotspotId | 'monitor' | 'cabinet') => void;
 }
 
-const INDEX_ITEMS: { id: HotspotId; label: string; hint: string; side: RoomViewMode }[] = [
+const INDEX_ITEMS: { id: HotspotId | 'monitor' | 'cabinet'; label: string; hint: string; side: RoomViewMode }[] = [
   { id: 'diary', label: 'Diary · My Thoughts', hint: 'فارسی / DE / EN notebook', side: 'sanctuary' },
   { id: 'photos', label: 'Photo Wall · My Memories', hint: '6 pinned prints to flip', side: 'sanctuary' },
+  { id: 'monitor', label: 'Desk Monitor · Connect', hint: 'LinkedIn, Instagram & links', side: 'sanctuary' },
   { id: 'telescope', label: 'Telescope · My Curiosity', hint: 'Stars & big questions', side: 'sanctuary' },
   { id: 'window', label: 'Window · Frankfurt Sky', hint: 'Shift time of day', side: 'sanctuary' },
   { id: 'turntable', label: 'Turntable · My Soundtrack', hint: 'Analog deck & stories', side: 'cinema' },
   { id: 'tv', label: 'TV · My Cinema', hint: 'Live TV · Letterboxd & Bingers', side: 'cinema' },
+  { id: 'cabinet', label: 'Wooden Cabinet · Gifts', hint: 'Letter & keepsakes shelf', side: 'sanctuary' },
   { id: 'lili', label: 'Zuckerwatte · My Roommate', hint: 'Pet, feed, or play', side: 'sanctuary' },
   { id: 'door', label: 'Room Door · Guestbook', hint: 'About Amir & notes', side: 'cinema' },
 ];

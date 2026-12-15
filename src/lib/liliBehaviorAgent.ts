@@ -305,6 +305,9 @@ export class LiliBehaviorAgent {
   }
 
   public getStatusLine(anim?: LiliAnimationStateMachine): string {
+    if (this._lastInteractionAction === 'pet') return 'Purring softly against your hand.';
+    if (this._lastInteractionAction === 'feed') return 'Munching happily from the terracotta bowl.';
+    if (this._lastInteractionAction === 'play') return 'Batting playfully at the ochre yarn ball.';
     switch (this.activity) {
       case 'sleeping':
         if (this.aligningToRest || anim?.state === 'settle_sleep') return 'Getting comfortable.';
@@ -410,6 +413,12 @@ export class LiliBehaviorAgent {
         if (this._stepPhase === 'walk' || this._stepPhase === 'turn') {
           this._groundSpeed = 0;
           anim.setWalkSpeed(0);
+        }
+        if ((interactionAction === 'play' || interactionAction === 'feed') && (this.activity === 'sleeping' || this.activity === 'lying')) {
+          this.activity = interactionAction === 'play' ? 'playing' : 'sitting_observing';
+          this.aligningToRest = false;
+          this.energy = Math.max(this.energy, 0.55);
+          this._activityTimer = Math.max(this._activityTimer, 10);
         }
         this._lastInteractionAction = interactionAction;
         return;

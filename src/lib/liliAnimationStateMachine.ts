@@ -326,10 +326,13 @@ export class LiliAnimationStateMachine {
   public setInteractionAction(action: LiliAction): void {
     if (this._action === action || this._state === 'jump') return;
     this._action = action;
-    if (this._state === 'sleep' || this._state === 'settle_sleep') return;
     if (action === 'feed' || action === 'play') {
-      this.setState('sit', { blendDuration: 0.45 });
-    } else if (action === 'pet' && this._state === 'walk') {
+      // Wake smoothly into sitting posture when the visitor explicitly feeds or plays with Zuckerwatte
+      this.setState('sit', { blendDuration: 0.48 });
+      return;
+    }
+    if (this._state === 'sleep' || this._state === 'settle_sleep') return;
+    if (action === 'pet' && this._state === 'walk') {
       this.setState('sit', { blendDuration: 0.45 });
     }
   }

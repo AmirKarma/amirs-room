@@ -502,7 +502,17 @@ export function App() {
     }
   });
 
-  const handleNavigateFromIndex = (id: HotspotId) => {
+  const handleNavigateFromIndex = (id: HotspotId | 'monitor' | 'cabinet') => {
+    if (id === 'monitor') {
+      closeLiliMenu();
+      window.dispatchEvent(new Event('amirs-room:open-monitor'));
+      return;
+    }
+    if (id === 'cabinet') {
+      closeLiliMenu();
+      window.dispatchEvent(new Event('amirs-room:open-cabinet'));
+      return;
+    }
     if (id === 'tv' || (effectiveRenderMode === '3d' && (id === 'diary' || id === 'telescope'))) {
       handleSelectObject(id);
       return;
@@ -585,7 +595,7 @@ export function App() {
     liliTimerRef.current = window.setTimeout(() => {
       setLiliAction('idle');
       liliTimerRef.current = null;
-    }, 3200);
+    }, 5200);
   };
 
   const handleMoveLili = (spot: LiliSpot) => {

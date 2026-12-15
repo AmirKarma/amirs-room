@@ -1149,18 +1149,44 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       wallNearGroup.add(knob);
     });
 
-    // Dedicated roomy Analog Turntable + Spinning Vinyl + Leaning Sleeves
+    // Dedicated roomy Analog Turntable + Spinning Vinyl + Warm Strobe Glow (clearly visible even at midnight!)
     const turntableGroup = new THREE.Group();
     wallNearGroup.add(turntableGroup);
-    const ttPlinth = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.085, 0.38, 3, 0.015), mCharcoal));
+    const ttPlinthMat = new THREE.MeshStandardMaterial({
+      color: '#7a563b',
+      roughness: 0.56,
+      metalness: 0.06,
+      emissive: '#3b2412',
+      emissiveIntensity: 0.22,
+    });
+    const ttPlinth = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.085, 0.38, 3, 0.015), ttPlinthMat));
     ttPlinth.position.set(rx(2.26), 0.67, rz(5.88));
     turntableGroup.add(ttPlinth);
 
+    // Brushed brass/champagne platter rim catching warm lamp & evening light
+    const platterRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.166, 0.169, 0.012, 28),
+      new THREE.MeshStandardMaterial({ color: '#c7ae82', roughness: 0.36, metalness: 0.62, emissive: '#594224', emissiveIntensity: 0.24 }),
+    );
+    platterRim.position.set(rx(2.23), 0.718, rz(5.88));
+    turntableGroup.add(platterRim);
+
+    // Warm glowing amber analog strobe / power indicator LED on front corner of plinth
+    const ttStrobeLed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.011, 10, 8),
+      new THREE.MeshStandardMaterial({ color: '#ffd08a', emissive: '#ffaa44', emissiveIntensity: 1.8, roughness: 0.2 }),
+    );
+    ttStrobeLed.position.set(rx(2.07), 0.714, rz(5.74));
+    turntableGroup.add(ttStrobeLed);
+
     const vinylGroup = new THREE.Group();
-    vinylGroup.position.set(rx(2.23), 0.725, rz(5.88));
-    const vinylDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.012, 28), new THREE.MeshStandardMaterial({ color: '#171514', roughness: 0.32 }));
-    const vinylLabel = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.054, 0.014, 18), mTerracotta);
-    const vinylGrooveMark = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.016, 0.008), new THREE.MeshStandardMaterial({ color: '#3E3833' }));
+    vinylGroup.position.set(rx(2.23), 0.728, rz(5.88));
+    const vinylDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.012, 28), new THREE.MeshStandardMaterial({ color: '#221f1d', roughness: 0.30, metalness: 0.12 }));
+    const vinylLabel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056, 0.056, 0.014, 18),
+      new THREE.MeshStandardMaterial({ color: '#c96544', emissive: '#6e2c18', emissiveIntensity: 0.34, roughness: 0.68 }),
+    );
+    const vinylGrooveMark = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.016, 0.008), new THREE.MeshStandardMaterial({ color: '#6b6056' }));
     vinylGrooveMark.position.x = 0.07;
     vinylGroup.add(vinylDisc, vinylLabel, vinylGrooveMark);
     turntableGroup.add(vinylGroup);
@@ -1406,6 +1432,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const liliGroup = lili.group;
     liliGroup.position.copy(liliAgent.worldPos);
     liliGroup.rotation.y = liliAgent.yaw;
+    // Always-visible lightweight hit collider so clicking/tapping Zuckerwatte works reliably even after the GLB replaces fallback meshes!
+    const liliHitBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.36, 0.56),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+    );
+    liliHitBox.name = 'lili-hit-box';
+    liliHitBox.position.set(0, 0.16, 0);
+    liliGroup.add(liliHitBox);
     roomRoot.add(liliGroup);
     tagHotspot(liliGroup, 'lili');
 
@@ -1911,12 +1945,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const h = container?.clientHeight || window.innerHeight;
       const aspect = w / h;
       const portrait = aspect < .85;
-      const fov = portrait ? 65 : 52;
+      const fov = portrait ? 58 : 48;
       const tangent = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
-      const horizontal = CABINET_VIEW.width / (2 * tangent * aspect * (portrait ? .81 : .76));
-      const vertical = CABINET_VIEW.height / (2 * tangent * .77);
-      const face = giftCabinet.worldAt(new THREE.Vector3(portrait ? -.11 : .04, CABINET_CENTER, .24));
-      const position = face.clone().add(new THREE.Vector3(-Math.max(horizontal, vertical), .38, portrait ? .72 : .78));
+      const horizontal = CABINET_VIEW.width / (2 * tangent * aspect * (portrait ? .88 : .86));
+      const vertical = CABINET_VIEW.height / (2 * tangent * (portrait ? .86 : .90));
+      const face = giftCabinet.worldAt(new THREE.Vector3(portrait ? -.02 : .06, CABINET_CENTER + .12, .22));
+      const position = face.clone().add(new THREE.Vector3(-Math.max(horizontal, vertical) * .92, .12, portrait ? .14 : .22));
       setCabinetLens(fov, duration);
       transitionTo(position, face, duration, false, true);
     }
@@ -2064,7 +2098,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const galleryEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.repeat && !event.defaultPrevented && gallery.engaged) { event.preventDefault(); closeGallery(); }
     };
+    const requestMonitor = () => monitorControl.current?.open();
+    const requestCabinet = () => cabinetControl.current?.open();
     window.addEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
+    window.addEventListener('amirs-room:open-monitor', requestMonitor);
+    window.addEventListener('amirs-room:open-cabinet', requestCabinet);
     window.addEventListener('keydown', galleryEscape, true);
 
     function focusTv(durationMs: number) {
@@ -2882,10 +2920,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         if (!camAnim.active && liliAgent.stationary &&
           framedLiliAt && framedLiliAt.distanceToSquared(liliAgent.worldPos) > .36) focusLili(reduced ? 0 : 780);
       }
-      liliVisitLight.intensity = viewingCat && (st.timePhase === 'midnight' || st.timePhase === 'twilight') ? .62 : 0;
-      if (liliVisitLight.intensity > 0) {
-        liliVisitLight.position.copy(liliAgent.worldPos).lerp(camera.position, .30);
-        liliVisitLight.position.y += .16;
+      // Reuse liliVisitLight (zero extra PointLights!) to warmly illuminate the open cabinet interior at dusk/night
+      const cabinetLit = cabinetPhase !== 'closed' && leafAmount > 0.02;
+      if (cabinetLit) {
+        liliVisitLight.color.set('#ffe4be');
+        liliVisitLight.distance = 2.6;
+        liliVisitLight.intensity = 1.45 * leafAmount;
+        liliVisitLight.position.copy(giftCabinet.worldAt(new THREE.Vector3(0, 1.85, .52)));
+      } else {
+        liliVisitLight.color.set('#f8dfc7');
+        liliVisitLight.distance = 1.65;
+        liliVisitLight.intensity = viewingCat && (st.timePhase === 'midnight' || st.timePhase === 'twilight') ? .62 : 0;
+        if (liliVisitLight.intensity > 0) {
+          liliVisitLight.position.copy(liliAgent.worldPos).lerp(camera.position, .30);
+          liliVisitLight.position.y += .16;
+        }
       }
 
       // Optimize skeletal GPU updates when Lili is outside the camera frustum without breaking logical state
@@ -3312,6 +3361,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       monitorControl.current = null;
       if (import.meta.env.DEV) delete (window as Window & { __roomMonitor?: unknown }).__roomMonitor;
       window.removeEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
+      window.removeEventListener('amirs-room:open-monitor', requestMonitor);
+      window.removeEventListener('amirs-room:open-cabinet', requestCabinet);
       window.removeEventListener('keydown', galleryEscape, true);
       galleryControl.current = null;
       window.removeEventListener('keydown', cabinetEscape);
