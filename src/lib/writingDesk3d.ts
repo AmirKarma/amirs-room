@@ -653,9 +653,6 @@ export function createWritingDesk3d() {
   led.position.set(0.258, -0.168, 0.013);
   displayTilt.add(led);
 
-  const screenGlow = new THREE.PointLight('#d5d4a2', 0, .68, 2);
-  screenGlow.position.set(0, -.044, .145);
-  displayTilt.add(screenGlow);
   monitorGroup.add(displayTilt);
   desk.add(monitorGroup);
 
@@ -874,7 +871,6 @@ export function createWritingDesk3d() {
       update(power: number, projected: boolean) {
         screenMesh.material = projected ? displayCutout : mMonitorScreen;
         mMonitorScreen.emissiveIntensity = power * .34;
-        screenGlow.intensity = power * .115;
         led.material.color.setRGB(.061 + power * .64, .066 + power * .48, .056 + power * .22);
       },
     },

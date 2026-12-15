@@ -862,7 +862,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         steps.forEach((step) => step());
       }
     };
-    let lastExteriorKey = `${stateRef.current.timePhase}:${stateRef.current.isDecember}`;
     paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember, false);
 
     const plants = createIndoorPlants3d();
@@ -1286,11 +1285,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     tvPowerButton.userData.hotspot = 'tv-power';
     tvGroup.add(tvPowerButton);
     interactiveMeshes.push(tvPowerButton);
-
-    const tvAmbilight = new THREE.PointLight('#ffc194', 0, 1, 2);
-    tvAmbilight.position.set(rx(3.26), 1.21, rz(6.15));
-    tvGroup.add(tvAmbilight);
-
 
     // Wide Floating Shelf above TV + Curated Books + Pothos + Spider-Man
     wallNearGroup.add(booksGallery.tvShelfGroup);
@@ -2613,9 +2607,18 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     let lastTvTapeTitle: string | null | undefined = undefined;
     let lastLiliSpot: LiliSpot | null = null;
     let lastPhaseRendered: TimePhase | null = null;
+    let lastExtPhase: TimePhase = stateRef.current.timePhase;
+    let lastExtDec: boolean = stateRef.current.isDecember;
     let lastFrameMs = performance.now();
     let lastScheduleMs = lastFrameMs;
     const camOffset = new THREE.Vector3();
+    const cabinetLightScratch = new THREE.Vector3();
+    const lastCamPos = new THREE.Vector3().copy(camera.position);
+    const lastCamQuat = new THREE.Quaternion().copy(camera.quaternion);
+    const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+    const hoverScaleEntries = Object.entries(hoverScaleTargets).filter(
+      (entry): entry is [HotspotId, THREE.Object3D] => Boolean(entry[1]),
+    );
     const startMs = performance.now();
 
     const renderSingleFrame = (immediate = false) => {
@@ -2751,7 +2754,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const tvInterval = qualityMonitor.getProfile().tvIntervalSec;
       if (st.tvPowered !== lastTvPowered) {
         tvCanvasMat.emissiveIntensity = st.tvPowered ? .78 : 0;
-        tvAmbilight.intensity = st.tvPowered ? .23 : 0;
         tvPowerMaterial.color.set(st.tvPowered ? '#f5cb91' : '#64605c');
       }
       const useCutout = Boolean(st.tvPowered && st.trailerLiveInRoom && wallNearGroup.visible && st.tvVisit !== 'open');
@@ -2797,10 +2799,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         lastTvDraw = t;
       }
 
-      const exteriorKey = `${st.timePhase}:${st.isDecember}`;
-      if (exteriorKey !== lastExteriorKey) {
+      if (st.timePhase !== lastExtPhase || st.isDecember !== lastExtDec) {
         paintExteriorLayers(st.timePhase, st.isDecember, true);
-        lastExteriorKey = exteriorKey;
+        lastExtPhase = st.timePhase;
+        lastExtDec = st.isDecember;
       }
       // Spread exterior canvas repaints across frames (1 layer per frame) to avoid 1-second hitching
       if (exteriorQueue.length > 0 && !camAnim.active) {
@@ -2940,13 +2942,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       // Subtle damped hover/focus scale breath on discrete interactive 3D objects
       const activeHover = hoveredIdRef.current;
-      (Object.keys(hoverScaleTargets) as HotspotId[]).forEach((hid) => {
-        const obj = hoverScaleTargets[hid];
-        if (!obj) return;
+      for (let i = 0; i < hoverScaleEntries.length; i++) {
+        const [hid, obj] = hoverScaleEntries[i];
         const goalScale = activeHover === hid && !reduced ? 1.022 : 1.0;
-        const s = obj.scale.x + (goalScale - obj.scale.x) * Math.min(1, dt * 7);
-        obj.scale.setScalar(s);
-      });
+        if (Math.abs(goalScale - obj.scale.x) > 0.0002) {
+          const s = obj.scale.x + (goalScale - obj.scale.x) * Math.min(1, dt * 7);
+          obj.scale.setScalar(s);
+        }
+      }
 
       // If the visitor explicitly clicked a spot button inside Lili's popover, command real walking & jumping!
       if (st.liliSpot !== lastCommandedSpot) {
@@ -3011,7 +3014,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         liliVisitLight.color.set('#ffe4be');
         liliVisitLight.distance = 2.6;
         liliVisitLight.intensity = 1.45 * leafAmount;
-        liliVisitLight.position.copy(giftCabinet.worldAt(new THREE.Vector3(0, 1.85, .52)));
+        liliVisitLight.position.copy(giftCabinet.worldAt(cabinetLightScratch.set(0, 1.85, .52)));
       } else {
         liliVisitLight.color.set('#f8dfc7');
         liliVisitLight.distance = 1.65;
@@ -3093,7 +3096,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (telescopeLocked && container) {
         const width = Math.max(1, container.clientWidth);
         const height = Math.max(1, container.clientHeight);
-        const compactDevice = width < 768 || window.matchMedia('(pointer: coarse)').matches;
+        const compactDevice = width < 768 || isCoarsePointer;
         // On phones, let the camera zoom finish smoothly before constructing & compiling the telescope world
         if (!compactDevice || telescopeInside) requestTelescopeWorld();
         if (telescopeWorld) {
@@ -3298,18 +3301,32 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       rafId = requestAnimationFrame(animate);
       const snap = needsImmediateSnap;
       const now = performance.now();
-      const navigating = camAnim.active || activePointers.size > 0;
-      if (!snap) {
+      const camMoving =
+        camera.position.distanceToSquared(lastCamPos) > 1e-6 ||
+        Math.abs(camera.quaternion.dot(lastCamQuat)) < 0.999999;
+      const navigating = camAnim.active || activePointers.size > 0 || camMoving;
+      const highMotion =
+        navigating ||
+        collectible.active ||
+        Boolean(afterNotebookDraw) ||
+        cabinetPhase !== 'closed' ||
+        notebookOpenProgress !== notebookCover.to ||
+        stateRef.current.zoomTarget === 'telescope';
+
+      // Smart GPU governor: up to 60 fps during any interaction/motion (capped on 120Hz displays),
+      // calm 30 fps when the room is resting idle — cuts continuous GPU/CPU/battery load by 50-75%!
+      const minIntervalMs = highMotion ? 15 : 32;
+      if (!snap && now - lastFrameMs < minIntervalMs) return;
+
+      if (!snap && highMotion) {
         const updated = qualityMonitor.recordFrame(now - lastScheduleMs, navigating);
         if (updated) applyGraphics(updated);
       }
       lastScheduleMs = now;
-      // Preserve input responsiveness during camera moves. On the lowest tier,
-      // use the available idle GPU time for consistent ~30 fps instead.
-      if (!snap && !navigating && !collectible.active && !afterNotebookDraw && qualityMonitor.getProfile().tier === 'low'
-          && now - lastFrameMs < 30) return;
       needsImmediateSnap = false;
       renderSingleFrame(snap);
+      lastCamPos.copy(camera.position);
+      lastCamQuat.copy(camera.quaternion);
     };
 
     const startLoop = () => {

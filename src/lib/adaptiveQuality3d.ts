@@ -23,10 +23,10 @@ function profileFor(tier: QualityTier): QualityProfile {
   if (tier === 'high') {
     return {
       tier,
-      pixelRatio: Math.min(dpr, safari ? 1.5 : 2),
-      shadowMapSize: safari ? 1024 : 2048,
+      pixelRatio: Math.min(dpr, 1.5),
+      shadowMapSize: 1024,
       maxAnisotropy: safari ? 2 : 4,
-      tvIntervalSec: .032,
+      tvIntervalSec: .036,
     };
   }
   if (tier === 'balanced') {
