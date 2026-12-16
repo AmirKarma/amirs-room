@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeStaticGroup3d } from './mergeStaticGroup3d';
 import { createNotebook3d } from './notebook3d';
 
 /**
@@ -859,6 +860,17 @@ export function createWritingDesk3d() {
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
   }
+
+  // Batch static desk frame, monitor stand, keyboard base, mug & pen cup by shared material (~20 fewer draw calls!)
+  mergeStaticGroup3d(desk, {
+    exclude: [
+      notebook.group,
+      monitorGroup,
+      bookStack,
+      ...steamWisps.map((s) => s.mesh),
+    ],
+    onGeometry: trackGeo,
+  });
 
   return {
     desk,

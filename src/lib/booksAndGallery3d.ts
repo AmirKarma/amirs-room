@@ -2,6 +2,7 @@ import { printRect, type GalleryPrint } from '../features/memories/types';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeStaticGroup3d } from './mergeStaticGroup3d';
 import {
   BOOKCASE_ROWS,
   CHIMNEY_SHELVES,
@@ -962,6 +963,14 @@ export function createBooksAndGallery3d(
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
+  }
+
+  // Batch static wooden shelves, sides & backs per unit by shared material (~18 fewer draw calls!)
+  for (const unit of [chimneyShelvesGroup, bookcaseGroup, tvShelfGroup]) {
+    mergeStaticGroup3d(unit, {
+      exclude: bookMeshes,
+      onGeometry: trackGeo,
+    });
   }
 
   return {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStaticGroup3d } from './mergeStaticGroup3d';
 
 /**
  * Handcrafted Interior-Design Lighting Fixtures for Amir's Room (3D)
@@ -964,6 +965,11 @@ export function createLightingFixtures3d() {
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((tx) => tx.dispose());
+  }
+
+  // Batch static meshes per lighting fixture by shared material to cut ~30+ WebGL draw calls!
+  for (const fixture of [lanternGroup, floorLamp, deskLamp, wallSconce, bookcaseLamp]) {
+    mergeStaticGroup3d(fixture, { onGeometry: trackGeo });
   }
 
   return {

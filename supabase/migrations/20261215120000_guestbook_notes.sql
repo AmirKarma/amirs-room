@@ -13,6 +13,7 @@ alter table public.guestbook_notes enable row level security;
 revoke all on public.guestbook_notes from anon, authenticated;
 grant select, insert (author, message) on public.guestbook_notes to anon, authenticated;
 grant delete on public.guestbook_notes to authenticated;
+grant select, insert, delete on public.guestbook_notes to service_role;
 
 create policy guestbook_notes_read on public.guestbook_notes
   for select to anon, authenticated

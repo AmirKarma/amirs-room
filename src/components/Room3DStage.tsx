@@ -40,6 +40,7 @@ import {
 } from '../lib/notebookApproach';
 import { createBooksAndGallery3d } from '../lib/booksAndGallery3d';
 import { createLiliGlbCat3d } from '../lib/liliGlbCat3d';
+import { mergeStaticGroup3d } from '../lib/mergeStaticGroup3d';
 import { LiliBehaviorAgent, type LiliBehaviorSnapshot } from '../lib/liliBehaviorAgent';
 import { createLiliPettingInput } from '../lib/liliPettingInput';
 import { LiliSpatialAudio } from '../lib/liliSpatialAudio';
@@ -185,9 +186,9 @@ function getHotspotWorldPos(id: HotspotId, liliSpot: LiliSpot, liveLiliPos?: THR
   }
 }
 
-function easeOutCubic(t: number): number {
+function easeInOutQuintic(t: number): number {
   const u = Math.max(0, Math.min(1, t));
-  return 1 - Math.pow(1 - u, 3);
+  return u * u * u * (u * (u * 6 - 15) + 10);
 }
 
 function rx(x: number) {
@@ -576,10 +577,27 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       toPos: initFit.pos.clone(),
       fromTarget: initFit.target.clone(),
       toTarget: initFit.target.clone(),
+      fromSpherical: new THREE.Spherical(),
+      toSpherical: new THREE.Spherical(),
+      deltaTheta: 0,
+      useSpherical: false,
       startMs: 0,
       durationMs: 380,
       tvArc: 0,
       television: false,
+    };
+    const camSphericalScratch = new THREE.Spherical();
+    const camOffsetScratch = new THREE.Vector3();
+
+    const syncControlsWithoutKick = () => {
+      const savedPos = camera.position.clone();
+      const savedTarget = controls.target.clone();
+      const prevDamp = controls.enableDamping;
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = prevDamp;
+      camera.position.copy(savedPos);
+      controls.target.copy(savedTarget);
     };
 
     const stopGlide = () => {
@@ -1383,6 +1401,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       dChair.add(l);
     });
     dChair.add(dcSeat, dcBack, dcThrow);
+    mergeStaticGroup3d(dChair);
     roomRoot.add(dChair);
 
     // ================= 7. BRASS & IVORY TELESCOPE (OWN WIDE SUNLIT SPOTLIGHT) =================
@@ -1793,6 +1812,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         controls.minDistance = liliPreviousMin;
         liliPreviousMin = undefined;
       }
+      // Flush any residual OrbitControls inertia before starting a programmatic glide
+      syncControlsWithoutKick();
+
       camAnim.television = television || gallery;
       camAnim.tvArc = television && Math.max(camera.position.z, pos.z) > tvScreen.position.z
         ? (camera.position.x + pos.x < 0 ? -1 : 1) * 1.65 : 0;
@@ -1800,16 +1822,35 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         camera.position.copy(pos);
         controls.target.copy(target);
         camAnim.active = false;
-        if (stateRef.current.tvVisit === 'idle' && !gallery) controls.update();
-        else camera.lookAt(target);
+        camAnim.useSpherical = false;
+        if (stateRef.current.tvVisit === 'idle' && !gallery) syncControlsWithoutKick();
+        camera.lookAt(target);
         return;
       }
       camAnim.fromPos.copy(camera.position);
       camAnim.toPos.copy(pos);
       camAnim.fromTarget.copy(controls.target);
       camAnim.toTarget.copy(target);
+
+      // For wide room orbits (e.g. Sanctuary <-> Cinema), interpolate in spherical coordinates
+      // so the camera glides smoothly AROUND the room instead of diving straight through the center!
+      const fromOff = camOffsetScratch.copy(camera.position).sub(controls.target);
+      camAnim.fromSpherical.setFromVector3(fromOff);
+      const toOff = pos.clone().sub(target);
+      camAnim.toSpherical.setFromVector3(toOff);
+      let dTheta = camAnim.toSpherical.theta - camAnim.fromSpherical.theta;
+      while (dTheta > Math.PI) dTheta -= Math.PI * 2;
+      while (dTheta < -Math.PI) dTheta += Math.PI * 2;
+      camAnim.deltaTheta = dTheta;
+      camAnim.useSpherical =
+        !television &&
+        !gallery &&
+        Math.abs(dTheta) > 0.55 &&
+        camAnim.fromSpherical.radius > 2.2 &&
+        camAnim.toSpherical.radius > 2.2;
+
       camAnim.startMs = performance.now();
-      camAnim.durationMs = durationMs;
+      camAnim.durationMs = camAnim.useSpherical ? Math.max(durationMs, 920) : durationMs;
       camAnim.active = true;
     };
 
@@ -2656,18 +2697,29 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
 
       const notebookApproaching = st.notebookVisit === 'approach';
-      // Smooth cubic ease-out camera transition (natural, consistent across 60Hz & 120Hz!)
+      // Smooth C2 quintic S-curve camera transition (zero start/end jolt, spherical arc for wide orbits!)
+      let camAnimJustFinished = false;
       if (camAnim.active) {
         const progress = (nowMs - camAnim.startMs) / camAnim.durationMs;
         if ((immediate && !notebookApproaching) || reduced || camAnim.durationMs <= 16 || progress >= 1) {
           camera.position.copy(camAnim.toPos);
           controls.target.copy(camAnim.toTarget);
           camAnim.active = false;
+          camAnim.useSpherical = false;
+          camAnimJustFinished = true;
         } else {
-          const eased = camAnim.television ? progress * progress * (3 - 2 * progress) : easeOutCubic(progress);
-          camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, eased);
-          if (camAnim.tvArc) camera.position.x += Math.sin(Math.PI * eased) * camAnim.tvArc;
+          const eased = easeInOutQuintic(progress);
           controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, eased);
+          if (camAnim.useSpherical) {
+            camSphericalScratch.radius = THREE.MathUtils.lerp(camAnim.fromSpherical.radius, camAnim.toSpherical.radius, eased);
+            camSphericalScratch.phi = THREE.MathUtils.lerp(camAnim.fromSpherical.phi, camAnim.toSpherical.phi, eased);
+            camSphericalScratch.theta = camAnim.fromSpherical.theta + camAnim.deltaTheta * eased;
+            camOffsetScratch.setFromSpherical(camSphericalScratch);
+            camera.position.copy(controls.target).add(camOffsetScratch);
+          } else {
+            camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, eased);
+            if (camAnim.tvArc) camera.position.x += Math.sin(Math.PI * eased) * camAnim.tvArc;
+          }
         }
       }
       const galleryArrival = camAnim.active ? undefined : gallery.arrive();
@@ -2675,20 +2727,24 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const tvLocked = telescopeLocked || st.tvVisit !== 'idle' || st.notebookVisit !== 'idle' || gallery.engaged || cabinetPhase !== 'closed' || monitorPhase !== 'idle' || libraryPhase !== 'idle';
       if (tvLocked) {
         if (controls.enabled) {
-          // Flush pending orbit damping without changing the saved camera.
-          const position = camera.position.clone();
-          const target = controls.target.clone();
-          controls.enableDamping = false;
-          controls.update();
-          controls.enableDamping = true;
-          camera.position.copy(position);
-          controls.target.copy(target);
+          syncControlsWithoutKick();
         }
         controls.enabled = false;
         camera.lookAt(controls.target);
       } else {
         controls.enabled = true;
-        controls.update();
+        if (camAnim.active) {
+          // Never let OrbitControls fight an active programmatic glide
+          camera.lookAt(controls.target);
+        } else if (camAnimJustFinished) {
+          // Hand off seamlessly to OrbitControls with zero residual velocity kick
+          syncControlsWithoutKick();
+          camera.lookAt(controls.target);
+        } else {
+          // Frame-rate-independent damping so orbit/zoom feel is identically silky at 30, 60 & 120 Hz
+          controls.dampingFactor = 1 - Math.exp(-7.5 * dt);
+          controls.update();
+        }
       }
 
       if (galleryArrival?.destination === 'room') restoreRoomFocus(galleryArrival.origin.focus);
