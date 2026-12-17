@@ -1,21 +1,21 @@
-/* Editorial botanical field-note card for Amir's indoor plants */
+/* Simple, compact editorial plant card (name + story only) */
 .plant-story-card {
   position: absolute;
   z-index: 26;
-  bottom: max(5.5rem, calc(4.8rem + var(--safe-bottom, 0px)));
-  width: min(374px, calc(100vw - 2rem));
-  padding: 16px 18px 15px;
-  border-radius: 14px;
-  background: rgba(246, 240, 228, 0.96);
+  bottom: max(5.4rem, calc(4.8rem + var(--safe-bottom, 0px)));
+  width: min(332px, calc(100vw - 2rem));
+  padding: 14px 16px 15px;
+  border-radius: 13px;
+  background: rgba(246, 240, 228, 0.95);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #2b241e;
-  border: 1px solid rgba(132, 114, 92, 0.34);
+  border: 1px solid rgba(132, 114, 92, 0.32);
   box-shadow:
-    0 16px 38px rgba(20, 14, 10, 0.28),
+    0 14px 32px rgba(20, 14, 10, 0.24),
     inset 0 1px 0 rgba(255, 252, 245, 0.85);
   font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-  animation: plantCardIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: plantCardIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .plant-story-card--left {
@@ -29,7 +29,7 @@
 @keyframes plantCardIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.985);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -37,99 +37,34 @@
   }
 }
 
-.plant-story-card__header {
+.plant-story-card__head {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.plant-story-card__emblem {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 11px;
-  background: var(--plant-accent-soft, rgba(75, 112, 66, 0.12));
-  border: 1px solid rgba(75, 112, 66, 0.22);
-  display: grid;
-  place-items: center;
-  animation: plantSprigRustle 640ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: 50% 85%;
-}
-
-@keyframes plantSprigRustle {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-  20% {
-    transform: rotate(-9deg) scale(1.06);
-  }
-  44% {
-    transform: rotate(7deg) scale(1.03);
-  }
-  68% {
-    transform: rotate(-3.5deg) scale(1.01);
-  }
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-}
-
-.plant-card__sprig {
-  width: 34px;
-  height: 34px;
-  display: block;
-}
-
-.plant-story-card__titles {
-  min-width: 0;
-  flex: 1;
-}
-
-.plant-story-card__spot {
-  margin: 0;
-  font: 500 10px/1.3 var(--font-mono, ui-monospace, monospace);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: #776857;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .plant-story-card__name {
-  margin: 2px 0 0;
-  font-size: 1.42rem;
-  line-height: 1.12;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.28rem;
+  line-height: 1.15;
   font-weight: 500;
   color: #231c16;
-  letter-spacing: -0.01em;
 }
 
-.plant-story-card__species {
-  margin: 3px 0 0;
-  font-size: 0.82rem;
-  line-height: 1.32;
-  color: var(--plant-accent, #42663b);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
-  row-gap: 1px;
-}
-
-.plant-story-card__latin {
-  font-style: italic;
-  color: #6b5e50;
-}
-
-.plant-story-card__latin::before {
-  content: '·';
-  font-style: normal;
-  color: rgba(107, 94, 80, 0.5);
-  margin-right: 6px;
+.plant-story-card__fa {
+  font-size: 1.02rem;
+  color: #6a5b4c;
+  font-weight: 400;
 }
 
 .plant-story-card__close {
-  width: 34px;
-  height: 34px;
-  margin: -4px -6px 0 0;
+  width: 30px;
+  height: 30px;
+  margin: -4px -6px -4px 0;
   border-radius: 999px;
   display: grid;
   place-items: center;
@@ -145,55 +80,13 @@
 }
 
 .plant-story-card__story {
-  margin: 12px 0 0;
-  font-size: 0.96rem;
-  line-height: 1.56;
+  margin: 8px 0 0;
+  font-size: 0.93rem;
+  line-height: 1.54;
   color: #312922;
 }
 
-.plant-story-card__footer {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(114, 96, 76, 0.18);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.plant-story-card__note {
-  margin: 0;
-  font: 400 11.5px/1.4 var(--font-sans, sans-serif);
-  color: #6d5f51;
-  flex: 1;
-}
-
-.plant-story-card__rustle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: var(--plant-accent-soft, rgba(75, 112, 66, 0.12));
-  border: 1px solid rgba(75, 112, 66, 0.28);
-  color: var(--plant-accent, #42663b);
-  font: 500 11px/1 var(--font-mono, ui-monospace, monospace);
-  letter-spacing: 0.03em;
-  flex-shrink: 0;
-  transition: background 150ms ease, transform 140ms ease, border-color 150ms ease;
-}
-
-.plant-story-card__rustle:hover,
-.plant-story-card__rustle:focus-visible {
-  background: rgba(75, 112, 66, 0.22);
-  border-color: rgba(75, 112, 66, 0.48);
-}
-
-.plant-story-card__rustle:active {
-  transform: scale(0.96);
-}
-
+/* Mobile: ultra-compact card positioned away from the clicked plant so the animation stays 100% visible */
 @media (max-width: 720px) {
   .plant-story-card,
   .plant-story-card--left,
@@ -201,44 +94,52 @@
     left: 50%;
     right: auto;
     transform: translateX(-50%);
-    bottom: calc(var(--safe-bottom, 0px) + 7.85rem);
-    width: min(370px, calc(100vw - 1.5rem));
-    max-height: calc(100dvh - 13.5rem);
-    overflow-y: auto;
-    padding: 14px 15px 13px;
-    animation: plantCardInMobile 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    width: min(336px, calc(100vw - 1.4rem));
+    padding: 11px 13px 12px;
+    border-radius: 12px;
+    animation: plantCardInMobile 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .plant-story-card--m-top {
+    top: calc(var(--safe-top, 0px) + 4.35rem);
+    bottom: auto;
+  }
+
+  .plant-story-card--m-bottom {
+    top: auto;
+    bottom: calc(var(--safe-bottom, 0px) + 7.75rem);
+  }
+
+  .plant-story-card__name {
+    font-size: 1.08rem;
+  }
+
+  .plant-story-card__fa {
+    font-size: 0.92rem;
   }
 
   .plant-story-card__story {
-    font-size: 0.91rem;
-    line-height: 1.5;
+    margin-top: 5px;
+    font-size: 0.82rem;
+    line-height: 1.44;
   }
 
   .plant-story-card__close {
-    width: 38px;
-    height: 38px;
-  }
-
-  .plant-story-card__rustle {
-    min-height: 36px;
-    padding: 6px 12px;
+    width: 32px;
+    height: 32px;
   }
 }
 
 @media (max-height: 480px) {
-  .plant-story-card,
-  .plant-story-card--left,
-  .plant-story-card--right {
-    bottom: calc(var(--safe-bottom, 0px) + 4.25rem);
-    max-height: calc(100dvh - 8.2rem);
-    overflow-y: auto;
+  .plant-story-card--m-bottom {
+    bottom: calc(var(--safe-bottom, 0px) + 4.1rem);
   }
 }
 
 @keyframes plantCardInMobile {
   from {
     opacity: 0;
-    transform: translate(-50%, 10px);
+    transform: translate(-50%, 6px);
   }
   to {
     opacity: 1;
@@ -247,8 +148,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plant-story-card,
-  .plant-story-card__emblem {
+  .plant-story-card {
     animation: none;
   }
 }

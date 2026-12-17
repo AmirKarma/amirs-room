@@ -7,24 +7,20 @@ import {
   isPlantId,
 } from '../src/features/plants/catalog.ts';
 
-test('room plants catalog defines all 3 indoor plants with complete stories', () => {
+test('room plants catalog defines Azizam, Amir, and Nam-Nam with personal stories', () => {
   assert.deepEqual(PLANT_IDS, ['plant-ficus', 'plant-pothos', 'plant-eucalyptus']);
+  assert.equal(getRoomPlant('plant-ficus').name, 'Azizam');
+  assert.equal(getRoomPlant('plant-eucalyptus').name, 'Amir');
+  assert.equal(getRoomPlant('plant-pothos').name, 'Nam-Nam');
 
-  const names = new Set();
   for (const id of PLANT_IDS) {
     assert.equal(isPlantId(id), true);
     const plant = getRoomPlant(id);
-    assert.equal(plant.id, id);
     assert.equal(plant, ROOM_PLANTS[id]);
     assert.ok(plant.name.trim().length > 0);
-    assert.ok(plant.commonName.trim().length > 0);
-    assert.ok(plant.latinName.trim().length > 0);
-    assert.ok(plant.spot.trim().length > 0);
-    assert.ok(plant.story.trim().length >= 60);
-    assert.ok(plant.note.trim().length >= 15);
-    names.add(plant.name);
+    assert.ok(plant.persianName.trim().length > 0);
+    assert.ok(plant.story.trim().length >= 80);
   }
-  assert.equal(names.size, 3);
 });
 
 test('isPlantId rejects non-plant hotspot identifiers', () => {

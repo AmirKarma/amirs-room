@@ -264,7 +264,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf' | PlantId; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
-  const [activePlant, setActivePlant] = useState<{ id: PlantId; align: 'left' | 'right'; nonce: number } | null>(null);
+  const [activePlant, setActivePlant] = useState<{ id: PlantId; align: 'left' | 'right'; mobilePlacement: 'top' | 'bottom' } | null>(null);
   const activePlantRef = useRef<PlantId | null>(null);
   activePlantRef.current = activePlant?.id ?? null;
   const [isReady, setIsReady] = useState(false);
@@ -1622,7 +1622,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const pt = projectPlant(id);
       const rect = renderer.domElement.getBoundingClientRect();
       const align: 'left' | 'right' = pt && rect.width > 0 && pt.x > rect.left + rect.width * 0.5 ? 'left' : 'right';
-      setActivePlant((prev) => ({ id, align, nonce: (prev?.nonce ?? 0) + 1 }));
+      const mobilePlacement: 'top' | 'bottom' = pt && rect.height > 0 && pt.y > rect.top + rect.height * 0.48 ? 'top' : 'bottom';
+      setActivePlant({ id, align, mobilePlacement });
     };
 
     lighting.lanternGroup.position.set(rx(2.96), 2.68, rz(3.05));
@@ -4154,7 +4155,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
                 className="room-3d-a11y-btn"
                 onClick={() => loopControlRef.current?.activatePlant(plantId)}
               >
-                {plant.name} — {plant.commonName}
+                {plant.name}
               </button>
             );
           })}
@@ -4272,8 +4273,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         <PlantStoryCard
           plant={getRoomPlant(activePlant.id)}
           align={activePlant.align}
-          rustleNonce={activePlant.nonce}
-          onRustle={() => loopControlRef.current?.activatePlant(activePlant.id)}
+          mobilePlacement={activePlant.mobilePlacement}
           onClose={() => setActivePlant(null)}
         />
       )}
