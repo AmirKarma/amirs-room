@@ -7,6 +7,7 @@ import { ZuckerwatteHeadSupport } from './zuckerwatteHeadSupport';
 import { ZuckerwattePawContact } from './zuckerwattePawContact';
 import { ZuckerwattePivot } from './zuckerwattePivot';
 import { ZuckerwatteWalkContact } from './zuckerwatteWalkContact';
+import { upgradeZuckerwatteMaterials, type CatMaterialHandles } from './zuckerwatteRealism';
 
 /**
  * Handcrafted 3D Lili — Artist-Sculpted & Rigged GLB Edition.
@@ -24,7 +25,11 @@ export function createLiliGlbCat3d(
   mOchre: THREE.Material,
   supportHeight?: (x: number, z: number) => number | undefined,
   precompile?: (object: THREE.Object3D) => Promise<void>,
-): LiliCat3d & { loadDetailedModel: () => void } {
+): LiliCat3d & {
+  loadDetailedModel: () => void;
+  setHunterGlow: (amount: number) => void;
+  getHeadWorld: (out: THREE.Vector3) => THREE.Vector3;
+} {
   // Keep the procedural cat visible until the detailed model has loaded and posed.
   const fallback = createLiliCat3d(mTerracotta, mWalnut, mOchre);
   const group = fallback.group;
@@ -74,6 +79,7 @@ export function createLiliGlbCat3d(
   const pawHeights = new Float32Array(4);
   let modelContainer: THREE.Group | null = null;
   let headSupport: ZuckerwatteHeadSupport | undefined;
+  let materialHandles: CatMaterialHandles | undefined;
 
   const normBoneName = (name: string) => name.replace(/\./g, '');
 
@@ -443,23 +449,11 @@ export function createLiliGlbCat3d(
             obj.receiveShadow = true;
             obj.frustumCulled = false;
             obj.userData.hotspot = 'lili';
-
-            // Fine-tune materials in Three.js for soft, warm matte coherence with Amir's Room
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach((m) => {
-              if (m instanceof THREE.MeshStandardMaterial) {
-                if (m.name === 'Lili_Coat' || m.name === 'Lili_InnerEar' || m.name === 'Lili_Eyelid') {
-                  m.roughness = 0.93;
-                  m.metalness = 0.0;
-                  m.envMapIntensity = 0.35;
-                } else if (m.name === 'Lili_Eye_Iris' || m.name === 'Lili_Eye_Pupil') {
-                  m.roughness = 0.28;
-                  m.metalness = 0.0;
-                }
-              }
-            });
           }
         });
+
+        // Upgrade GLB materials into velvety micro-fur, damp pink nose & glassy amber clearcoat eyes!
+        materialHandles = upgradeZuckerwatteMaterials(sceneRoot);
 
         // Orient raw FBX-rest-pose cat upright (+X forward, +Y up, paws down toward -Y!)
         // Verified visually: raw rest pose after rotateY(+PI/2) has paws at +X, head at +Y, tail at -Y.
@@ -545,9 +539,13 @@ export function createLiliGlbCat3d(
 
         const revealGlb = () => {
           if (disposed) return;
-          // Swap smoothly: hide procedural fallback meshes (keeping interactive bowl/yarn/heart!), show GLB Lili!
+          // Swap smoothly: hide procedural fallback meshes AND legacy primitive props (replaced by artisan props/FX!)
           bodyGroup.children.forEach((child) => {
             if (child !== glbRoot) child.visible = false;
+          });
+          group.children.forEach((child) => {
+            if (child === bodyGroup || child.name === 'lili-hit-box' || child.name === 'zuckerwatte-props-local') return;
+            child.visible = false;
           });
           glbRoot.visible = true;
           glbReady = true;
@@ -578,34 +576,12 @@ export function createLiliGlbCat3d(
     const pose = anim.update(dt, reduced);
     if (!updateRig) return;
     applyGlbPose(pose, dt);
-
-    const resting = anim.state === 'sleep' || anim.state === 'settle_sleep';
-    // Keep preserved interactive props (treat bowl, yarn ball, affection heart) synced on fallback.group!
-    group.children.forEach((child) => {
-      if (child === bodyGroup || child.name === 'lili-hit-box') return;
-      if (child instanceof THREE.Group) {
-        // treat bowl
-        child.visible = action === 'feed' && !resting;
-      } else if (child instanceof THREE.Mesh) {
-        if (child.material === mOchre) {
-          child.visible = action === 'play' && !resting;
-          if (child.visible) {
-            child.position.z = 0.05 + (reduced ? 0 : Math.sin(t * 2.1) * 0.05);
-          }
-        } else {
-          // affection heart
-          child.visible = action === 'pet';
-          if (child.visible) {
-            child.position.y = 0.36 + (reduced ? 0 : Math.sin(t * 1.8) * 0.022);
-          }
-        }
-      }
-    });
   };
 
   const dispose = () => {
     disposed = true;
     authoredWalk?.mixer.stopAllAction();
+    materialHandles?.dispose();
     releaseModel(glbRoot);
     glbRoot.removeFromParent();
     fallback.dispose();
@@ -621,6 +597,20 @@ export function createLiliGlbCat3d(
     tailSegments: fallback.tailSegments,
     anim,
     loadDetailedModel,
+    setHunterGlow(amount: number) {
+      materialHandles?.setHunterGlow(amount);
+    },
+    getHeadWorld(out: THREE.Vector3) {
+      const headBone = bones.get('head_018');
+      if (glbReady && headBone) {
+        headBone.getWorldPosition(out);
+        out.y += 0.075;
+        return out;
+      }
+      group.getWorldPosition(out);
+      out.y += 0.28;
+      return out;
+    },
     getPettingPoints(head, back) {
       const headBone = bones.get('head_018');
       const spineBone = bones.get(normBoneName('spine.01_012'));

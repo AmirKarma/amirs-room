@@ -401,6 +401,73 @@ class AnalogAudioEngine {
       // ignore
     }
   }
+
+  public playLeafRustle(kind: 'ficus' | 'pothos' | 'eucalyptus' = 'ficus') {
+    try {
+      const ctx = this.ensureContext();
+      const now = ctx.currentTime;
+      const duration = kind === 'ficus' ? 0.34 : kind === 'pothos' ? 0.28 : 0.24;
+
+      // Soft filtered noise burst shaped like leaves brushing past each other
+      const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+      const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let prev = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const flutter = 0.65 + 0.35 * Math.sin(t * Math.PI * (kind === 'eucalyptus' ? 9 : 6));
+        const white = Math.random() * 2 - 1;
+        prev = prev * 0.62 + white * 0.38;
+        data[i] = prev * flutter;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(kind === 'ficus' ? 1450 : kind === 'pothos' ? 2150 : 3050, now);
+      bp.frequency.exponentialRampToValueAtTime(
+        kind === 'ficus' ? 880 : kind === 'pothos' ? 1420 : 2100,
+        now + duration
+      );
+      bp.Q.value = kind === 'eucalyptus' ? 1.55 : 1.15;
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0005, now);
+      nGain.gain.linearRampToValueAtTime(kind === 'ficus' ? 0.14 : 0.11, now + 0.045);
+      nGain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.masterGain!);
+      noise.start(now);
+      noise.stop(now + duration + 0.03);
+
+      // Gentle woody/ceramic botanical harmonic (unique pitch per plant)
+      const notes =
+        kind === 'ficus'
+          ? [329.63, 440.0]
+          : kind === 'pothos'
+            ? [440.0, 587.33]
+            : [587.33, 783.99];
+      notes.forEach((freq, idx) => {
+        const start = now + idx * 0.065;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.042 : 0.028, start + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
+        osc.connect(g);
+        g.connect(this.masterGain!);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    } catch {
+      // ignore if AudioContext is locked
+    }
+  }
 }
 
 export const audioEngine = new AnalogAudioEngine();

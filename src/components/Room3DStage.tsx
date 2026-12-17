@@ -26,8 +26,23 @@ import type { LiliAnimState } from '../lib/liliAnimationStateMachine';
 import type { SleepPosture } from '../lib/zuckerwatteSleep';
 import { createCozyBed3d } from '../lib/cozyBed3d';
 import { createIndoorPlants3d } from '../lib/indoorPlants3d';
+import { createRoomDoor3d } from '../lib/roomDoor3d';
+import { audioEngine } from '../lib/audioEngine';
+import { getRoomPlant, isPlantId, PLANT_IDS, type PlantId } from '../features/plants/catalog';
+import { createPlantAnimator } from '../features/plants/plantAnimator';
+import { PlantStoryCard } from '../features/plants/PlantStoryCard';
+import {
+  deriveCatMood,
+  getTrickTimedThought,
+  pickCatThought,
+  type CatMoodSummary,
+  type CatThoughtCategory,
+  type CatTrickId,
+} from '../features/cat/catPersonality';
+import { createZuckerwattePropsAndFx } from '../features/cat/catPropsAndFx';
 import { createLightingFixtures3d } from '../lib/lightingFixtures3d';
 import { createWritingDesk3d } from '../lib/writingDesk3d';
+import { createOfficeChair3d } from '../lib/officeChair3d';
 import { NB_PAGE_D, NB_PAGE_W, NB_SPREAD_W } from '../lib/notebook3d';
 import {
   computePenScreenBounds,
@@ -41,7 +56,6 @@ import {
 } from '../lib/notebookApproach';
 import { createBooksAndGallery3d } from '../lib/booksAndGallery3d';
 import { createLiliGlbCat3d } from '../lib/liliGlbCat3d';
-import { mergeStaticGroup3d } from '../lib/mergeStaticGroup3d';
 import { LiliBehaviorAgent, type LiliBehaviorSnapshot } from '../lib/liliBehaviorAgent';
 import { createLiliPettingInput } from '../lib/liliPettingInput';
 import { LiliSpatialAudio } from '../lib/liliSpatialAudio';
@@ -75,7 +89,7 @@ import {
   createRugTexture,
   createWoodTexture,
 } from '../lib/textures3d';
-import { measureScreenQuad, screenTransform, tvViewingFrame, TV_APPROACH_MS, type ScreenQuad, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
+import { coverAffineScreenTransform, isGeckoEngine, measureScreenQuad, screenTransform, tvViewingFrame, TV_APPROACH_MS, type ScreenQuad, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
 import { renderTvCartoonFrame, tvCartoonClock, type TvChannel } from '../lib/tvCartoonCanvas';
 import {
   renderFarSkylineLayer,
@@ -113,8 +127,11 @@ interface Room3DStageProps {
   pageVisible: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
+  liliTrick?: CatTrickId | null;
   onSelectObject: (id: HotspotId) => void;
   onLiliStatus: (status: string) => void;
+  onLiliMood?: (mood: CatMoodSummary) => void;
+  onLiliAffection?: () => void;
   onLoadProgress?: (progress: number) => void;
 }
 
@@ -128,9 +145,9 @@ const LABELS: Record<HotspotId, { title: string; sub: string }> = {
   turntable: { title: 'My Soundtrack', sub: 'Analog turntable & liner notes' },
   tv: { title: 'My Cinema', sub: 'Live TV · Letterboxd & Bingers' },
   telescope: { title: 'My Curiosity', sub: 'Telescope · Look at the sky' },
-  lili: { title: 'Zuckerwatte', sub: 'Roommate · Pet, feed or play' },
-  spiderman: { title: 'Shelf collectible', sub: 'Above the television' },
-  door: { title: 'Room Door', sub: 'Guestbook & About Amir' },
+  lili: { title: 'Zuckerwatte', sub: 'Roommate · Pet, laser, tricks & boop' },
+  spiderman: { title: 'Spider-Man', sub: 'Shelf collectible · Click for a surprise' },
+  door: { title: 'Room Door · Guestbook', sub: 'Leave a note under the door & About Amir' },
 };
 
 const ALL_HOTSPOTS: HotspotId[] = [
@@ -183,6 +200,7 @@ function getHotspotWorldPos(id: HotspotId, liliSpot: LiliSpot, liveLiliPos?: THR
       if (liveLiliPos) return new THREE.Vector3(liveLiliPos.x, liveLiliPos.y + 0.22, liveLiliPos.z);
       if (liliSpot === 'bed') return new THREE.Vector3(rx(4.78), 0.88, rz(1.92));
       if (liliSpot === 'armchair') return new THREE.Vector3(rx(2.15), 0.82, rz(4.22));
+      if (liliSpot === 'rug') return new THREE.Vector3(rx(2.78), 0.28, rz(2.75));
       return new THREE.Vector3(rx(2.98), 1.18, rz(0.02));
   }
 }
@@ -234,15 +252,21 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   pageVisible,
   liliSpot,
   liliAction,
+  liliTrick = null,
   onSelectObject,
   onLiliStatus,
+  onLiliMood,
+  onLiliAffection,
   onLoadProgress,
 }) => {
   const onLoadProgressRef = useRef(onLoadProgress);
   onLoadProgressRef.current = onLoadProgress;
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf'; x: number; y: number } | null>(null);
+  const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf' | PlantId; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
+  const [activePlant, setActivePlant] = useState<{ id: PlantId; align: 'left' | 'right'; nonce: number } | null>(null);
+  const activePlantRef = useRef<PlantId | null>(null);
+  activePlantRef.current = activePlant?.id ?? null;
   const [isReady, setIsReady] = useState(false);
   const librarySettings = usePublicLibrary(true);
   const libraryEnabled = useRef(false);
@@ -259,8 +283,19 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   isActiveRef.current = isActive;
   const pageVisibleRef = useRef(pageVisible);
   pageVisibleRef.current = pageVisible;
-  const hoveredIdRef = useRef<HotspotId | 'bookshelf' | null>(null);
+  const hoveredIdRef = useRef<HotspotId | 'bookshelf' | PlantId | null>(null);
   const hoverTagRef = useRef<HTMLDivElement | null>(null);
+  const spideyBubbleRef = useRef<HTMLDivElement | null>(null);
+  const catThoughtRef = useRef<HTMLDivElement | null>(null);
+  const onLiliMoodRef = useRef(onLiliMood);
+  onLiliMoodRef.current = onLiliMood;
+  const onLiliAffectionRef = useRef(onLiliAffection);
+  onLiliAffectionRef.current = onLiliAffection;
+  const doorCueRef = useRef<HTMLButtonElement | null>(null);
+  const [doorVisited, setDoorVisited] = useState(false);
+  const doorVisitedRef = useRef(false);
+  doorVisitedRef.current = doorVisited;
+  const doorCueHoveredRef = useRef(false);
   const [galleryView, setGalleryView] = useState<number | 'wall' | null>(null);
   const [galleryArrived, setGalleryArrived] = useState(false);
   const [monitorVisit, setMonitorVisit] = useState<MonitorVisit>('idle');
@@ -329,6 +364,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     focusTelescope: (durationMs: number) => void;
     focusLili: (durationMs: number) => void;
     activateCollectible: () => void;
+    activatePlant: (id: PlantId) => void;
     projectTv: () => TvScreenProjection | null;
     focusNotebook: (durationMs: number) => void;
     projectNotebook: () => NotebookSpreadProjection | null;
@@ -336,6 +372,16 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     getCameraSnapshot: () => { pos: THREE.Vector3; target: THREE.Vector3 };
     projectHotspot: (id: HotspotId) => { x: number; y: number } | null;
   } | null>(null);
+
+  useEffect(() => {
+    if (hasOverlay || cabinetVisit || monitorVisit !== 'idle' || libraryVisit !== 'idle' || galleryView !== null) {
+      setActivePlant(null);
+    }
+  }, [hasOverlay, cabinetVisit, monitorVisit, libraryVisit, galleryView]);
+
+  useEffect(() => {
+    setActivePlant(null);
+  }, [viewMode]);
 
   const stateRef = useRef({
     viewMode,
@@ -356,6 +402,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     pageVisible,
     liliSpot,
     liliAction,
+    liliTrick,
   });
   stateRef.current = {
     viewMode,
@@ -376,6 +423,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     pageVisible,
     liliSpot,
     liliAction,
+    liliTrick,
   };
 
   const onSelectRef = useRef(onSelectObject);
@@ -648,6 +696,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         }
       });
     };
+    const tagPlantHotspot = (obj: THREE.Object3D, id: PlantId) => {
+      obj.userData.hotspot = id;
+      obj.traverse((child) => {
+        child.userData.hotspot = id;
+        if ((child as THREE.Mesh).isMesh && !interactiveMeshes.includes(child)) {
+          interactiveMeshes.push(child);
+        }
+      });
+    };
 
     const castRec = (mesh: THREE.Mesh, cast = true, receive = true) => {
       mesh.castShadow = cast;
@@ -884,6 +941,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     paintExteriorLayers(stateRef.current.timePhase, stateRef.current.isDecember, false);
 
     const plants = createIndoorPlants3d();
+    const plantAnimator = createPlantAnimator(plants);
     const lighting = createLightingFixtures3d();
 
     const sillBooksGroup = new THREE.Group();
@@ -935,6 +993,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     decemberGroup.add(snowPoints);
     windowGroup.add(decemberGroup);
     tagHotspot(windowGroup, 'window');
+    tagPlantHotspot(plants.sillVase, 'plant-eucalyptus');
 
     // ================= 3. LEFT CHIMNEY WALL: PHOTO WALL + 3 BOOK SHELVES + DOOR =================
     addWallPart(wallLeftGroup, CW - wallThick, 0, -wallThick, CW, H, CZ_END);
@@ -994,14 +1053,56 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     addWallPart(wallLeftGroup, -wallThick, 0, CHZ, 0, H, 5.18);
     addWallPart(wallLeftGroup, -wallThick, 2.4, 5.18, 0, H, D);
-    const doorGroup = new THREE.Group();
+    const roomDoor = createRoomDoor3d(rx, rz, mTrim, mBrass);
+    const doorGroup = roomDoor.group;
     wallLeftGroup.add(doorGroup);
-    addWallPart(doorGroup, -0.03, 0, 5.14, 0.05, 2.42, 6.12, mTrim);
-    addWallPart(doorGroup, 0.01, 0.02, 5.22, 0.06, 2.32, 6.04, new THREE.MeshStandardMaterial({ color: '#E8DFCE', roughness: 0.8 }));
-    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), mBrass);
-    handle.position.set(rx(0.08), 1.12, rz(5.32));
-    doorGroup.add(handle);
     tagHotspot(doorGroup, 'door');
+
+    const doorCueWorld = new THREE.Vector3(rx(0.14), 2.18, rz(5.63));
+    const doorCueScratch = new THREE.Vector3();
+    const syncDoorCue = () => {
+      const el = doorCueRef.current;
+      if (!el) return;
+      const st = stateRef.current;
+      const show =
+        !doorVisitedRef.current &&
+        wallLeftGroup.visible &&
+        !st.hasOverlay &&
+        st.tvVisit === 'idle' &&
+        st.notebookVisit === 'idle' &&
+        cabinetPhase === 'closed' &&
+        libraryPhase === 'idle' &&
+        monitorPhase === 'idle' &&
+        !gallery.engaged &&
+        !activePlantRef.current &&
+        !collectible.active;
+      if (!show) {
+        el.hidden = true;
+        return;
+      }
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        el.hidden = true;
+        return;
+      }
+      camera.updateMatrixWorld();
+      doorCueScratch.copy(doorCueWorld).project(camera);
+      if (doorCueScratch.z > 1 || doorCueScratch.z < -1) {
+        el.hidden = true;
+        return;
+      }
+      const x = rect.left + (doorCueScratch.x * 0.5 + 0.5) * rect.width;
+      const y = rect.top + (-doorCueScratch.y * 0.5 + 0.5) * rect.height;
+      const marginX = 76;
+      const topBound = 76;
+      const bottomBound = window.innerHeight - 110;
+      if (x < marginX || x > window.innerWidth - marginX || y < topBound || y > bottomBound) {
+        el.hidden = true;
+        return;
+      }
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      el.hidden = false;
+    };
 
     // Handcrafted Gallery Wall & Curated Bookshelves (chimney wall, tall bookcase & TV floating shelf)
     const booksGallery = createBooksAndGallery3d(rx, rz, CW);
@@ -1311,6 +1412,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     wallNearGroup.add(booksGallery.tvShelfGroup);
     plants.shelfPlant.position.set(rx(2.24), 2.09, rz(6.04));
     wallNearGroup.add(plants.shelfPlant);
+    tagPlantHotspot(plants.shelfPlant, 'plant-pothos');
 
     const collectible = createShelfAcrobat(
       new THREE.Vector3(rx(2.64), 2.088, rz(6.04)),
@@ -1335,9 +1437,43 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
     };
 
+    const spideyHeadScratch = new THREE.Vector3();
+    let lastSpideyQuip: string | null = null;
+    const syncSpideyBubble = () => {
+      const bubble = spideyBubbleRef.current;
+      if (!bubble) return;
+      const quip = collectible.active && !stateRef.current.hasOverlay ? collectible.quip : null;
+      if (quip !== lastSpideyQuip) {
+        lastSpideyQuip = quip;
+        bubble.textContent = quip ?? '';
+      }
+      if (!quip) {
+        bubble.hidden = true;
+        return;
+      }
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        bubble.hidden = true;
+        return;
+      }
+      camera.updateMatrixWorld();
+      collectible.headWorld(spideyHeadScratch).project(camera);
+      if (spideyHeadScratch.z > 1 || spideyHeadScratch.z < -1) {
+        bubble.hidden = true;
+        return;
+      }
+      const rawX = rect.left + (spideyHeadScratch.x * 0.5 + 0.5) * rect.width;
+      const rawY = rect.top + (-spideyHeadScratch.y * 0.5 + 0.5) * rect.height - 26;
+      const clampedX = Math.max(115, Math.min(window.innerWidth - 115, rawX));
+      const clampedY = Math.max(58, Math.min(window.innerHeight - 90, rawY));
+      bubble.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      bubble.hidden = false;
+    };
+
     const stopCollectible = () => {
       if (!collectible.active) return;
       collectible.reset();
+      syncSpideyBubble();
       renderer.shadowMap.needsUpdate = true;
       setCollectiblePlaying(false);
     };
@@ -1389,24 +1525,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     });
     writingDesk.monitor.group.traverse(object => { object.userData.hotspot = 'desk-monitor'; });
 
-    const dChair = new THREE.Group();
+    const officeChair = createOfficeChair3d();
+    const dChair = officeChair.group;
     dChair.position.set(rx(1.66), 0, rz(1.24));
     dChair.rotation.y = 0.22;
-    const dcSeat = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.095, 0.46, 3, 0.04), mVelvet));
-    dcSeat.position.y = 0.44;
-    const dcBack = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.46, 0.095, 3, 0.04), mVelvet));
-    dcBack.position.set(0, 0.73, 0.19);
-    const dcThrow = castRec(new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.25, 0.14, 3, 0.03), mOchre));
-    dcThrow.position.set(0.06, 0.85, 0.19);
-    [
-      [-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17],
-    ].forEach(([cx, cz]) => {
-      const l = castRec(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.015, 0.44, 8), mWalnut));
-      l.position.set(cx, 0.22, cz);
-      dChair.add(l);
-    });
-    dChair.add(dcSeat, dcBack, dcThrow);
-    mergeStaticGroup3d(dChair);
     roomRoot.add(dChair);
 
     // ================= 7. BRASS & IVORY TELESCOPE (OWN WIDE SUNLIT SPOTLIGHT) =================
@@ -1471,6 +1593,37 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     plants.floorPlant.position.set(rx(4.56), 0, rz(2.9));
     roomRoot.add(plants.floorPlant);
+    tagPlantHotspot(plants.floorPlant, 'plant-ficus');
+
+    const plantProjScratch = new THREE.Vector3();
+    const getPlantWorldPos = (id: PlantId): THREE.Vector3 => {
+      if (id === 'plant-ficus') return new THREE.Vector3(rx(4.56), 0.54, rz(2.9));
+      if (id === 'plant-pothos') return new THREE.Vector3(rx(2.24), 2.02, rz(6.0));
+      return new THREE.Vector3(rx(2.7), 1.15, rz(-0.02));
+    };
+    const projectPlant = (id: PlantId): { x: number; y: number } | null => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      camera.updateMatrixWorld();
+      plantProjScratch.copy(getPlantWorldPos(id)).project(camera);
+      if (plantProjScratch.z > 1 || plantProjScratch.z < -1) return null;
+      return {
+        x: rect.left + (plantProjScratch.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-plantProjScratch.y * 0.5 + 0.5) * rect.height,
+      };
+    };
+    const activatePlant = (id: PlantId) => {
+      const current = stateRef.current;
+      if (current.hasOverlay || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
+      if (id === 'plant-pothos' && !wallNearGroup.visible) return;
+      if (id === 'plant-eucalyptus' && !wallFarGroup.visible) return;
+      plantAnimator.trigger(id, current.reducedMotion);
+      audioEngine.playLeafRustle(getRoomPlant(id).kind);
+      const pt = projectPlant(id);
+      const rect = renderer.domElement.getBoundingClientRect();
+      const align: 'left' | 'right' = pt && rect.width > 0 && pt.x > rect.left + rect.width * 0.5 ? 'left' : 'right';
+      setActivePlant((prev) => ({ id, align, nonce: (prev?.nonce ?? 0) + 1 }));
+    };
 
     lighting.lanternGroup.position.set(rx(2.96), 2.68, rz(3.05));
     roomRoot.add(lighting.lanternGroup);
@@ -1527,6 +1680,91 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     roomRoot.add(liliGroup);
     tagHotspot(liliGroup, 'lili');
 
+    const catFx = createZuckerwattePropsAndFx();
+    liliGroup.add(catFx.localGroup);
+    roomRoot.add(catFx.worldGroup);
+
+    // Live interactive red laser target + cat thought cloud state
+    const laserSurfaces: THREE.Object3D[] = [floorTop, rugMesh, cozyBed.bed, lounge.chair, lounge.stool];
+    const laserRay = new THREE.Raycaster();
+    const laserNdc = new THREE.Vector2();
+    const laserTargetWorld = new THREE.Vector3(rx(2.78), 0.02, rz(2.75));
+    let laserUserMovedAt = 0;
+    const catHeadScratch = new THREE.Vector3();
+    let catThoughtText: string | null = null;
+    let catThoughtUntil = 0;
+    let catThoughtSeed = 0;
+    let lastRenderedCatThought: string | null = null;
+    let lastMoodKey = '';
+    let lastLiliActionSeen: LiliAction = 'idle';
+    let lastLiliTrickSeen: CatTrickId | null = null;
+    let feedCrunchTimer = 0;
+    let sneezeSoundPlayed = false;
+    let greebleSparkPlayed = false;
+    let spideyNoticedThisSwing = false;
+
+    const showCatThought = (text: string, durationMs = 3600) => {
+      catThoughtText = text;
+      catThoughtUntil = performance.now() + durationMs;
+    };
+    const showCatThoughtCategory = (category: CatThoughtCategory, durationMs = 3600) => {
+      catThoughtSeed += 1;
+      showCatThought(pickCatThought(category, catThoughtSeed), durationMs);
+    };
+    const triggerCatBoop = () => {
+      lili.anim.triggerBoop();
+      catFx.triggerExclaim();
+      liliVoice.prepare();
+      if (catThoughtSeed % 3 === 2) liliVoice.playSneeze();
+      else liliVoice.playChirp();
+      showCatThoughtCategory('boop', 3400);
+      onLiliAffectionRef.current?.();
+    };
+    const syncCatThoughtBubble = (nowMs: number) => {
+      const bubble = catThoughtRef.current;
+      if (!bubble) return;
+      const activeText =
+        !stateRef.current.hasOverlay && catThoughtText && nowMs < catThoughtUntil
+          ? catThoughtText
+          : null;
+      if (activeText !== lastRenderedCatThought) {
+        lastRenderedCatThought = activeText;
+        bubble.textContent = activeText ?? '';
+      }
+      if (!activeText) {
+        bubble.hidden = true;
+        return;
+      }
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        bubble.hidden = true;
+        return;
+      }
+      camera.updateMatrixWorld();
+      lili.getHeadWorld(catHeadScratch).project(camera);
+      if (catHeadScratch.z > 1 || catHeadScratch.z < -1) {
+        bubble.hidden = true;
+        return;
+      }
+      const rawX = rect.left + (catHeadScratch.x * 0.5 + 0.5) * rect.width;
+      const rawY = rect.top + (-catHeadScratch.y * 0.5 + 0.5) * rect.height - 24;
+      const clampedX = Math.max(116, Math.min(window.innerWidth - 116, rawX));
+      const clampedY = Math.max(66, Math.min(window.innerHeight - 190, rawY));
+      bubble.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      bubble.hidden = false;
+    };
+    const updateLaserFromClient = (clientX: number, clientY: number) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      laserNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+      laserRay.setFromCamera(laserNdc, camera);
+      const hits = laserRay.intersectObjects(laserSurfaces, true);
+      if (!hits.length) return false;
+      laserTargetWorld.copy(hits[0].point);
+      laserUserMovedAt = performance.now();
+      return true;
+    };
+
     const liliVoice = new LiliSpatialAudio();
     const liliAudioPosition = new THREE.Vector3();
     const liliAudioBack = new THREE.Vector3();
@@ -1557,7 +1795,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       },
       stroke: (contact, yaw, pitch) => {
         liliVoice.prepare();
+        const prevTemp = liliAgent.social.temperament;
+        const wasAttentive = liliAgent.social.restingWithVisitor;
         liliAgent.social.stroke(contact, yaw, pitch, liliAgent.getSocialContext(lili.anim));
+        if (liliAgent.social.temperament === 'overstimulated' && prevTemp !== 'overstimulated') {
+          showCatThoughtCategory('overstimulated', 3600);
+        } else if (!wasAttentive && liliAgent.social.restingWithVisitor) {
+          showCatThoughtCategory('pet', 3400);
+          onLiliAffectionRef.current?.();
+        }
       },
     });
 
@@ -1640,7 +1886,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lili: liliGroup,
     };
 
-    const getHitHotspot = (clientX: number, clientY: number): HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf' | null => {
+    const getHitHotspot = (clientX: number, clientY: number): HotspotId | PlantId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf' | null => {
       hitFrame = undefined;
       hitGiftId = undefined;
       if (stateRef.current.hasOverlay) return null;
@@ -1667,7 +1913,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         if (visible && hotspot) {
           hitFrame = hit.object.userData.gallerySlot as number | undefined;
           hitGiftId = hit.object.userData.giftId as string | undefined;
-          return hotspot as HotspotId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf';
+          return hotspot as HotspotId | PlantId | 'tv-power' | 'gift-cabinet' | 'gift-miniature' | 'gift-placed' | 'gift-letter' | 'desk-monitor' | 'bookshelf';
         }
       }
       return null;
@@ -1675,6 +1921,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     let lastHoverRaycastMs = 0;
     const handlePointerMove = (e: PointerEvent) => {
+      if (stateRef.current.liliAction === 'laser' && !stateRef.current.hasOverlay) {
+        if (e.pointerType !== 'touch' || activePointers.size === 1) {
+          updateLaserFromClient(e.clientX, e.clientY);
+        }
+      }
       // Never leave sticky hover labels on touchscreens or while orbiting/dragging
       if (e.pointerType === 'touch' || activePointers.size > 0 || stateRef.current.hasOverlay) {
         if (hoveredIdRef.current) {
@@ -1750,6 +2001,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const tapTolerance = e.pointerType === 'touch' ? 16 : 7;
       if (moved > tapTolerance || heldMs > 520 || recentlyWheeled || stateRef.current.hasOverlay) return;
 
+      if (stateRef.current.liliAction === 'laser') {
+        if (updateLaserFromClient(e.clientX, e.clientY)) {
+          liliVoice.playEkEk();
+          showCatThoughtCategory('laser_chase', 2600);
+          return;
+        }
+      }
+
       const hit = getHitHotspot(e.clientX, e.clientY);
       if (monitorPhase !== 'idle' || gallery.state.phase === 'returning') return;
       if (libraryPhase !== 'idle') {
@@ -1775,6 +2034,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (hit) {
         hoveredIdRef.current = null;
         setHoveredInfo(null);
+        if (isPlantId(hit)) {
+          activatePlant(hit);
+          return;
+        }
+        if (activePlantRef.current) setActivePlant(null);
         if (hit === 'photos') galleryControl.current?.open(gallery.engaged ? hitFrame : undefined);
         else if (gallery.engaged) return;
         else if (hit === 'tv-power') onToggleTvPower();
@@ -1783,7 +2047,15 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         else if (hit === 'bookshelf') openLibrary();
         else if (hit === 'gift-placed') setPlacedGift(hitGiftId ? placedEntries.get(hitGiftId) : undefined);
         else if (hit === 'spiderman') activateCollectible();
-        else onSelectRef.current(hit);
+        else if (hit === 'lili' && stateRef.current.zoomTarget === 'lili') {
+          triggerCatBoop();
+        }
+        else {
+          if (hit === 'door') setDoorVisited(true);
+          onSelectRef.current(hit);
+        }
+      } else if (activePlantRef.current) {
+        setActivePlant(null);
       }
     };
 
@@ -1935,7 +2207,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const monitorLastProjection = {
       position: new THREE.Vector3(Infinity, Infinity, Infinity),
       orientation: new THREE.Quaternion(),
-      width: 0, height: 0, fov: 0, transform: '',
+      width: 0, height: 0, fov: 0, affine: false, transform: '',
     };
 
     function frameMonitor(duration: number) {
@@ -1987,14 +2259,17 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const width = container?.clientWidth ?? 0;
       const height = container?.clientHeight ?? 0;
       if (!width || !height || (monitorPhase === 'idle' && !monitorPowerRef.current)) return '';
+      const useAffine = monitorPhase === 'open' || isGeckoEngine();
       const cached = monitorLastProjection;
       if (cached.position.equals(camera.position) && cached.orientation.equals(camera.quaternion)
-          && cached.width === width && cached.height === height && cached.fov === camera.fov) return cached.transform;
+          && cached.width === width && cached.height === height && cached.fov === camera.fov
+          && cached.affine === useAffine) return cached.transform;
       cached.position.copy(camera.position);
       cached.orientation.copy(camera.quaternion);
       cached.width = width;
       cached.height = height;
       cached.fov = camera.fov;
+      cached.affine = useAffine;
       cached.transform = '';
       monitorScreen.updateWorldMatrix(true, false);
       camera.updateMatrixWorld();
@@ -2011,7 +2286,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const quad = points as unknown as ScreenQuad;
       const metrics = measureScreenQuad(quad);
       if (!metrics.windingPositive || metrics.minWidthPx < 10) return '';
-      const transform = screenTransform(quad, monitorBounds);
+      const transform = (useAffine ? coverAffineScreenTransform : screenTransform)(quad, monitorBounds);
       cached.transform = transform === 'none' ? '' : transform;
       return cached.transform;
     }
@@ -2550,7 +2825,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       lili.getPettingPoints(head, back);
       if (head.distanceTo(body) < .5) focus.lerp(head, .22);
       const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-      const distance = Math.max(.94, (low ? .55 : .47) / (2 * tangent * camera.aspect * .76));
+      const distance = Math.max(1.08, (low ? .58 : .52) / (2 * tangent * camera.aspect * .74));
       const heading = Math.atan2(-body.z, -body.x);
       let best = Infinity;
       let position = focus.clone().add(new THREE.Vector3(distance, .6, 0));
@@ -2573,8 +2848,8 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       liliPreviousMin ??= controls.minDistance;
       controls.minDistance = .64;
       framedLiliAt = body.clone();
-      // Reserve the bottom of the portrait for visitor controls.
-      if (portrait) focus.y -= distance * tangent * .23;
+      // Reserve the bottom of the frame for Zuckerwatte's companion dock so her paws & props stay clear!
+      focus.y -= distance * tangent * (portrait ? .24 : .18);
       transitionTo(position, focus, durationMs);
     }
 
@@ -2994,18 +3269,22 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         lastPhaseRendered = st.timePhase;
       }
 
-      // Calm slow ambient sway (pauses cleanly when reduced motion or hidden)
+      // Calm slow ambient sway & interactive botanical spring animations
       if (!reduced) {
         lighting.lanternGroup.rotation.z = Math.sin(t * 0.42) * 0.018;
-        plants.floorFoliage.rotation.z = Math.sin(t * 0.48) * 0.014;
-        if (wallNearGroup.visible) {
-          plants.shelfVinesGroup.rotation.z = Math.sin(t * 0.42 + 1.1) * 0.011;
-        }
       } else {
         lighting.lanternGroup.rotation.z = 0;
-        plants.floorFoliage.rotation.z = 0;
-        plants.shelfVinesGroup.rotation.z = 0;
       }
+      const plantHover = !st.hasOverlay && isPlantId(hoveredIdRef.current) ? hoveredIdRef.current : null;
+      plantAnimator.setHover(plantHover);
+      plantAnimator.update(rawDtMs / 1000, t, reduced, wallNearGroup.visible, wallFarGroup.visible);
+
+      const doorHovered =
+        wallLeftGroup.visible &&
+        !st.hasOverlay &&
+        (hoveredIdRef.current === 'door' || doorCueHoveredRef.current);
+      roomDoor.update(rawDtMs / 1000, t, doorHovered, phase.lampGlow, reduced);
+      syncDoorCue();
 
       // Seasonal December snow with slow winter breeze drift (delta-time normalized, paused when hidden/reduced!)
       decemberGroup.visible = st.isDecember;
@@ -3029,8 +3308,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       const collectibleDt = THREE.MathUtils.clamp(rawDtMs / 1000, .001, .09);
       const collectibleWasActive = collectible.active;
+      const spideyHovered = !collectible.active && wallNearGroup.visible && !st.hasOverlay && hoveredIdRef.current === 'spiderman';
+      collectible.setHover(spideyHovered, camera);
       if (collectible.update(collectibleDt, camera, reduced)) renderer.shadowMap.needsUpdate = true;
       if (collectibleWasActive && !collectible.active) setCollectiblePlaying(false);
+      syncSpideyBubble();
       collectible.actor.visible = wallNearGroup.visible || collectible.active;
       collectibleHit.visible = wallNearGroup.visible && !collectible.active;
 
@@ -3059,9 +3341,100 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         if (Math.hypot(dx, dz) < 3.4) {
           const angle = Math.atan2(-dz, dx) - liliAgent.yaw;
           lili.anim.noticeSound(Math.atan2(Math.sin(angle), Math.cos(angle)));
+          if (lili.anim.state !== 'sleep') showCatThoughtCategory('music', 3400);
         }
       }
       liliHeardMusic = st.isPlayingMusic;
+
+      // Sync active trick, laser pointer & audio/thought cues cleanly!
+      lili.anim.setTrick(st.liliAction === 'trick' ? st.liliTrick : null);
+      liliAgent.setActiveTrick(st.liliAction === 'trick' ? st.liliTrick : null);
+
+      if (st.liliAction !== lastLiliActionSeen || st.liliTrick !== lastLiliTrickSeen) {
+        lastLiliActionSeen = st.liliAction;
+        lastLiliTrickSeen = st.liliTrick;
+        sneezeSoundPlayed = false;
+        greebleSparkPlayed = false;
+        feedCrunchTimer = 0.25;
+        if (st.liliAction === 'pet') {
+          liliVoice.prepare();
+          showCatThoughtCategory('pet', 4000);
+        } else if (st.liliAction === 'feed') {
+          liliVoice.playCrunch();
+          showCatThoughtCategory('feed', 4200);
+        } else if (st.liliAction === 'play') {
+          liliVoice.playChirp();
+          showCatThoughtCategory('play', 4400);
+        } else if (st.liliAction === 'laser') {
+          liliVoice.playEkEk();
+          laserUserMovedAt = 0;
+          showCatThoughtCategory('laser_start', 3600);
+        } else if (st.liliAction === 'trick' && st.liliTrick) {
+          if (st.liliTrick === 'zoomies') {
+            liliVoice.playChirp();
+            catFx.triggerExclaim();
+          } else if (st.liliTrick === 'biscuits') {
+            liliVoice.prepare();
+          } else if (st.liliTrick === 'belly_flop') {
+            liliVoice.playChirp();
+          }
+          const tMsg = getTrickTimedThought(st.liliTrick, 0, ++catThoughtSeed);
+          if (tMsg) showCatThought(tMsg, 2600);
+        }
+      }
+
+      // Autonomous figure-8 teasing laser dot whenever pointer hasn't recently steered it
+      let activeLaserPos: THREE.Vector3 | null = null;
+      if (st.liliAction === 'laser') {
+        if (nowMs - laserUserMovedAt > 1400) {
+          const base = liliAgent.worldPos;
+          const angle = t * 1.35;
+          const rad = liliAgent.currentSurface === 'floor' ? 0.62 : 0.36;
+          const lx = THREE.MathUtils.clamp(base.x + Math.cos(angle) * rad, rx(1.05), rx(4.25));
+          const lz = THREE.MathUtils.clamp(base.z + Math.sin(angle * 2) * rad * 0.58, rz(1.25), rz(4.85));
+          const ly = catContact(lx, lz) ?? base.y;
+          laserTargetWorld.set(lx, ly, lz);
+        }
+        activeLaserPos = laserTargetWorld;
+        liliAgent.setLaserTarget(laserTargetWorld);
+      } else {
+        liliAgent.setLaserTarget(null);
+      }
+
+      // Timed comedy cues during active tricks & feeding
+      if (st.liliAction === 'feed' && !reduced) {
+        feedCrunchTimer -= rawDtMs / 1000;
+        if (feedCrunchTimer <= 0) {
+          liliVoice.playCrunch();
+          feedCrunchTimer = 1.05;
+        }
+      }
+      if (st.liliAction === 'trick' && st.liliTrick) {
+        const tt = lili.anim.trickTime;
+        const timedThought = getTrickTimedThought(st.liliTrick, tt, catThoughtSeed);
+        if (timedThought && timedThought !== catThoughtText) {
+          showCatThought(timedThought, 2400);
+        }
+        if (st.liliTrick === 'sneeze' && !sneezeSoundPlayed && tt >= 1.88) {
+          sneezeSoundPlayed = true;
+          liliVoice.playSneeze();
+          catFx.triggerExclaim();
+        }
+        if (st.liliTrick === 'zoomies' && !greebleSparkPlayed && tt >= 2.15) {
+          greebleSparkPlayed = true;
+          catFx.triggerExclaim();
+          liliVoice.playEkEk();
+        }
+      }
+
+      // Cross-object comedy: Zuckerwatte notices Spider-Man swinging!
+      if (collectible.active && !spideyNoticedThisSwing && lili.anim.state !== 'sleep') {
+        spideyNoticedThisSwing = true;
+        catFx.triggerExclaim();
+        showCatThoughtCategory('spidey', 4200);
+      } else if (!collectible.active) {
+        spideyNoticedThisSwing = false;
+      }
       // Preserve timing at lower mobile frame rates and apply bone transforms only once per frame.
       const catElapsed = Math.min(.1, Math.max(.001, rawDtMs / 1000)) * (import.meta.env.DEV ? labSpeed : 1);
       const catSteps = Math.ceil(catElapsed * 30);
@@ -3129,16 +3502,56 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const updateLiliRig = liliInView || immediate || ++offscreenAnimSkip >= 4;
       if (updateLiliRig) offscreenAnimSkip = 0;
       lili.update(t, catDt, catAction(), reduced, updateLiliRig);
+      const hunterMode =
+        st.liliAction === 'laser' ||
+        st.liliAction === 'play' ||
+        (st.liliAction === 'trick' && st.liliTrick === 'zoomies');
+      lili.setHunterGlow(hunterMode ? 1 : 0);
       if (updateLiliRig) catShadow.update(liliAgent.worldPos, liliAgent.yaw,
         lili.anim.state === 'sleep' || lili.anim.state === 'lie', catContact);
 
-      const purr = canInteract ? liliAgent.social.purrLevel : 0;
+      const purr =
+        st.liliAction === 'pet' || (st.liliAction === 'trick' && st.liliTrick === 'biscuits')
+          ? 0.85
+          : canInteract
+            ? liliAgent.social.purrLevel
+            : 0;
       const vocal = liliAgent.social.takeVocal() && canInteract;
-      if (vocal) liliVoice.prepare();
+      if (vocal || purr > 0) liliVoice.prepare();
       if (liliVoice.isPrepared) {
         lili.getPettingPoints(liliAudioPosition, liliAudioBack);
         liliAudioPosition.applyMatrix4(camera.matrixWorldInverse);
         liliVoice.update(liliAudioPosition, purr, vocal);
+      }
+
+      catFx.update({
+        dt: rawDtMs / 1000,
+        t,
+        reduced,
+        action: catAction(),
+        trick: st.liliAction === 'trick' ? st.liliTrick : null,
+        sleeping: lili.anim.state === 'sleep' || lili.anim.state === 'settle_sleep',
+        purring: purr > 0.3,
+        movingFast: st.liliAction === 'laser' && lili.anim.state === 'walk',
+        headWorld: lili.getHeadWorld(catHeadScratch),
+        feetWorld: liliAgent.worldPos,
+        laserPos: activeLaserPos,
+      });
+      syncCatThoughtBubble(nowMs);
+
+      if (viewingCat) {
+        const mood = deriveCatMood({
+          action: st.liliAction,
+          trick: st.liliTrick,
+          animState: lili.anim.state,
+          temperament: liliAgent.social.temperament,
+          purrLevel: purr,
+        });
+        const moodKey = `${mood.label}|${mood.tone}`;
+        if (moodKey !== lastMoodKey) {
+          lastMoodKey = moodKey;
+          onLiliMoodRef.current?.(mood);
+        }
       }
 
       if (navDebug && debugVisible) {
@@ -3318,6 +3731,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         snapshot: collectible.debug,
         screenPoint: () => projectHotspot('spiderman'),
       };
+      (window as Window & { __plantsDebug?: unknown }).__plantsDebug = {
+        screenPoint: (id: PlantId) => projectPlant(id),
+        activate: (id: PlantId) => activatePlant(id),
+        hitTest: (x: number, y: number) => getHitHotspot(x, y),
+      };
       (window as Window & { __roomMonitor?: unknown }).__roomMonitor = {
         state: () => ({ phase: monitorPhase, powered: monitorPowerRef.current, position: camera.position.toArray(), target: controls.target.toArray() }),
         point: () => {
@@ -3401,7 +3819,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const navigating = camAnim.active || activePointers.size > 0 || camMoving;
       const highMotion =
         navigating ||
-        collectible.active ||
+        collectible.animating ||
+        plantAnimator.animating ||
+        roomDoor.animating ||
+        stateRef.current.liliAction !== 'idle' ||
         Boolean(afterNotebookDraw) ||
         notebookTurning ||
         cabinetPhase !== 'closed' ||
@@ -3453,6 +3874,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       start: startLoop,
       stop: stopLoop,
       activateCollectible,
+      activatePlant,
       transitionTo,
       getCameraSnapshot,
       projectHotspot,
@@ -3597,6 +4019,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       if (import.meta.env.DEV) {
         window.removeEventListener('keydown', onDebugKeyDown);
         delete (window as Window & { __spideyDebug?: unknown }).__spideyDebug;
+        delete (window as Window & { __plantsDebug?: unknown }).__plantsDebug;
       }
       window.removeEventListener('keydown', collectibleEscape);
       collectible.dispose();
@@ -3604,9 +4027,12 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       collectibleHit.material.dispose();
       lounge.dispose();
       cozyBed.dispose();
+      plantAnimator.dispose();
       plants.dispose();
+      roomDoor.dispose();
       lighting.dispose();
       writingDesk.dispose();
+      officeChair.dispose();
       window.removeEventListener('keydown', libraryEscape);
       libraryControl.current = null;
       window.removeEventListener('keydown', monitorEscape);
@@ -3635,6 +4061,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       petting.dispose();
       liliVoice.dispose();
       lili.dispose();
+      catFx.dispose();
       catShadow.dispose();
       catPhysics?.dispose();
       navDebug?.dispose();
@@ -3718,6 +4145,19 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
           {librarySettings.visible && <button type="button" className="room-3d-a11y-btn" onClick={() => libraryControl.current?.open()}>Bookshelf — My Library</button>}
           <button ref={monitorLaunchRef} type="button" className="room-3d-a11y-btn" onClick={() => monitorControl.current?.open()}>Desk monitor</button>
           <button type="button" className="room-3d-a11y-btn" onClick={() => cabinetControl.current?.open()}>Wooden cabinet</button>
+          {PLANT_IDS.map((plantId) => {
+            const plant = getRoomPlant(plantId);
+            return (
+              <button
+                key={plantId}
+                type="button"
+                className="room-3d-a11y-btn"
+                onClick={() => loopControlRef.current?.activatePlant(plantId)}
+              >
+                {plant.name} — {plant.commonName}
+              </button>
+            );
+          })}
           {cabinetFeed.memories.filter(gift => gift.slot !== 'cabinet').map(gift => (
             <button type="button" className="room-3d-a11y-btn" key={gift.id} onClick={() => setPlacedGift(gift)}>
               Gift in the room — {gift.name}
@@ -3794,15 +4234,71 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         <ZuckerwatteLab snapshot={debugHud} controls={labRef.current} close={closeLabRef.current} />
       )}
 
-      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && !collectiblePlaying && hoveredInfo && (
+      <button
+        ref={doorCueRef}
+        type="button"
+        className="door-guestbook-cue"
+        hidden
+        aria-label="Room Door — Open Guestbook and About Amir"
+        onPointerEnter={() => { doorCueHoveredRef.current = true; }}
+        onPointerLeave={() => { doorCueHoveredRef.current = false; }}
+        onClick={() => {
+          doorCueHoveredRef.current = false;
+          setDoorVisited(true);
+          onSelectObject('door');
+        }}
+      >
+        <span className="door-guestbook-cue__dot" aria-hidden="true" />
+        <span className="door-guestbook-cue__text">Guestbook</span>
+      </button>
+
+      <div
+        ref={catThoughtRef}
+        className="zuckerwatte-thought-bubble"
+        role="status"
+        aria-live="polite"
+        hidden
+      />
+
+      <div
+        ref={spideyBubbleRef}
+        className="spidey-3d-bubble"
+        role="status"
+        aria-live="polite"
+        hidden
+      />
+
+      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && galleryView === null && activePlant && (
+        <PlantStoryCard
+          plant={getRoomPlant(activePlant.id)}
+          align={activePlant.align}
+          rustleNonce={activePlant.nonce}
+          onRustle={() => loopControlRef.current?.activatePlant(activePlant.id)}
+          onClose={() => setActivePlant(null)}
+        />
+      )}
+
+      {isActive && !hasOverlay && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && !collectiblePlaying && zoomTarget !== 'lili' && hoveredInfo && (
         <div
           ref={hoverTagRef}
           className="hover-3d-tag"
           style={{ left: hoveredInfo.x, top: hoveredInfo.y - 18 }}
           aria-hidden="true"
         >
-          <strong>{hoveredInfo.id === 'bookshelf' ? 'My Library' : LABELS[hoveredInfo.id].title}</strong>
-          <span>{hoveredInfo.id === 'bookshelf' ? 'Bookshelf · Goodreads' : LABELS[hoveredInfo.id].sub}</span>
+          <strong>
+            {hoveredInfo.id === 'bookshelf'
+              ? 'My Library'
+              : isPlantId(hoveredInfo.id)
+                ? getRoomPlant(hoveredInfo.id).name
+                : LABELS[hoveredInfo.id].title}
+          </strong>
+          <span>
+            {hoveredInfo.id === 'bookshelf'
+              ? 'Bookshelf · Goodreads'
+              : isPlantId(hoveredInfo.id)
+                ? getRoomPlant(hoveredInfo.id).hoverSub
+                : LABELS[hoveredInfo.id].sub}
+          </span>
         </div>
       )}
     </div>

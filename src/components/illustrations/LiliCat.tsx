@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type LiliAction = 'idle' | 'pet' | 'feed' | 'play';
+export type LiliAction = 'idle' | 'pet' | 'feed' | 'play' | 'laser' | 'trick';
 
 interface LiliCatProps {
   x: number;

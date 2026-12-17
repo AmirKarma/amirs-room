@@ -1,3 +1,10 @@
+/* Hide the outer room HUD while visiting the Smart TV so Step Back and TV Power never collide with room controls. */
+body:has(.overlay-stage[data-smart-tv]) .hud-corner,
+body:has(.overlay-stage[data-smart-tv]) .hud-bottom-dock {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .modern-cinema {
   width: min(100%, 1120px);
   --tv-frame: #101010;
@@ -19,22 +26,90 @@
 }
 
 .modern-cinema .tv-input-bar {
-  margin: 0 0 6px;
-  padding: 5px 6px 7px;
-  gap: .42rem;
+  margin: 0 0 8px;
+  padding: 4px 4px 8px;
+  gap: .5rem;
+  border-bottom: 1px solid rgba(244, 230, 204, 0.1);
 }
 
 .tv-tab-group {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: .4rem;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #1d1a18;
+  border: 1px solid rgba(244, 230, 204, 0.1);
+}
+
+.tv-tab-label-short {
+  display: none;
+}
+
+.tv-header-status {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 340px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(244, 230, 204, 0.05);
+  border: 1px solid rgba(244, 230, 204, 0.1);
+  color: #cbbba4;
+}
+
+.tv-header-status .mono-stamp {
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #7bc672;
+  box-shadow: 0 0 7px rgba(123, 198, 114, 0.72);
+}
+
+.tv-status-dot.is-tape,
+.tv-onair-pill.is-tape .tv-status-dot {
+  background: #ebb05b;
+  box-shadow: 0 0 7px rgba(235, 176, 91, 0.72);
 }
 
 .modern-cinema .tv-tab-btn,
 .tv-step-back {
-  min-height: 44px;
+  min-height: 38px;
+}
+
+.modern-cinema .tv-tab-btn {
+  padding: 0.42rem 0.85rem;
+  border-radius: 7px;
+  background: transparent;
+  border-color: transparent;
+  color: #bfb09a;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.modern-cinema .tv-tab-btn:hover {
+  background: rgba(244, 230, 204, 0.07);
+  color: #fff6e8;
+}
+
+.modern-cinema .tv-tab-btn.is-active {
+  background: var(--accent-rust);
+  color: #fff8ee;
+  border-color: rgba(236, 165, 132, 0.45);
+  box-shadow: 0 2px 10px rgba(158, 82, 59, 0.36);
 }
 
 .tv-step-back {
@@ -57,26 +132,150 @@
 .tv-step-back:hover { background: #faf0db; }
 
 .modern-cinema .tv-panel-scroll {
-  padding: clamp(6px, 0.9vw, 10px);
-  border: 1px solid #352f29;
-  border-radius: 7px;
-  background: #1d1b19;
-  box-shadow: inset 0 1px 8px #0000007d;
+  padding: clamp(8px, 1.1vw, 13px);
+  border: 1px solid #2e2924;
+  border-radius: 9px;
+  background: #181614;
+  box-shadow: inset 0 1px 10px #00000080;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(215, 190, 152, 0.25) transparent;
 }
 
 .modern-cinema .cinema-grid {
-  grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
-  gap: clamp(.5rem, 1vw, .85rem);
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  gap: clamp(.65rem, 1.15vw, 1rem);
   align-items: stretch;
 }
 
 .modern-cinema .tv-live-column {
   min-width: 0;
   min-height: 0;
-  gap: .5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .65rem;
 }
 
-/* Desktop On Air: fill 100% of TV screen height, align top & bottom edges, zero unused bottom void */
+/* Program deck below the video screen (clean hierarchy, zero truncation) */
+.tv-deck {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .62rem .72rem;
+  border-radius: 10px;
+  background: #211e1b;
+  border: 1px solid rgba(244, 230, 204, 0.1);
+}
+
+.tv-program-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  min-width: 0;
+}
+
+.tv-program-info {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.tv-onair-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font: 600 0.62rem/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  background: rgba(123, 198, 114, 0.14);
+  border: 1px solid rgba(123, 198, 114, 0.34);
+  color: #a9e3a1;
+  flex-shrink: 0;
+}
+
+.tv-onair-pill.is-tape {
+  background: rgba(235, 176, 91, 0.15);
+  border-color: rgba(235, 176, 91, 0.38);
+  color: #f6cd8c;
+}
+
+.tv-program-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: #f7ecda;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-deck .tv-sync-hint {
+  font-size: 0.64rem;
+  letter-spacing: 0.05em;
+  color: #a89985;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+
+.tv-deck .tv-channel-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  width: 100%;
+}
+
+.modern-cinema .ch-btn {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+  padding: .42rem .65rem;
+  border-radius: 8px;
+  background: #2b2622;
+  color: #ddd0bc;
+  border: 1px solid rgba(244, 230, 204, 0.13);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease;
+}
+
+.modern-cinema .ch-btn:hover {
+  background: #36302a;
+  border-color: rgba(244, 230, 204, 0.24);
+  color: #fff8ed;
+}
+
+.modern-cinema .ch-btn .ch-code {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.07);
+  color: #bfb09a;
+}
+
+.modern-cinema .ch-btn.is-active {
+  background: linear-gradient(180deg, #d7a354, #be883a);
+  color: #1f160e;
+  border-color: #f0ca86;
+  font-weight: 600;
+  box-shadow: 0 3px 12px rgba(185, 131, 60, 0.32);
+}
+
+.modern-cinema .ch-btn.is-active .ch-code {
+  background: rgba(31, 22, 14, 0.16);
+  color: #24190f;
+}
+
+/* Desktop On Air: fill TV screen height cleanly while keeping the video slot true 16:9 (zero black letterbox bars!) */
 .tv-on-air:not([data-tv-compact]) .tv-panel-scroll:not(.tv-standby-glass) {
   display: flex;
   flex-direction: column;
@@ -91,30 +290,19 @@
 
 .tv-on-air:not([data-tv-compact]) .tv-live-column {
   height: 100%;
+  justify-content: center;
 }
 
 .tv-on-air:not([data-tv-compact]) .tv-cartoon-slot {
-  flex: 1 1 auto;
-  min-height: 0;
-  aspect-ratio: auto;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  flex: 0 1 auto;
+  min-height: 202px;
+  max-height: calc(100% - 108px);
 }
 
-.tv-on-air:not([data-tv-compact]) .tv-channel-strip {
+.tv-on-air:not([data-tv-compact]) .tv-deck {
   flex: 0 0 auto;
-  flex-wrap: nowrap;
-  gap: 0.45rem;
-}
-
-.tv-on-air:not([data-tv-compact]) .tv-channel-buttons {
-  flex: 0 0 auto;
-}
-
-.tv-on-air:not([data-tv-compact]) .tv-sync-hint {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tapes {
@@ -122,12 +310,12 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding: clamp(.42rem, .85vw, .65rem);
+  padding: clamp(.46rem, .85vw, .68rem);
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tapes-header {
   flex: 0 0 auto;
-  padding: .18rem .35rem .45rem;
+  padding: .15rem .3rem .44rem;
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tapes-shelf {
@@ -135,8 +323,8 @@
   min-height: 0;
   grid-template-rows: repeat(5, minmax(0, 1fr));
   grid-auto-rows: unset;
-  gap: clamp(5px, 0.9vh, 9px);
-  padding: clamp(18px, 2.2vh, 24px) clamp(10px, 1.4vw, 18px) clamp(8px, 1vh, 12px);
+  gap: clamp(5px, 0.85vh, 8px);
+  padding: clamp(18px, 2vh, 24px) clamp(9px, 1.2vw, 15px) clamp(8px, 1vh, 11px);
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tape {
@@ -144,18 +332,19 @@
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tape-print strong {
-  font-size: clamp(.82rem, 1.32vw, 1.12rem);
+  font-size: clamp(.8rem, 1.24vw, 1.06rem);
 }
 
 .tv-on-air:not([data-tv-compact]) .favorite-tape-print small {
-  font-size: clamp(.56rem, .9vw, .72rem);
+  font-size: clamp(.56rem, .84vw, .7rem);
 }
 
 .modern-cinema .tv-cartoon-screen {
   position: relative;
-  border: 2px solid #161514;
-  border-radius: 7px;
-  box-shadow: 0 0 0 1px #5a4a39, 0 6px 19px #0605049c;
+  border: 1px solid #352e27;
+  border-radius: 9px;
+  box-shadow: 0 8px 24px rgba(4, 3, 2, 0.55);
+  background: #101013;
 }
 
 .modern-cinema .tv-cartoon-screen::after,
@@ -165,18 +354,53 @@
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(153deg, #ffe8c221, transparent 26% 74%, #b4c9f009);
-  box-shadow: inset 0 0 16px 2px #0e0a0959;
+  background: linear-gradient(153deg, #ffe8c216, transparent 24% 76%, #b4c9f008);
+  box-shadow: inset 0 0 16px 2px #0e0a0948;
 }
-
-.modern-cinema .ch-btn { min-height: 44px; }
 
 .modern-cinema .tv-standby-glass {
   position: relative;
+  display: grid;
+  place-items: center;
   flex: none;
   aspect-ratio: 520 / 300;
   max-height: 64dvh;
-  background: radial-gradient(ellipse at 30% 0, #34312c 0, #151517 47%, #0b0b0e 100%);
+  background: radial-gradient(ellipse at 30% 0, #2b2824 0, #141416 48%, #0a0a0d 100%);
+}
+
+.tv-standby-wake {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: rgba(244, 230, 204, 0.08);
+  border: 1px solid rgba(244, 230, 204, 0.22);
+  color: #efe3cf;
+  font: 500 0.78rem/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 160ms ease;
+}
+
+.tv-standby-wake:hover,
+.tv-standby-wake:focus-visible {
+  background: rgba(244, 230, 204, 0.16);
+  border-color: rgba(244, 230, 204, 0.42);
+  color: #fff9ee;
+}
+
+.tv-standby-led {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c85b42;
+  box-shadow: 0 0 8px rgba(200, 91, 66, 0.75);
 }
 
 .cinema-music {
@@ -263,18 +487,22 @@
 .modern-cinema .favorite-tapes { position: relative; }
 
 @media (max-width: 860px) {
-  .modern-cinema .tv-panel-scroll { padding: .55rem; }
-  .modern-cinema .cinema-grid { grid-template-columns: 1fr; }
-  .modern-cinema .tv-input-bar { padding-inline: 3px; }
-  .tv-tab-group { flex-basis: 100%; }
+  .modern-cinema .tv-panel-scroll { padding: .6rem; }
+  .modern-cinema .cinema-grid { grid-template-columns: 1fr; gap: .7rem; }
+  .modern-cinema .tv-input-bar { padding: 4px 2px 6px; margin-bottom: 6px; }
+  .tv-tab-group { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tv-header-status { display: none; }
+  .modern-cinema .tv-tab-btn { justify-content: center; min-height: 40px; }
   .tv-step-back { margin-left: 0; }
   .cinema-music { max-width: 100%; }
 }
 
-@media (max-width: 460px) {
-  .modern-cinema .tv-tab-btn { padding-inline: .5rem; font-size: .72rem; }
+@media (max-width: 600px) {
+  .tv-tab-label-full { display: none; }
+  .tv-tab-label-short { display: inline; }
+  .modern-cinema .tv-tab-btn { padding-inline: .45rem; font-size: .78rem; gap: .36rem; }
   .modern-cinema .tv-step-back { padding-inline: .5rem; font-size: .72rem; }
-  .cinema-music.is-playing { margin-left: auto; }
+  .cinema-music.is-playing { margin-left: auto; flex-basis: 100%; }
   .cinema-track-meta { width: clamp(55px, 18vw, 87px); }
 }
 
@@ -396,10 +624,9 @@
 }
 
 @media (max-width: 600px) {
-  .tv-smart-surface .tv-input-bar { padding: 1px 2px 3px; margin-bottom: 3px; gap: .22rem; }
-  .tv-smart-surface .tv-tab-group { flex: 1 1 0; gap: .18rem; flex-wrap: nowrap; }
-  .tv-smart-surface .tv-tab-btn { padding-inline: .33rem; font-size: .64rem; }
-  .tv-smart-surface .tv-tab-btn svg { display: none; }
+  .tv-smart-surface .tv-input-bar { padding: 6px 6px 6px; margin-bottom: 4px; gap: .35rem; }
+  .tv-smart-surface .tv-tab-group { flex: 1 1 100%; gap: 3px; flex-wrap: nowrap; }
+  .tv-smart-surface .tv-tab-btn { padding-inline: .4rem; font-size: .78rem; min-height: 40px; }
   .tv-smart-surface .tv-step-back { min-width: 44px; padding-inline: .3rem; }
   .tv-smart-surface .tv-step-back span {
     position: absolute;
@@ -409,6 +636,10 @@
     overflow: hidden;
   }
   .tv-smart-surface .cinema-music.is-playing { flex-basis: 100%; }
+  .tv-deck { padding: .55rem .58rem; gap: .48rem; }
+  .tv-program-title { font-size: 0.9rem; }
+  .modern-cinema .ch-btn { min-height: 42px; font-size: 0.74rem; padding: .35rem .42rem; gap: .3rem; }
+  .modern-cinema .ch-btn .ch-code { font-size: 0.6rem; padding: 1px 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -572,8 +803,8 @@
   .overlay-stage[data-smart-tv]:has(> .tv-smart-surface[data-tv-visit='open']:not(.is-standby)) {
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    padding: calc(max(.9rem, var(--safe-top)) + 54px) max(10px, var(--safe-right))
-      max(8px, var(--safe-bottom)) max(10px, var(--safe-left));
+    padding: calc(max(.9rem, var(--safe-top)) + 56px) max(10px, var(--safe-right))
+      max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
   }
 
   .overlay-stage[data-smart-tv] .tv-smart-surface[data-tv-visit='open']:not(.is-standby) {
@@ -585,8 +816,8 @@
     width: auto !important;
     height: auto !important;
     transform: none !important;
-    border-radius: 14px;
-    border: 2px solid #352f29;
+    border-radius: 16px;
+    border: 1.5px solid #3c342d;
     box-shadow: 0 22px 54px rgba(8, 6, 4, .72);
     background: #161513;
   }
@@ -602,6 +833,8 @@
 
   .tv-smart-surface[data-tv-visit='open'][data-tv-compact] .tv-smart-chrome {
     container-type: size;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(215, 190, 152, 0.25) transparent;
   }
 
   .tv-smart-surface[data-tv-visit='open'][data-tv-compact] .tv-cartoon-slot {
@@ -611,16 +844,36 @@
   }
 
   .tv-smart-surface[data-tv-visit='open']:not(.is-standby) .favorite-tapes-shelf {
-    gap: 8px;
-    padding: 14px 8px 8px;
+    gap: 7px;
+    padding: 16px 8px 9px;
   }
 
   .overlay-stage[data-smart-tv] .tv-physical-power[data-powered='true'] {
     top: max(.9rem, var(--safe-top)) !important;
     left: auto !important;
     right: max(.9rem, var(--safe-right));
+    width: 46px;
+    height: 46px;
     place-items: center;
     transform: none;
+    border-radius: 999px;
+    background: var(--control-bg, #f3e7d4);
+    border: 1px solid #dfc7a6;
+    box-shadow: 0 3px 14px #392a2233;
+  }
+
+  .overlay-stage[data-smart-tv] .tv-physical-power[data-powered='true'] > span {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: #7c3825;
+    box-shadow: none;
+  }
+
+  .overlay-stage[data-smart-tv] .tv-physical-power[data-powered='true'] svg {
+    width: 18px;
+    height: 18px;
   }
 }
 

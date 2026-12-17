@@ -656,6 +656,7 @@ export function createIndoorPlants3d() {
     petMesh.castShadow = true;
     floorFoliage.add(petMesh);
   }
+  const floorLeafTiers: THREE.Mesh[] = [];
   bladeBuckets.forEach((geos, matIdx) => {
     if (!geos.length) return;
     const mergedBlades = trackGeo(mergeGeometries(geos, false));
@@ -663,7 +664,14 @@ export function createIndoorPlants3d() {
     const mesh = new THREE.Mesh(mergedBlades, broadMats[matIdx]);
     mesh.castShadow = mesh.receiveShadow = true;
     floorFoliage.add(mesh);
+    floorLeafTiers.push(mesh);
   });
+
+  // Invisible ergonomic raycast volume so clicking between curved leaves still selects Oskar
+  const mHit = trackMat(new THREE.MeshBasicMaterial({ visible: false }));
+  const floorHit = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.28, 0.22, 0.92, 10)), mHit);
+  floorHit.position.set(0, 0.46, 0);
+  floorPlant.add(floorHit);
 
   // =========================================================================
   // 2. TRAILING SHELF POTHOS (ON FLOATING SHELF ABOVE TV)
@@ -765,6 +773,7 @@ export function createIndoorPlants3d() {
     vineMesh.castShadow = true;
     shelfVinesGroup.add(vineMesh);
   }
+  const shelfLeafTiers: THREE.Mesh[] = [];
   pothosBuckets.forEach((geos, matIdx) => {
     if (!geos.length) return;
     const mergedLeaves = trackGeo(mergeGeometries(geos, false));
@@ -772,7 +781,13 @@ export function createIndoorPlants3d() {
     const mesh = new THREE.Mesh(mergedLeaves, pothosMats[matIdx]);
     mesh.castShadow = mesh.receiveShadow = true;
     shelfVinesGroup.add(mesh);
+    shelfLeafTiers.push(mesh);
   });
+
+  // Invisible raycast volume spanning the terracotta pot & cascading vines (stays clear of Spider-Man)
+  const shelfHit = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.58, 0.24)), mHit);
+  shelfHit.position.set(0, -0.09, -0.06);
+  shelfPlant.add(shelfHit);
 
   // =========================================================================
   // 3. WINDOW SILL TERRACOTTA BUD VASE WITH EUCALYPTUS / OLIVE SPRIGS
@@ -798,21 +813,26 @@ export function createIndoorPlants3d() {
     })
   );
 
+  // Pivot eucalyptus sprigs right at the terracotta vase mouth so the vase stays planted on the sill
+  const sillSprigsGroup = new THREE.Group();
+  sillSprigsGroup.position.set(0, 0.13, 0);
+  sillVase.add(sillSprigsGroup);
+
   const sillSprigs = [
     [
-      new THREE.Vector3(0, 0.13, 0),
-      new THREE.Vector3(-0.028, 0.22, 0.01),
-      new THREE.Vector3(-0.072, 0.295, 0.02),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.028, 0.09, 0.01),
+      new THREE.Vector3(-0.072, 0.165, 0.02),
     ],
     [
-      new THREE.Vector3(0, 0.13, 0),
-      new THREE.Vector3(0.025, 0.23, -0.008),
-      new THREE.Vector3(0.068, 0.31, -0.015),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.025, 0.1, -0.008),
+      new THREE.Vector3(0.068, 0.18, -0.015),
     ],
     [
-      new THREE.Vector3(0, 0.13, 0),
-      new THREE.Vector3(0.006, 0.24, 0.012),
-      new THREE.Vector3(0.018, 0.34, 0.024),
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.006, 0.11, 0.012),
+      new THREE.Vector3(0.018, 0.21, 0.024),
     ],
   ];
 
@@ -821,7 +841,7 @@ export function createIndoorPlants3d() {
   sillSprigs.forEach((pts, sIdx) => {
     const curve = new THREE.CatmullRomCurve3(pts);
     const stem = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 8, 0.0028, 5, false)), mStemGreen);
-    sillVase.add(stem);
+    sillSprigsGroup.add(stem);
 
     [0.45, 0.72, 0.96].forEach((t, li) => {
       const pt = curve.getPoint(t);
@@ -837,7 +857,11 @@ export function createIndoorPlants3d() {
   const eucInstanced = new THREE.InstancedMesh(eucGeo, mEucalyptus, eucTransforms.length);
   eucTransforms.forEach((m, i) => eucInstanced.setMatrixAt(i, m));
   eucInstanced.instanceMatrix.needsUpdate = true;
-  sillVase.add(eucInstanced);
+  sillSprigsGroup.add(eucInstanced);
+
+  const sillHit = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.115, 0.085, 0.38, 10)), mHit);
+  sillHit.position.set(0, 0.19, 0);
+  sillVase.add(sillHit);
 
   function dispose() {
     geometries.forEach((g) => g.dispose());
@@ -848,9 +872,12 @@ export function createIndoorPlants3d() {
   return {
     floorPlant,
     floorFoliage,
+    floorLeafTiers,
     shelfPlant,
     shelfVinesGroup,
+    shelfLeafTiers,
     sillVase,
+    sillSprigsGroup,
     dispose,
   };
 }

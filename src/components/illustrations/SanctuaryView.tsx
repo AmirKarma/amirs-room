@@ -37,7 +37,7 @@ export type HotspotId =
   | 'spiderman'
   | 'door';
 
-export type LiliSpot = 'bed' | 'armchair' | 'window';
+export type LiliSpot = 'bed' | 'armchair' | 'window' | 'rug';
 
 interface SanctuaryViewProps {
   timePhase: TimePhase;
@@ -534,16 +534,30 @@ export const SanctuaryView: React.FC<SanctuaryViewProps> = ({
           <WritingDesk lampGlow={phase.lampGlow} />
         </g>
 
-        {/* Cute Desk Chair with wide breathing room */}
+        {/* Sleek Black Ergonomic Office Chair */}
         <g transform={`translate(${p(1.66, 0.36, 1.24).x}, ${p(1.66, 0.36, 1.24).y})`}>
-          <ellipse cx="0" cy="30" rx="22" ry="10" fill="rgba(42,28,18,0.2)" />
-          <line x1="-13" y1="10" x2="-16" y2="30" stroke="#7A5233" strokeWidth="3.2" strokeLinecap="round" />
-          <line x1="12" y1="10" x2="15" y2="30" stroke="#7A5233" strokeWidth="3.2" strokeLinecap="round" />
-          <line x1="0" y1="15" x2="-2" y2="35" stroke="#7A5233" strokeWidth="3.2" strokeLinecap="round" />
-          <ellipse cx="0" cy="8" rx="22" ry="11.5" fill="#3B5343" stroke={INK} strokeWidth="1.7" />
-          <ellipse cx="0" cy="5" rx="16" ry="8" fill="#E6DAC5" stroke={INK} strokeWidth="1.2" />
-          <path d="M -19 4 C -25 -12, -17 -31, 0 -29 C 12 -28, 17 -14, 11 0" fill="#324739" stroke={INK} strokeWidth="1.7" strokeLinejoin="round" />
-          <path d="M -16 -21 C -9 -27, 2 -26, 7 -17 C 3 -6, -4 -2, -13 -6 Z" fill="#C78F42" stroke={INK} strokeWidth="1.3" />
+          <ellipse cx="0" cy="31" rx="25" ry="11" fill="rgba(26,22,18,0.24)" />
+          {/* 5-star matte-black swivel base & casters */}
+          <line x1="0" y1="24" x2="-19" y2="30" stroke="#22252B" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="0" y1="24" x2="19" y2="29" stroke="#22252B" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="0" y1="24" x2="-10" y2="36" stroke="#22252B" strokeWidth="3.2" strokeLinecap="round" />
+          <line x1="0" y1="24" x2="11" y2="35" stroke="#22252B" strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="-19" cy="32" r="2.6" fill="#181A1E" />
+          <circle cx="19" cy="31" r="2.6" fill="#181A1E" />
+          <circle cx="-10" cy="38" r="2.6" fill="#181A1E" />
+          <circle cx="11" cy="37" r="2.6" fill="#181A1E" />
+          {/* Gas-lift column & chrome piston */}
+          <line x1="0" y1="12" x2="0" y2="25" stroke="#8C939E" strokeWidth="3.2" />
+          <line x1="0" y1="18" x2="0" y2="25" stroke="#202328" strokeWidth="5.0" strokeLinecap="round" />
+          {/* Contoured black waterfall seat & armrests */}
+          <ellipse cx="0" cy="9" rx="22" ry="11" fill="#23262C" stroke={INK} strokeWidth="1.6" />
+          <ellipse cx="-1" cy="7" rx="16.5" ry="7.8" fill="#2D3138" stroke="rgba(255,255,255,0.08)" strokeWidth="0.9" />
+          <path d="M -21 4 L -21 -6 M -25 -6 L -15 -7" stroke="#262A31" strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M 19 6 L 19 -5 M 14 -6 L 23 -4" stroke="#262A31" strokeWidth="3.2" strokeLinecap="round" />
+          {/* Curved black mesh backrest & Y-frame */}
+          <path d="M -18 3 C -23 -15, -16 -34, 0 -33 C 14 -32, 18 -15, 13 1 Z" fill="#1E2127" stroke="#14161A" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M -14 -2 C -17 -15, -12 -28, 0 -28 C 10 -27, 13 -14, 10 -2 Z" fill="#2A2E35" opacity="0.72" />
+          <path d="M -13 -12 Q -2 -10 10 -13" fill="none" stroke="#3E434D" strokeWidth="2.2" strokeLinecap="round" />
         </g>
 
         {/* ============ 8. BRASS & IVORY TELESCOPE (OWN WIDE SUNLIT SPOTLIGHT!) ============ */}

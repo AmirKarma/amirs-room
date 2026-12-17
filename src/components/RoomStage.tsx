@@ -1,7 +1,8 @@
 import { loadRoom3DStage } from '../lib/loadRoomStage';
 import { StepBackButton } from './ui/RoomControls';
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Heart, Sparkles, Utensils, X } from 'lucide-react';
+import { Crosshair, Heart, Sparkles, Utensils, X, Zap } from 'lucide-react';
+import { CAT_TRICKS, type CatMoodSummary, type CatTrickId } from '../features/cat/catPersonality';
 import type { TimePhase } from '../lib/frankfurtTime';
 import type { RoomViewMode } from '../lib/iso';
 import { projectIllustratedScreen, readIllustratedScreen, tvViewingFrame, type TvScreenProjection, type TvVisit } from '../lib/tvApproach';
@@ -43,6 +44,9 @@ interface RoomStageProps {
   pageVisible: boolean;
   liliSpot: LiliSpot;
   liliAction: LiliAction;
+  liliTrick: CatTrickId | null;
+  liliMood: CatMoodSummary;
+  liliAffection: number;
   liliMenuOpen: boolean;
   liliStatusText: string;
   spideySwinging: boolean;
@@ -50,6 +54,8 @@ interface RoomStageProps {
   onSelectObject: (id: HotspotId) => void;
   onFlipView: (next: RoomViewMode, focusTarget?: HotspotId) => void;
   onLiliAction: (action: Exclude<LiliAction, 'idle'>) => void;
+  onLiliMood: (mood: CatMoodSummary) => void;
+  onLiliAffection: () => void;
   onMoveLili: (spot: LiliSpot) => void;
   onCloseLiliMenu: () => void;
   isEntered?: boolean;
@@ -97,6 +103,9 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   pageVisible,
   liliSpot,
   liliAction,
+  liliTrick,
+  liliMood,
+  liliAffection,
   liliMenuOpen,
   liliStatusText,
   spideySwinging,
@@ -104,6 +113,8 @@ export const RoomStage: React.FC<RoomStageProps> = ({
   onSelectObject,
   onFlipView,
   onLiliAction,
+  onLiliMood,
+  onLiliAffection,
   onMoveLili,
   onCloseLiliMenu,
   isEntered = true,
@@ -279,7 +290,10 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             pageVisible={pageVisible}
             liliSpot={liliSpot}
             liliAction={liliAction}
+            liliTrick={liliTrick}
             onLiliStatus={setLiveLiliStatus}
+            onLiliMood={onLiliMood}
+            onLiliAffection={onLiliAffection}
             onSelectObject={handleSelectWithTrack}
           />
         </Suspense>
@@ -355,19 +369,31 @@ export const RoomStage: React.FC<RoomStageProps> = ({
 
       {/* Direct In-Room Lili Companion Card (Zero heavy modal!) */}
       {liliMenuOpen && (
-        <div
-          ref={liliPopoverRef}
-          className={`lili-companion-popover ${renderMode === '3d' ? 'lili-companion-popover--3d' : ''}`}
-          onClick={(e) => e.stopPropagation()}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Interact with Zuckerwatte the cat"
-        >
+        <>
           {renderMode === '3d' && <StepBackButton onClick={onCloseLiliMenu} />}
+          <div
+            ref={liliPopoverRef}
+            className={`lili-companion-popover ${renderMode === '3d' ? 'lili-companion-popover--3d' : ''}`}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Interact with Zuckerwatte the cat"
+          >
           <div className="lili-pop-head">
-            <div>
+            <div className="lili-pop-title">
               <strong>Zuckerwatte</strong>
-              <span className="mono-stamp"> · ROOMMATE</span>
+              <span className={`lili-mood-pill lili-mood-pill--${liliMood.tone}`}>{liliMood.label}</span>
+            </div>
+            <div className="lili-affection" aria-label={`Affection ${liliAffection} of 5 hearts`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Heart
+                  key={n}
+                  size={12}
+                  className={n <= liliAffection ? 'is-filled' : ''}
+                  fill={n <= liliAffection ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+              ))}
             </div>
             {renderMode === '2d' && <button
               type="button"
@@ -379,43 +405,66 @@ export const RoomStage: React.FC<RoomStageProps> = ({
             </button>}
           </div>
           <p className="lili-status-line" role="status">{renderMode === '3d' ? liveLiliStatus : liliStatusText}</p>
+          {renderMode === '3d' && (
+            <p className="lili-gesture-hint mono-stamp">
+              {liliAction === 'laser'
+                ? 'Move pointer or tap floor to steer the red laser dot'
+                : 'Stroke her to pet · Tap her nose to boop'}
+            </p>
+          )}
           <div className="lili-action-row">
             <button
               type="button"
               className={`lili-btn ${liliAction === 'pet' ? 'is-active' : ''}`}
               onClick={() => onLiliAction('pet')}
             >
-              <Heart size={14} /> Pet
+              <Heart size={14} /> <span>Pet</span>
             </button>
             <button
               type="button"
               className={`lili-btn ${liliAction === 'feed' ? 'is-active' : ''}`}
               onClick={() => onLiliAction('feed')}
             >
-              <Utensils size={14} /> Feed
+              <Utensils size={14} /> <span>Treats</span>
             </button>
             <button
               type="button"
               className={`lili-btn ${liliAction === 'play' ? 'is-active' : ''}`}
               onClick={() => onLiliAction('play')}
             >
-              <Sparkles size={14} /> Play
+              <Sparkles size={14} /> <span>Yarn</span>
+            </button>
+            <button
+              type="button"
+              className={`lili-btn lili-btn--laser ${liliAction === 'laser' ? 'is-active' : ''}`}
+              onClick={() => onLiliAction('laser')}
+            >
+              <Crosshair size={14} /> <span>{liliAction === 'laser' ? 'Stop' : 'Laser'}</span>
+            </button>
+            <button
+              type="button"
+              className={`lili-btn lili-btn--trick ${liliAction === 'trick' ? 'is-active' : ''}`}
+              onClick={() => onLiliAction('trick')}
+              title="Cycle funny cat tricks: 3 AM Zoomies, Biscuits, Belly Flop & Sneeze"
+            >
+              <Zap size={14} /> <span>{liliAction === 'trick' && liliTrick ? CAT_TRICKS[liliTrick].shortLabel : 'Tricks'}</span>
             </button>
           </div>
           <div className="lili-spot-row">
-            <span className="mono-stamp">FAVORITE SPOT:</span>
-            {(['bed', 'armchair', 'window'] as LiliSpot[]).map((spot) => (
+            <span className="mono-stamp">CALL TO:</span>
+            {(['bed', 'armchair', 'window', 'rug'] as LiliSpot[]).map((spot) => (
               <button
                 key={spot}
                 type="button"
                 className={`lili-spot-chip ${liliSpot === spot ? 'is-active' : ''}`}
                 onClick={() => onMoveLili(spot)}
               >
-                {spot === 'bed' ? 'Bed' : spot === 'armchair' ? 'Armchair' : 'Window'}
+                {spot === 'bed' ? 'Bed' : spot === 'armchair' ? 'Armchair' : spot === 'window' ? 'Window' : 'Rug'}
               </button>
             ))}
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Playful Spider-Man Web-Swing Easter Egg across the Altbau ceiling! */}

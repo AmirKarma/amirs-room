@@ -46,7 +46,7 @@ export async function createZuckerwatteFloorPhysics(anchors: RoomAnchors) {
     add('bed', anchors.bed, 0, .28, .01, box(.80, .16, 1.10), furniture);
     add('lounge-chair', anchors.loungeChair, 0, .15, 0, box(.33, .13, .32), furniture);
     add('footstool', anchors.footstool, 0, .23, 0, box(.315, .12, .245), furniture);
-    add('desk-chair', anchors.deskChair, 0, .22, 0, box(.20, .22, .19), furniture);
+    add('desk-chair', anchors.deskChair, 0, .22, 0, box(.25, .22, .25), furniture);
     for (const x of [-.57, .57]) {
       for (const z of [-.25, .25]) {
         add(`desk-leg-${x}-${z}`, anchors.desk, x, .32, z, box(.035, .32, .035), furniture);

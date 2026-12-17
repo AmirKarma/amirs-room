@@ -34,6 +34,7 @@ import { preloadRoom3DStage } from './lib/loadRoomStage';
 import { RoomHud } from './components/RoomHud';
 import type { HotspotId, LiliSpot } from './components/illustrations/SanctuaryView';
 import type { LiliAction } from './components/illustrations/LiliCat';
+import { CAT_TRICKS, CAT_TRICK_ORDER, type CatMoodSummary, type CatTrickId } from './features/cat/catPersonality';
 import type { SoundtrackTransport, TrackItem } from './components/overlays/TurntableOverlay';
 import type { PhotoMemory } from './components/overlays/PhotoWallOverlay';
 import type { FilmItem } from './components/overlays/CinemaOverlay';
@@ -228,6 +229,10 @@ export function App() {
   // Lili state
   const [liliSpot, setLiliSpot] = useState<LiliSpot>('bed');
   const [liliAction, setLiliAction] = useState<LiliAction>('idle');
+  const [liliTrick, setLiliTrick] = useState<CatTrickId | null>(null);
+  const liliTrickIdxRef = useRef(0);
+  const [liliAffection, setLiliAffection] = useState(2);
+  const [liliMood, setLiliMood] = useState<CatMoodSummary>({ label: 'Cozy & Curious', tone: 'calm' });
   const [liliMenuOpen, setLiliMenuOpen] = useState(false);
   const [liliStatusText, setLiliStatusText] = useState('Curled up peacefully on the rust wool blanket.');
 
@@ -399,6 +404,7 @@ export function App() {
   const closeLiliMenu = useCallback(() => {
     setLiliMenuOpen(false);
     setZoomTarget((prev) => (prev === 'lili' ? null : prev));
+    setLiliAction((prev) => (prev === 'laser' ? 'idle' : prev));
   }, []);
 
   useEffect(() => {
@@ -618,21 +624,63 @@ export function App() {
     saveSoundtrack({ volume: value });
   };
 
+  const bumpLiliAffection = useCallback(() => {
+    setLiliAffection((v) => Math.min(5, v + 1));
+  }, []);
+
   const handleLiliAction = (action: Exclude<LiliAction, 'idle'>) => {
+    if (liliTimerRef.current) {
+      window.clearTimeout(liliTimerRef.current);
+      liliTimerRef.current = null;
+    }
+
+    if (action === 'laser') {
+      if (liliAction === 'laser') {
+        setLiliAction('idle');
+        setLiliTrick(null);
+        return;
+      }
+      setLiliTrick(null);
+      setLiliAction('laser');
+      setLiliAffection((v) => Math.min(5, v + 1));
+      setLiliStatusText('Locked onto the red laser dot! Move cursor or tap the floor.');
+      liliTimerRef.current = window.setTimeout(() => {
+        setLiliAction('idle');
+        liliTimerRef.current = null;
+      }, 30000);
+      return;
+    }
+
+    if (action === 'trick') {
+      const nextTrick = CAT_TRICK_ORDER[liliTrickIdxRef.current % CAT_TRICK_ORDER.length];
+      liliTrickIdxRef.current += 1;
+      setLiliTrick(nextTrick);
+      setLiliAction('trick');
+      setLiliAffection((v) => Math.min(5, v + 1));
+      setLiliStatusText(CAT_TRICKS[nextTrick].statusLine);
+      liliTimerRef.current = window.setTimeout(() => {
+        setLiliAction('idle');
+        setLiliTrick(null);
+        liliTimerRef.current = null;
+      }, Math.round(CAT_TRICKS[nextTrick].duration * 1000));
+      return;
+    }
+
+    setLiliTrick(null);
     setLiliAction(action);
+    setLiliAffection((v) => Math.min(5, v + 1));
     if (action === 'pet') {
       if (effectiveRenderMode === '2d') audioEngine.playCatPurr();
       setLiliStatusText('Zuckerwatte closes her eyes and purrs softly against your hand.');
     } else if (action === 'feed') {
-      setLiliStatusText('Crunch, crunch… terracotta treat bowl emptied in record time.');
+      setLiliStatusText('Crunch, crunch… salmon kibble bowl emptied in record time.');
     } else {
-      setLiliStatusText('Wide eyes! Batting enthusiastically at the ochre yarn ball.');
+      setLiliStatusText('Wide eyes! Wiggling and batting the rolling ochre yarn ball.');
     }
-    if (liliTimerRef.current) window.clearTimeout(liliTimerRef.current);
     liliTimerRef.current = window.setTimeout(() => {
       setLiliAction('idle');
       liliTimerRef.current = null;
-    }, 5200);
+    }, action === 'play' ? 6200 : 5400);
   };
 
   const handleMoveLili = (spot: LiliSpot) => {
@@ -645,7 +693,9 @@ export function App() {
         ? 'Hopped onto the rust wool blanket for a nap.'
         : spot === 'armchair'
           ? 'Settled right into the green velvet armchair.'
-          : 'Perched on the deep window sill watching the street.'
+          : spot === 'rug'
+            ? 'Trotted onto the warm center rug to stretch out.'
+            : 'Perched on the deep window sill watching the street.'
     );
   };
 
@@ -701,6 +751,9 @@ export function App() {
             pageVisible={pageVisible}
             liliSpot={liliSpot}
             liliAction={liliAction}
+            liliTrick={liliTrick}
+            liliMood={liliMood}
+            liliAffection={liliAffection}
             liliMenuOpen={liliMenuOpen}
             liliStatusText={liliStatusText}
             spideySwinging={spideySwinging}
@@ -708,6 +761,8 @@ export function App() {
             onSelectObject={handleSelectObject}
             onFlipView={handleFlipView}
             onLiliAction={handleLiliAction}
+            onLiliMood={setLiliMood}
+            onLiliAffection={bumpLiliAffection}
             onMoveLili={handleMoveLili}
             onCloseLiliMenu={closeLiliMenu}
           />

@@ -27,6 +27,7 @@ export function screenTransform(quad: ScreenQuad, bounds: DOMRect): string {
   const g = Math.abs(gRaw) < 1e-6 ? 0 : gRaw;
   const h = Math.abs(hRaw) < 1e-6 ? 0 : hRaw;
   const w = bounds.width, height = bounds.height;
+  if (g === 0 && h === 0) return affineScreenTransform(quad, bounds);
   return `matrix3d(${(b.x - a.x + g * b.x) / w},${(b.y - a.y + g * b.y) / w},0,${g / w},` +
     `${(d.x - a.x + h * d.x) / height},${(d.y - a.y + h * d.y) / height},0,${h / height},0,0,1,0,${a.x},${a.y},0,1)`;
 }
@@ -73,6 +74,28 @@ export function affineScreenTransform(quad: ScreenQuad, bounds: DOMRect): string
     return `translate(${Math.round(left)}px, ${Math.round(topY)}px)`;
   }
   return `translate(${left}px, ${topY}px) scale(${sx}, ${sy})`;
+}
+
+/**
+ * Pure 2D affine cover projection for behind-canvas alpha-cutout screens (Desk Monitor, Smart TV).
+ * Covers the full bounding box of the quad without projective matrix3d terms so Firefox WebRender
+ * never clips glyphs and the opaque WebGL bezel masks the tiny trapezoid corners cleanly.
+ */
+export function coverAffineScreenTransform(quad: ScreenQuad, bounds: DOMRect): string {
+  if (!bounds.width || !bounds.height) return 'none';
+  const pts = quad.map(point => ({ x: point.x - bounds.left, y: point.y - bounds.top }));
+  const minX = Math.min(pts[0].x, pts[1].x, pts[2].x, pts[3].x);
+  const maxX = Math.max(pts[0].x, pts[1].x, pts[2].x, pts[3].x);
+  const minY = Math.min(pts[0].y, pts[1].y, pts[2].y, pts[3].y);
+  const maxY = Math.max(pts[0].y, pts[1].y, pts[2].y, pts[3].y);
+  const coverW = Math.max(1, maxX - minX);
+  const coverH = Math.max(1, maxY - minY);
+  const sx = coverW / bounds.width;
+  const sy = coverH / bounds.height;
+  if (Math.abs(sx - 1) < 0.004 && Math.abs(sy - 1) < 0.004) {
+    return `translate(${Math.round(minX)}px, ${Math.round(minY)}px)`;
+  }
+  return `translate(${minX}px, ${minY}px) scale(${sx}, ${sy})`;
 }
 
 export function measureScreenQuad(quad: ScreenQuad): {

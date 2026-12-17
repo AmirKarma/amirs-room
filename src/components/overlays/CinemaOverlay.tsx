@@ -1,7 +1,7 @@
 import { SpatialExitSurface, StepBackButton } from '../ui/RoomControls';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Clapperboard, Disc3, ExternalLink, Film, Heart, Pause, Power, SkipForward, Tv } from 'lucide-react';
-import { screenTransform, TV_HANDOFF_MS, TV_PLAYER_MIN_PX, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
+import { coverAffineScreenTransform, isGeckoEngine, screenTransform, TV_HANDOFF_MS, TV_PLAYER_MIN_PX, type TvScreenProjection, type TvVisit } from '../../lib/tvApproach';
 import type { TvChannel } from '../../lib/tvCartoonCanvas';
 import { TvCartoon } from '../TvCartoon';
 import { formatStars } from '../../lib/letterboxd';
@@ -91,6 +91,11 @@ function CinemaMusicControls({ music }: { music: CinemaOverlayProps['music'] }) 
 }
 
 type TvTab = 'live' | 'letterboxd' | 'bingers';
+
+const CHANNEL_INFO: Record<TvChannel, { code: string; short: string; title: string }> = {
+  'cat-mouse': { code: 'CH 01', short: 'Cat & Mouse', title: 'Cat & Mouse' },
+  spiderman: { code: 'CH 02', short: 'Web-Slinger', title: 'Web-Slinger' },
+};
 
 function truncateNote(text: string, max = 92): string {
   const clean = text.trim();
@@ -252,7 +257,7 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
       surface.toggleAttribute('data-tv-compact', window.innerWidth <= 860 || shortViewport || height < 300);
       surface.style.width = `${width}px`;
       surface.style.height = `${height}px`;
-      surface.style.transform = screenTransform(projection.quad, new DOMRect(0, 0, width, height));
+      surface.style.transform = (isGeckoEngine() ? coverAffineScreenTransform : screenTransform)(projection.quad, new DOMRect(0, 0, width, height));
       const power = bezelPowerRef.current;
       if (power) {
         power.style.left = `${(c.x + d.x) / 2 + ((c.x + d.x) - (a.x + b.x)) * .014}px`;
@@ -388,6 +393,11 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
     .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
   const displayedSeries = seriesFilter === 'top' && topSeries.length > 0 ? topSeries : seriesList;
 
+  const currentChannel = CHANNEL_INFO[tvChannel];
+  const liveStatusLabel = showTrailer && activeTape
+    ? trailerMessage || `${activeTape.director} · ${activeTape.year}`
+    : 'Playing in room';
+
   return (
     <>
     {visit === 'open' && (
@@ -408,8 +418,9 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               className={`tv-tab-btn ${activeTab === 'live' ? 'is-active' : ''}`}
               onClick={() => selectTab('live')}
             >
-              <Tv size={14} />
-              <span>On Air</span>
+              <Tv size={14} aria-hidden="true" />
+              <span className="tv-tab-label-full">On Air</span>
+              <span className="tv-tab-label-short">On Air</span>
             </button>
             <button
               type="button"
@@ -418,8 +429,9 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               className={`tv-tab-btn ${activeTab === 'letterboxd' ? 'is-active' : ''}`}
               onClick={() => selectTab('letterboxd')}
             >
-              <Film size={14} />
-              <span>Letterboxd · Movies</span>
+              <Film size={14} aria-hidden="true" />
+              <span className="tv-tab-label-full">Letterboxd · Movies</span>
+              <span className="tv-tab-label-short">Movies</span>
             </button>
             <button
               type="button"
@@ -428,10 +440,22 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               className={`tv-tab-btn ${activeTab === 'bingers' ? 'is-active' : ''}`}
               onClick={() => selectTab('bingers')}
             >
-              <Clapperboard size={14} />
-              <span>Bingers · Series</span>
+              <Clapperboard size={14} aria-hidden="true" />
+              <span className="tv-tab-label-full">Bingers · Series</span>
+              <span className="tv-tab-label-short">Series</span>
             </button>
             </div>
+
+            {!music.playing && (
+              <div className="tv-header-status" aria-live="polite">
+                <span className={`tv-status-dot ${showTrailer && activeTape ? 'is-tape' : 'is-live'}`} aria-hidden="true" />
+                <span className="mono-stamp">
+                  {showTrailer && activeTape
+                    ? `VHS · ${activeTape.title}`
+                    : `${currentChannel.code} · ${currentChannel.short}`}
+                </span>
+              </div>
+            )}
 
             <CinemaMusicControls music={music} />
           </div>}
@@ -444,27 +468,41 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
               <div className="tv-live-column">
                 <div ref={slotRef} className="tv-cartoon-screen tv-cartoon-slot" />
 
-                {/* Mechanical Retro Channel Switcher */}
-                <div className="tv-channel-strip">
-                  <div className="tv-channel-buttons">
+                {/* Program Status & Tactile Channel Deck */}
+                <div className="tv-deck">
+                  <div className="tv-program-bar">
+                    <div className="tv-program-info">
+                      <span className={`tv-onair-pill ${showTrailer && activeTape ? 'is-tape' : 'is-live'}`}>
+                        <span className="tv-status-dot" aria-hidden="true" />
+                        {showTrailer && activeTape ? 'VHS' : 'LIVE'}
+                      </span>
+                      <strong className="tv-program-title">
+                        {showTrailer && activeTape ? activeTape.title : currentChannel.title}
+                      </strong>
+                    </div>
+                    <span className="mono-stamp tv-sync-hint" aria-live="polite">
+                      {liveStatusLabel}
+                    </span>
+                  </div>
+
+                  <div className="tv-channel-buttons" role="group" aria-label="Switch TV channel">
                     <button
                       type="button"
                       className={`ch-btn ${!activeTape && tvChannel === 'cat-mouse' ? 'is-active' : ''}`}
                       onClick={() => selectChannel('cat-mouse')}
                     >
-                      CH 01 · Cat &amp; Mouse
+                      <span className="ch-code">CH 01</span>
+                      <span className="ch-name">Cat &amp; Mouse</span>
                     </button>
                     <button
                       type="button"
                       className={`ch-btn ${!activeTape && tvChannel === 'spiderman' ? 'is-active' : ''}`}
                       onClick={() => selectChannel('spiderman')}
                     >
-                      CH 02 · Web-Slinger
+                      <span className="ch-code">CH 02</span>
+                      <span className="ch-name">Web-Slinger</span>
                     </button>
                   </div>
-                  <span className="mono-stamp tv-sync-hint" aria-live="polite">
-                    {showTrailer && activeTape ? trailerMessage || activeTape.title : 'Also playing live in the room'}
-                  </span>
                 </div>
 
               </div>
@@ -477,26 +515,36 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
           {activeTab === 'letterboxd' && (
             <div className="media-feed-panel">
               <div className="media-feed-top">
-                <div>
-                  <span className="mono-stamp">
-                    LETTERBOXD · @{lbUsername}
-                  </span>
+                <div className="media-feed-heading">
+                  <div className="media-feed-kicker">
+                    <span className="mono-stamp">
+                      LETTERBOXD · @{lbUsername}
+                    </span>
+                    <a
+                      className="media-profile-link"
+                      href={`https://letterboxd.com/${lbUsername}/films/`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Profile <ExternalLink size={11} aria-hidden="true" />
+                    </a>
+                  </div>
                   <h3>Movies &amp; Diary</h3>
                 </div>
-                <div className="media-sub-controls">
+                <div className="media-sub-controls" role="group" aria-label="Filter movies">
                   <button
                     type="button"
                     className={`media-filter-pill ${lbSubView === 'all' ? 'is-active' : ''}`}
                     onClick={() => setLbSubView('all')}
                   >
-                    All Films ({watchedFilms.length})
+                    All ({watchedFilms.length})
                   </button>
                   <button
                     type="button"
                     className={`media-filter-pill ${lbSubView === 'recent' ? 'is-active' : ''}`}
                     onClick={() => setLbSubView('recent')}
                   >
-                    Recently Watched
+                    Recent
                   </button>
                   <button
                     type="button"
@@ -512,14 +560,6 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
                   >
                     Liked ({likedFilms.length})
                   </button>
-                  <a
-                    className="media-filter-pill"
-                    href={`https://letterboxd.com/${lbUsername}/films/`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Letterboxd profile <ExternalLink size={12} />
-                  </a>
                 </div>
               </div>
 
@@ -592,26 +632,26 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
           {activeTab === 'bingers' && (
             <div className="media-feed-panel">
               <div className="media-feed-top">
-                <div>
+                <div className="media-feed-heading">
                   <span className="mono-stamp">
                     BINGERS {bingersHandle ? `· @${bingersHandle}` : '· SERIES WATCHLOG'}
                   </span>
-                  <h3>Top &amp; Recently Watched Series</h3>
+                  <h3>Series Watchlog</h3>
                 </div>
-                <div className="media-sub-controls">
+                <div className="media-sub-controls" role="group" aria-label="Filter series">
                   <button
                     type="button"
                     className={`media-filter-pill ${seriesFilter === 'recent' ? 'is-active' : ''}`}
                     onClick={() => setSeriesFilter('recent')}
                   >
-                    Recently Watched
+                    Recent ({seriesList.length})
                   </button>
                   <button
                     type="button"
                     className={`media-filter-pill ${seriesFilter === 'top' ? 'is-active' : ''}`}
                     onClick={() => setSeriesFilter('top')}
                   >
-                    Top Series
+                    Top Rated ({topSeries.length})
                   </button>
                 </div>
               </div>
@@ -640,7 +680,15 @@ export const CinemaOverlay: React.FC<CinemaOverlayProps> = ({
 
           </div> : (
             <div className="tv-panel-scroll tv-standby-glass" role="region" aria-label="TV screen off">
-
+              <button
+                type="button"
+                className="tv-standby-wake"
+                onClick={onTogglePower}
+              >
+                <span className="tv-standby-led" aria-hidden="true" />
+                <Power size={15} aria-hidden="true" />
+                <span>Turn on TV</span>
+              </button>
             </div>
           )}
 

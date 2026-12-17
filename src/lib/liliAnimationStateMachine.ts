@@ -1,4 +1,5 @@
 import type { LiliAction } from '../components/illustrations/LiliCat';
+import type { CatTrickId } from '../features/cat/catPersonality';
 import type { LiliReaction } from './liliSocialBehavior';
 import { ZuckerwatteAmbientMotion } from './zuckerwatteAmbientMotion';
 import { JUMP_FRONT_CONTACT, JUMP_HIND_CONTACT, JUMP_RELEASE } from './zuckerwatteJump';
@@ -255,6 +256,11 @@ export class LiliAnimationStateMachine {
   private _blinkElapsed = 0;
   private _blinkDuration = 0.16;
   private _isSlowBlink = false;
+  private _trick: CatTrickId | null = null;
+  private _trickTime = 0;
+  private _boopTime = 0;
+  private _laserYaw = 0;
+  private _laserDist = 0.6;
   private readonly _currentPose: LiliPose = createNeutralPose();
   private readonly _targetPose: LiliPose = createNeutralPose();
   private readonly _filteredPose: LiliPose = createNeutralPose();
@@ -326,15 +332,45 @@ export class LiliAnimationStateMachine {
   public setInteractionAction(action: LiliAction): void {
     if (this._action === action || this._state === 'jump') return;
     this._action = action;
-    if (action === 'feed' || action === 'play') {
-      // Wake smoothly into sitting posture when the visitor explicitly feeds or plays with Zuckerwatte
-      this.setState('sit', { blendDuration: 0.48 });
+    if (action === 'feed' || action === 'play' || action === 'laser' || action === 'trick') {
+      // Wake smoothly into sitting/ready posture when the visitor explicitly interacts with Zuckerwatte
+      if (action === 'laser') {
+        if (this._state !== 'walk') this.setState('stand', { blendDuration: 0.34 });
+      } else {
+        this.setState('sit', { blendDuration: 0.42 });
+      }
       return;
     }
     if (this._state === 'sleep' || this._state === 'settle_sleep') return;
     if (action === 'pet' && this._state === 'walk') {
       this.setState('sit', { blendDuration: 0.45 });
     }
+  }
+
+  public setTrick(trick: CatTrickId | null): void {
+    if (this._trick === trick) return;
+    this._trick = trick;
+    this._trickTime = 0;
+    if (trick && this._state !== 'jump') {
+      this.setState(trick === 'zoomies' ? 'stand' : 'sit', { blendDuration: 0.34 });
+    }
+  }
+
+  public get activeTrick(): CatTrickId | null {
+    return this._trick;
+  }
+
+  public get trickTime(): number {
+    return this._trickTime;
+  }
+
+  public triggerBoop(): void {
+    this._boopTime = 0.95;
+  }
+
+  public setLaserAim(yawOffset: number, dist: number): void {
+    this._laserYaw = Math.max(-1.1, Math.min(1.1, yawOffset));
+    this._laserDist = Math.max(0.05, dist);
   }
 
   public setState(
@@ -390,6 +426,8 @@ export class LiliAnimationStateMachine {
     this._sleepShiftTime += safeDt;
     this._totalTime += safeDt;
     this._stateTime += safeDt;
+    if (this._trick) this._trickTime += safeDt;
+    if (this._boopTime > 0) this._boopTime = Math.max(0, this._boopTime - safeDt);
 
     // Auto-complete one-shot animations smoothly back to their resting state
     if (this._state === 'settle_sleep' && this._stateTime >= SETTLE_SLEEP_DURATION) {
@@ -1160,22 +1198,183 @@ export class LiliAnimationStateMachine {
       }
       return;
     }
+
     if (this._action === 'pet') {
-      p.eyeClosed = Math.max(p.eyeClosed, 0.72);
-      p.headRot.z += 0.10 + Math.sin(t * 1.5) * 0.035;
-      p.headRot.y += Math.sin(t * 0.8) * 0.06;
+      p.eyeClosed = Math.max(p.eyeClosed, 0.76);
+      p.headRot.z += 0.14 + Math.sin(t * 1.7) * 0.045;
+      p.headRot.y += Math.sin(t * 0.95) * 0.09;
+      p.headRot.x += Math.sin(t * 1.2) * 0.08;
+      p.neckRot.z += 0.06;
+      // Happy curled question-mark tail wave
+      p.tailZ[0] += 0.36;
+      p.tailZ[1] += 0.28;
+      p.tailY[2] += Math.sin(t * 2.2) * 0.18;
+      p.tailY[3] += Math.sin(t * 2.2 - 0.5) * 0.24;
     } else if (this._action === 'feed') {
-      p.neckRot.z -= 0.28;
-      p.headRot.z -= 0.26 + Math.sin(t * 2.4) * 0.05;
-      p.jawOpen = Math.max(p.jawOpen, (Math.sin(t * 5.2) * 0.5 + 0.5) * 0.16);
+      p.neckRot.z -= 0.34;
+      p.headRot.z -= 0.28 + Math.sin(t * 2.8) * 0.06;
+      p.jawOpen = Math.max(p.jawOpen, (Math.sin(t * 6.4) * 0.5 + 0.5) * 0.22);
+      p.earLRot.y -= 0.08;
+      p.earRRot.y += 0.08;
+      p.tailY[3] += Math.sin(t * 5.2) * 0.16;
+      p.tailY[4] += Math.sin(t * 5.2 - 0.4) * 0.22;
     } else if (this._action === 'play') {
-      p.headRot.y += Math.sin(t * 2.4) * 0.20;
-      p.earLRot.y += 0.14;
-      p.earRRot.y -= 0.14;
-      const bat = Math.sin(t * 2.45) ** 4;
-      p.frontR.upperZ += .24 + bat * .41;
-      p.frontR.midZ += .22 * bat;
-      p.pelvisRot.y -= .07 * bat;
+      // Synced with rolling yarn ball: hunter crouch + butt-wiggle + alternating left/right paw swipes!
+      const wave = Math.sin(t * 2.45);
+      const rightSwipe = Math.pow(Math.max(0, wave), 3);
+      const leftSwipe = Math.pow(Math.max(0, -wave), 3);
+      const wiggle = Math.sin(t * 14.5) * (1 - Math.max(rightSwipe, leftSwipe)) * 0.11;
+      p.eyeClosed = 0;
+      p.gazeYaw += wave * 0.28;
+      p.gazePitch -= 0.12;
+      p.headRot.y += wave * 0.18;
+      p.earLRot.y += 0.18;
+      p.earRRot.y -= 0.18;
+      p.pelvisRot.y += wiggle - rightSwipe * 0.09 + leftSwipe * 0.09;
+      p.frontR.upperZ += 0.18 + rightSwipe * 0.52;
+      p.frontR.midZ += 0.28 * rightSwipe;
+      p.frontL.upperZ += 0.18 + leftSwipe * 0.52;
+      p.frontL.midZ += 0.28 * leftSwipe;
+      p.tailY[2] += Math.sin(t * 7.2) * 0.24;
+      p.tailY[3] += Math.sin(t * 7.2 - 0.6) * 0.32;
+    } else if (this._action === 'laser') {
+      // Intense red-dot predator mode: low crouch, wide bright eyes, butt-wiggle & pounce swipes!
+      p.eyeClosed = 0;
+      p.gazeYaw += Math.max(-0.68, Math.min(0.68, this._laserYaw * 0.85));
+      p.gazePitch = -0.22;
+      p.earLRot.y += 0.22;
+      p.earRRot.y -= 0.22;
+      if (this._state !== 'walk') {
+        const close = this._laserDist < 0.62;
+        const pounceCycle = Math.sin(t * 4.2);
+        const swipe = close ? Math.pow(Math.max(0, pounceCycle), 4) : 0;
+        const buttWiggle = Math.sin(t * 17.5) * (close ? 0.16 : 0.11);
+        p.pelvisPosY -= 0.022;
+        p.chestRot.z -= 0.15;
+        p.pelvisRot.y += buttWiggle;
+        p.pelvisPosZ += Math.sin(t * 17.5) * 0.011;
+        p.frontR.upperZ += 0.14 + swipe * 0.56;
+        p.frontR.midZ += swipe * 0.34;
+        p.frontL.upperZ += swipe * 0.28;
+        p.tailZ[0] -= 0.18;
+        p.tailY[2] += Math.sin(t * 11) * 0.28;
+        p.tailY[3] += Math.sin(t * 11 - 0.6) * 0.36;
+      }
+    } else if (this._action === 'trick' && this._trick) {
+      const tt = this._trickTime;
+      if (this._trick === 'zoomies') {
+        if (tt < 2.15) {
+          // Phase 1: Iconic Halloween crab-cat arched back + bouncy hop!
+          const env = smoothstep(0, 0.22, tt) * (1 - smoothstep(1.85, 2.15, tt));
+          const hop = Math.abs(Math.sin(tt * 10.5)) * 0.028 * env;
+          p.eyeClosed = 0;
+          p.pelvisPosY += hop + 0.015 * env;
+          p.spineMidRot.z += 0.38 * env;
+          p.pelvisRot.z += 0.22 * env;
+          p.chestRot.z -= 0.24 * env;
+          p.pelvisRot.y += Math.sin(tt * 13) * 0.16 * env;
+          p.earLRot.y -= 0.24 * env;
+          p.earRRot.y += 0.24 * env;
+          p.tailZ[0] = 0.68 * env;
+          p.tailZ[1] = 0.45 * env;
+          p.tailZ[2] = 0.24 * env;
+          p.tailY[2] += Math.sin(tt * 16) * 0.24 * env;
+        } else if (tt < 4.0) {
+          // Phase 2: Sudden comedic GREEBLES freeze staring intensely at invisible ceiling ghost!
+          const env = smoothstep(2.15, 2.32, tt) * (1 - smoothstep(3.75, 4.0, tt));
+          p.eyeClosed = 0;
+          p.gazePitch = 0.36 * env;
+          p.gazeYaw = Math.sin(tt * 1.4) * 0.28 * env;
+          p.neckRot.z += 0.28 * env;
+          p.headRot.z += 0.26 * env;
+          p.earLRot.y += 0.22 * env;
+          p.earRRot.y -= 0.22 * env;
+          p.tailY[3] += Math.sin(tt * 15) * 0.28 * env;
+          p.tailY[4] += Math.sin(tt * 15 - 0.5) * 0.36 * env;
+        } else {
+          // Phase 3: Dignified "nothing happened" casual paw groom!
+          const env = smoothstep(4.0, 4.25, tt) * (1 - smoothstep(5.1, 5.4, tt));
+          p.eyeClosed = Math.max(p.eyeClosed, 0.42 * env);
+          p.groomRight = 0.85 * env;
+          p.headRot.z -= 0.16 * env;
+        }
+      } else if (this._trick === 'biscuits') {
+        // Master Biscuit Baker: rhythmic alternating front-paw kneading + blissed-out eyes!
+        const env = smoothstep(0, 0.35, tt) * (1 - smoothstep(5.1, 5.6, tt));
+        const kneadL = Math.max(0, Math.sin(tt * 5.2)) * env;
+        const kneadR = Math.max(0, Math.sin(tt * 5.2 + Math.PI)) * env;
+        p.eyeClosed = Math.max(p.eyeClosed, 0.72 * env);
+        p.headRot.z -= 0.1 * env;
+        p.headRot.x += Math.sin(tt * 2.6) * 0.08 * env;
+        p.chestRot.x += (kneadL - kneadR) * 0.08;
+        p.frontL.upperZ += kneadL * 0.38;
+        p.frontL.midZ += kneadL * 0.34;
+        p.frontL.pawZ -= kneadL * 0.28;
+        p.frontR.upperZ += kneadR * 0.38;
+        p.frontR.midZ += kneadR * 0.34;
+        p.frontR.pawZ -= kneadR * 0.28;
+        p.tailZ[0] += 0.38 * env;
+        p.tailY[2] += Math.sin(tt * 2.6) * 0.22 * env;
+      } else if (this._trick === 'belly_flop') {
+        // Dramatic side/back belly flop with adorable curled air-biscuit bunny paws!
+        const env = smoothstep(0, 0.65, tt) * (1 - smoothstep(4.5, 5.2, tt));
+        p.sleepRoll = 1.12 * env;
+        p.pelvisPosY = lerp(p.pelvisPosY, 0.068, env);
+        p.seatedWeight *= 1 - env;
+        p.restingWeight = Math.max(p.restingWeight, env * 0.85);
+        p.frontL.upperZ += (0.55 + Math.sin(tt * 5.4) * 0.14) * env;
+        p.frontL.midZ += 0.72 * env;
+        p.frontR.upperZ += (0.55 + Math.sin(tt * 5.4 + 1.4) * 0.14) * env;
+        p.frontR.midZ += 0.72 * env;
+        p.headRot.z += 0.16 * env;
+        p.gazeYaw += Math.sin(tt * 1.1) * 0.22 * env;
+        p.tailY[2] += Math.sin(tt * 2.4) * 0.22 * env;
+      } else if (this._trick === 'sneeze') {
+        if (tt < 1.35) {
+          // Deadpan judging squint
+          const env = smoothstep(0, 0.28, tt);
+          p.eyeClosed = Math.max(p.eyeClosed, 0.46 * env);
+          p.earLRot.y -= 0.2 * env;
+          p.earRRot.y += 0.2 * env;
+          p.headRot.z -= 0.08 * env;
+        } else if (tt < 1.88) {
+          // Inhale build-up nose scrunch
+          const u = (tt - 1.35) / 0.53;
+          p.eyeClosed = Math.max(p.eyeClosed, 0.46 + u * 0.48);
+          p.neckRot.z += 0.26 * u;
+          p.headRot.z += 0.28 * u;
+          p.jawOpen = Math.max(p.jawOpen, 0.18 * u);
+        } else if (tt < 2.65) {
+          // ACHOO!! Rapid full-body head-shake sneeze!
+          const u = (tt - 1.88) / 0.77;
+          const decay = Math.exp(-3.2 * u);
+          p.eyeClosed = Math.max(p.eyeClosed, 0.95 * decay);
+          p.headRot.z -= 0.34 * decay;
+          p.headRot.y += Math.sin(u * 34) * 0.44 * decay;
+          p.headRot.x += Math.cos(u * 30) * 0.22 * decay;
+          p.jawOpen = Math.max(p.jawOpen, 0.62 * decay);
+          p.earLRot.y -= 0.38 * decay;
+          p.earRRot.y += 0.38 * decay;
+        } else {
+          // Dignified embarrassed look-away
+          const env = smoothstep(2.65, 3.0, tt) * (1 - smoothstep(4.1, 4.5, tt));
+          p.gazeYaw = 0.54 * env;
+          p.headRot.z += 0.08 * env;
+        }
+      }
+    }
+
+    // Direct 3D Nose Boop recoil overlay (layers cleanly over any awake state!)
+    if (this._boopTime > 0) {
+      const u = 1 - this._boopTime / 0.95;
+      const env = Math.sin(u * Math.PI) * Math.exp(-1.6 * u);
+      p.headRot.z += 0.28 * env;
+      p.neckRot.z -= 0.14 * env;
+      p.headRot.y += Math.sin(u * Math.PI * 5) * 0.14 * env;
+      p.earLRot.y -= 0.32 * env;
+      p.earRRot.y += 0.32 * env;
+      p.eyeClosed = Math.max(p.eyeClosed, Math.abs(Math.sin(u * Math.PI * 2.5)) * 0.92);
+      p.jawOpen = Math.max(p.jawOpen, 0.16 * env);
     }
   }
 }

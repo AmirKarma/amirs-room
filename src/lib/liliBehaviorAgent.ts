@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { LiliAction } from '../components/illustrations/LiliCat';
 import type { LiliSpot } from '../components/illustrations/SanctuaryView';
+import { CAT_TRICKS, type CatTrickId } from '../features/cat/catPersonality';
 import { SETTLE_SLEEP_DURATION, WAKE_STRETCH_DURATION, type LiliAnimationStateMachine } from './liliAnimationStateMachine';
 import type { ZuckerwatteHeight } from './zuckerwatteSurfaces';
 import { JUMP_FRONT_CONTACT, JUMP_RELEASE, jumpFlightTime } from './zuckerwatteJump';
@@ -146,6 +147,8 @@ export class LiliBehaviorAgent {
   // Reusable scratch vector (zero GC pressure!)
   private readonly _tmpJumpPos = new THREE.Vector3();
   private _lastInteractionAction: LiliAction = 'idle';
+  private _laserTarget: THREE.Vector3 | null = null;
+  private _activeTrick: CatTrickId | null = null;
 
   public timePhase: TimePhase = 'afternoon';
   public lastWake?: CatWake;
@@ -289,11 +292,20 @@ export class LiliBehaviorAgent {
     return true;
   }
 
-  /** Maps legacy spot selector ('bed' | 'armchair' | 'window') to real autonomous navigation */
+  /** Maps spot selector ('bed' | 'armchair' | 'window' | 'rug') to real autonomous navigation */
   public commandGoToLegacySpot(spot: LiliSpot): boolean {
     if (spot === 'bed') return this.commandGoToNode('bed_foot', 'lying');
     if (spot === 'armchair') return this.commandGoToNode('chair_seat', 'lying');
+    if (spot === 'rug') return this.commandGoToNode('floor_center', 'sitting_observing');
     return this.commandGoToNode('window_sill', 'window_watching');
+  }
+
+  public setLaserTarget(target: THREE.Vector3 | null): void {
+    this._laserTarget = target;
+  }
+
+  public setActiveTrick(trick: CatTrickId | null): void {
+    this._activeTrick = trick;
   }
 
   /** Returns closest legacy spot category for camera framing compatibility */
@@ -301,13 +313,18 @@ export class LiliBehaviorAgent {
     const surf = this.currentSurface;
     if (surf === 'bed') return 'bed';
     if (surf === 'window') return 'window';
+    if (surf === 'floor') return 'rug';
     return 'armchair';
   }
 
   public getStatusLine(anim?: LiliAnimationStateMachine): string {
     if (this._lastInteractionAction === 'pet') return 'Purring softly against your hand.';
-    if (this._lastInteractionAction === 'feed') return 'Munching happily from the terracotta bowl.';
-    if (this._lastInteractionAction === 'play') return 'Batting playfully at the ochre yarn ball.';
+    if (this._lastInteractionAction === 'feed') return 'Munching salmon kibble from the ceramic bowl.';
+    if (this._lastInteractionAction === 'play') return 'Wiggling and batting the rolling ochre yarn ball.';
+    if (this._lastInteractionAction === 'laser') return 'Locked onto the red laser dot! Move cursor or tap floor.';
+    if (this._lastInteractionAction === 'trick' && this._activeTrick) {
+      return CAT_TRICKS[this._activeTrick].statusLine;
+    }
     switch (this.activity) {
       case 'sleeping':
         if (this.aligningToRest || anim?.state === 'settle_sleep') return 'Getting comfortable.';
@@ -406,16 +423,88 @@ export class LiliBehaviorAgent {
     this.social.update(safeDt, context, socialEnabled && interactionAction === 'idle', reduced);
     anim.setSocialReaction(this.social.reaction);
 
-    // 3. Respect existing visitor interactions (Pet / Feed / Play) without resetting location!
+    // 3. Respect visitor interactions (Pet / Feed / Play / Laser / Trick) without resetting location!
     if (interactionAction !== 'idle') {
       if (this._stepPhase !== 'jump') {
+        if (interactionAction === 'laser' && this._laserTarget && !reduced) {
+          this._path = [];
+          this._stepPhase = 'idle';
+          this.aligningToRest = false;
+          this.activity = 'playing';
+          const dx = this._laserTarget.x - this.worldPos.x;
+          const dz = this._laserTarget.z - this.worldPos.z;
+          const dist = Math.hypot(dx, dz);
+          const desiredYaw = dist > 0.04 ? dirToYaw(dx, dz) : this.yaw;
+          const yawErr = angleDiff(this.yaw, desiredYaw);
+          this.yaw += Math.sign(yawErr) * Math.min(Math.abs(yawErr), safeDt * 6.8);
+          anim.setLaserAim(angleDiff(this.yaw, desiredYaw), dist);
+
+          // If on the floor, sprint/trot right after the live red laser dot while obeying furniture collisions!
+          if (this.currentSurface === 'floor' && dist > 0.34 && Math.abs(yawErr) < 0.85) {
+            const chaseSpeed = Math.min(0.56, 0.28 + dist * 0.32);
+            const stepDist = Math.min(dist - 0.26, chaseSpeed * safeDt);
+            const stepX = (dx / dist) * stepDist;
+            const stepZ = (dz / dist) * stepDist;
+            const resolved = this.floorMotion?.(this.worldPos, stepX, stepZ, this.yaw);
+            if (resolved) {
+              if (!resolved.blocked) {
+                this.worldPos.x += resolved.dx;
+                this.worldPos.z += resolved.dz;
+                this.worldPos.y = resolved.height;
+                this._roomX += resolved.dx;
+                this._roomZ += resolved.dz;
+                this._roomY = resolved.height;
+                this._groundSpeed = chaseSpeed;
+                anim.setWalkSpeed(chaseSpeed);
+                if (anim.state !== 'walk') anim.setState('walk', { blendDuration: 0.16 });
+              } else {
+                this._groundSpeed = 0;
+                anim.setWalkSpeed(0);
+                if (anim.state === 'walk') anim.setState('stand', { blendDuration: 0.2 });
+              }
+            } else {
+              // Safe open-rug bounds fallback when Rapier floor physics is still initializing
+              const nextRoomX = Math.max(1.35, Math.min(3.85, this._roomX + stepX));
+              const nextRoomZ = Math.max(1.55, Math.min(3.45, this._roomZ + stepZ));
+              const moved = Math.hypot(nextRoomX - this._roomX, nextRoomZ - this._roomZ);
+              if (moved > 0.001) {
+                this._roomX = nextRoomX;
+                this._roomZ = nextRoomZ;
+                this._roomY = this.heightAt('floor', nextRoomX, nextRoomZ, getFloorSurfaceY(nextRoomX, nextRoomZ));
+                this.worldPos.set(roomToWorldX(this._roomX), this._roomY, roomToWorldZ(this._roomZ));
+                this._groundSpeed = chaseSpeed;
+                anim.setWalkSpeed(chaseSpeed);
+                if (anim.state !== 'walk') anim.setState('walk', { blendDuration: 0.16 });
+              } else {
+                this._groundSpeed = 0;
+                anim.setWalkSpeed(0);
+                if (anim.state === 'walk') anim.setState('stand', { blendDuration: 0.2 });
+              }
+            }
+          } else {
+            this._groundSpeed = 0;
+            anim.setWalkSpeed(0);
+            if (anim.state === 'walk') anim.setState('stand', { blendDuration: 0.22 });
+          }
+          this._lastInteractionAction = interactionAction;
+          return;
+        }
+
+        // Playful rapid celebratory spin during 3 AM Zoomies crab-hop!
+        if (interactionAction === 'trick' && this._activeTrick === 'zoomies' && !reduced) {
+          const tt = anim.trickTime;
+          if (tt > 0.35 && tt < 1.85) {
+            this.yaw += safeDt * 4.4;
+          }
+        }
+
         // Pause walking if visitor interacts with Lili (never cancel mid-air jump!)
         if (this._stepPhase === 'walk' || this._stepPhase === 'turn') {
           this._groundSpeed = 0;
           anim.setWalkSpeed(0);
         }
-        if ((interactionAction === 'play' || interactionAction === 'feed') && (this.activity === 'sleeping' || this.activity === 'lying')) {
-          this.activity = interactionAction === 'play' ? 'playing' : 'sitting_observing';
+        if ((interactionAction === 'play' || interactionAction === 'feed' || interactionAction === 'trick' || interactionAction === 'laser') && (this.activity === 'sleeping' || this.activity === 'lying')) {
+          this.activity = interactionAction === 'play' || interactionAction === 'laser' ? 'playing' : 'sitting_observing';
           this.aligningToRest = false;
           this.energy = Math.max(this.energy, 0.55);
           this._activityTimer = Math.max(this._activityTimer, 10);
@@ -424,7 +513,25 @@ export class LiliBehaviorAgent {
         return;
       }
     } else if (this._lastInteractionAction !== 'idle') {
+      const wasLaser = this._lastInteractionAction === 'laser';
       this._lastInteractionAction = 'idle';
+      this._groundSpeed = 0;
+      anim.setWalkSpeed(0);
+      if (wasLaser && this.currentSurface === 'floor') {
+        // Snap logical nearest floor node so future autonomous navigation starts cleanly
+        let bestId = this.currentNodeId;
+        let bestDist = Infinity;
+        for (const node of LILI_NAV_NODES) {
+          if (node.surface !== 'floor') continue;
+          const d = Math.hypot(node.x - this._roomX, node.z - this._roomZ);
+          if (d < bestDist) {
+            bestDist = d;
+            bestId = node.id;
+          }
+        }
+        this.currentNodeId = bestId;
+        this.targetNodeId = bestId;
+      }
       this._activityTimer = Math.max(this._activityTimer, 6);
     }
 

@@ -3,7 +3,8 @@ import test from 'node:test';
 import { SpatialVisit } from '../src/lib/spatialVisit.ts';
 import { computePenScreenBounds, isPortraitNotebook } from '../src/lib/notebookApproach.ts';
 import { evaluatePenAnimation, PEN_REST_PITCH, PEN_REST_Y } from '../src/lib/notebookPen.ts';
-import { affineScreenTransform, screenTransform } from '../src/lib/tvApproach.ts';
+import { getRoutineQuip, SPIDEY_ROUTINES } from '../src/features/spidey/routines.ts';
+import { affineScreenTransform, coverAffineScreenTransform, screenTransform } from '../src/lib/tvApproach.ts';
 
 test('cancel before arrival and retain the original camera when reopening during return', () => {
   const visit = new SpatialVisit();
@@ -74,6 +75,14 @@ test('affineScreenTransform avoids projective matrix3d while fitting inside the 
   assert.ok(projective.startsWith('matrix3d('));
   // Tiny float dust in horizontal perspective term should be clamped to exact 0
   assert.equal(projective.split(',')[3], '0');
+
+  // Straight-on rectangular screen skips matrix3d automatically on all browsers
+  assert.equal(screenTransform(portraitQuad, { left: 0, top: 0, width: 332, height: 480 }), 'translate(29px, 173px)');
+
+  // Cover affine projection spans full quad bounding box without matrix3d for behind-canvas cutouts
+  const cover = coverAffineScreenTransform(quad, { left: 0, top: 0, width: 640, height: 362 });
+  assert.ok(cover.startsWith('translate(245.3px, 163.87px) scale('));
+  assert.ok(!cover.includes('matrix3d('));
 });
 
 test('pen animation starts and settles at rest with smooth lift and coupled rolling settle', () => {
@@ -117,4 +126,21 @@ test('computePenScreenBounds projects visible desktop pen and hides offscreen po
 
   const behindCamera = computePenScreenBounds({ x: 200, y: 200, ndcZ: 1.2 }, { x: 220, y: 400, ndcZ: 0.5 }, 1440, 900);
   assert.equal(behindCamera.visible, false);
+});
+
+test('Spidey routines each deliver timed comic quips and clear cleanly at rest', () => {
+  assert.equal(SPIDEY_ROUTINES.length, 4);
+  for (let v = 0; v < SPIDEY_ROUTINES.length; v++) {
+    const dur = SPIDEY_ROUTINES[v].duration;
+    assert.ok(dur > 5 && dur < 8);
+    assert.equal(getRoutineQuip(v, 0, false), null);
+    assert.equal(getRoutineQuip(v, dur, false), null);
+    let sawQuip = false;
+    for (let t = 0.2; t < dur; t += 0.2) {
+      if (getRoutineQuip(v, t, false)) sawQuip = true;
+    }
+    assert.ok(sawQuip, `routine ${v} should show at least one quip`);
+  }
+  assert.ok(getRoutineQuip(0, 1.0, true));
+  assert.equal(getRoutineQuip(0, 2.2, true), null);
 });

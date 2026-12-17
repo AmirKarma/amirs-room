@@ -99,6 +99,120 @@ export class LiliSpatialAudio {
     }
   }
 
+  /** Iconic soft feline "brrrp!" activation trill when booped, woken, or zooming */
+  public playChirp(): void {
+    this.prepare();
+    const { context, pan } = this;
+    if (!context || !pan || context.state !== 'running') return;
+    const now = context.currentTime;
+    const osc = context.createOscillator();
+    const lfo = context.createOscillator();
+    const lfoGain = context.createGain();
+    const g = context.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+
+    lfo.type = 'sine';
+    lfo.frequency.value = 34;
+    lfoGain.gain.value = 32;
+    lfo.connect(lfoGain).connect(osc.frequency);
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.26);
+
+    osc.connect(g).connect(pan);
+    osc.start(now);
+    lfo.start(now);
+    osc.stop(now + 0.28);
+    lfo.stop(now + 0.28);
+  }
+
+  /** Crisp subtle kibble crunch burst while munching treats */
+  public playCrunch(): void {
+    this.prepare();
+    const { context, pan } = this;
+    if (!context || !pan || context.state !== 'running') return;
+    const now = context.currentTime;
+    [0, 0.11].forEach((offset, idx) => {
+      const dur = 0.055;
+      const len = Math.max(1, Math.floor(context.sampleRate * dur));
+      const buf = context.createBuffer(1, len, context.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+      }
+      const src = context.createBufferSource();
+      src.buffer = buf;
+      const bp = context.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = idx === 0 ? 2200 : 2850;
+      bp.Q.value = 1.6;
+      const g = context.createGain();
+      g.gain.setValueAtTime(0.12, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+      src.connect(bp).connect(g).connect(pan);
+      src.start(now + offset);
+    });
+  }
+
+  /** Adorable tiny cat "pff-tchu!" sneeze */
+  public playSneeze(): void {
+    this.prepare();
+    const { context, pan } = this;
+    if (!context || !pan || context.state !== 'running') return;
+    const now = context.currentTime;
+    const dur = 0.18;
+    const len = Math.max(1, Math.floor(context.sampleRate * dur));
+    const buf = context.createBuffer(1, len, context.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const u = i / len;
+      data[i] = (Math.random() * 2 - 1) * Math.sin(u * Math.PI) * Math.exp(-u * 2.2);
+    }
+    const src = context.createBufferSource();
+    src.buffer = buf;
+    const hp = context.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(3400, now);
+    hp.frequency.exponentialRampToValueAtTime(1400, now + dur);
+    hp.Q.value = 1.1;
+    const g = context.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.18, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(hp).connect(g).connect(pan);
+    src.start(now);
+  }
+
+  /** Classic rapid cat "ek-ek-ek" hunter chattering for laser / pigeons */
+  public playEkEk(): void {
+    this.prepare();
+    const { context, pan } = this;
+    if (!context || !pan || context.state !== 'running') return;
+    const now = context.currentTime;
+    [0, 0.095, 0.19].forEach((offset, idx) => {
+      const osc = context.createOscillator();
+      const g = context.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(680 + idx * 45, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(420, now + offset + 0.065);
+      const bp = context.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1450;
+      bp.Q.value = 2.4;
+      g.gain.setValueAtTime(0.001, now + offset);
+      g.gain.linearRampToValueAtTime(0.075, now + offset + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + offset + 0.072);
+      osc.connect(bp).connect(g).connect(pan);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.08);
+    });
+  }
+
   public quiet(): void {
     this.pendingMeowUntil = 0;
     if (this.meow) {

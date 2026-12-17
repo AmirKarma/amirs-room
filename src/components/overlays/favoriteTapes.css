@@ -1,13 +1,15 @@
 .favorite-tapes {
   --worn-paper: url('../../../public/favorite-tapes/ink-grain.svg');
   min-width: 0;
-  padding: clamp(.52rem, 1.15vw, .8rem);
-  border: 1px solid #855b3a;
-  border-radius: 17px;
-  color: #382419;
-  background: var(--worn-paper), linear-gradient(130deg, #f3cf9f, #f7d8af 42%, #dba97e);
+  padding: clamp(.5rem, 1vw, .72rem);
+  border: 1px solid #4c3627;
+  border-radius: 13px;
+  color: #f3e4cc;
+  background:
+    var(--worn-paper),
+    linear-gradient(155deg, #35251b 0%, #261b14 55%, #1d1510 100%);
   background-blend-mode: soft-light, normal;
-  box-shadow: inset 0 1px 2px #fff3d4, inset 0 -2px 3px #8a58344d, 0 14px 28px #110c0852;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 198, 0.14), inset 0 -2px 6px rgba(10, 6, 4, 0.45), 0 12px 24px rgba(8, 5, 3, 0.42);
 }
 
 .favorite-tapes-header {
@@ -15,51 +17,55 @@
   align-items: center;
   justify-content: space-between;
   gap: .45rem;
-  padding: .35rem .4rem .68rem;
+  padding: .18rem .32rem .52rem;
 }
 
 .favorite-tapes-heading {
   display: flex;
   align-items: center;
-  gap: .58rem;
+  gap: .48rem;
   margin: 0;
-  font-size: clamp(.64rem, 1.12vw, .86rem);
-  letter-spacing: .14em;
+  color: #f0dec2;
+  font-size: clamp(.64rem, 1vw, .8rem);
+  letter-spacing: .12em;
 }
 
 .favorite-tapes-heading svg,
 .favorite-tapes-count svg { flex: none; }
 
+.favorite-tapes-heading svg { color: #e2b472; }
+
 .favorite-tapes-count {
   display: inline-flex;
   align-items: center;
-  gap: .25rem;
-  border: 1px solid #ac7953;
+  gap: .24rem;
+  border: 1px solid rgba(226, 180, 114, 0.3);
   border-radius: 99px;
-  padding: .14rem .42rem;
-  color: #583722;
-  font-size: .73rem;
+  background: rgba(226, 180, 114, 0.1);
+  padding: .14rem .46rem;
+  color: #e6cca6;
+  font-size: .7rem;
 }
 
 .favorite-tapes-shelf {
   position: relative;
-  --tape-height: 47px;
+  --tape-height: 48px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: var(--tape-height);
-  gap: 5px;
-  padding: clamp(24px, 3.2vw, 37px) clamp(10px, 2.25vw, 24px) 11px;
-  border: 7px solid #714126;
-  border-bottom-width: 9px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: clamp(20px, 2.5vw, 28px) clamp(8px, 1.5vw, 16px) 10px;
+  border: 5px solid #4e311f;
+  border-bottom-width: 7px;
+  border-radius: 10px;
   background:
-    radial-gradient(ellipse at 50% 0, #ec9d54 0, #8850288a 20%, transparent 57%),
+    radial-gradient(ellipse at 50% 0, #e69d526b 0, #7845225c 24%, transparent 60%),
     var(--worn-paper),
-    repeating-linear-gradient(5deg, transparent 0 4px, #dca87f12 5px, transparent 6px 11px),
-    linear-gradient(90deg, #22140e, #533018 48%, #22140e);
+    repeating-linear-gradient(5deg, transparent 0 4px, #dca87f0d 5px, transparent 6px 11px),
+    linear-gradient(90deg, #170e0a, #382113 48%, #170e0a);
   background-blend-mode: normal, soft-light, normal, normal;
-  box-shadow: 0 0 0 1px #351d12, inset 0 0 0 1px #bc7b4c,
-    inset 0 9px 16px #211209ac, inset 8px -7px 15px #1a100a85, 0 3px 4px #40261858;
+  box-shadow: 0 0 0 1px #24140d, inset 0 0 0 1px rgba(212, 149, 96, 0.28),
+    inset 0 9px 16px #120905b8, inset 8px -7px 15px #120a0685;
 }
 
 .favorite-tapes-shelf::before {
