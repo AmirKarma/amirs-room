@@ -64,7 +64,7 @@ export function widgetSource(settings: LibrarySettings, category: LibraryCategor
   const url = new URL(`https://www.goodreads.com/review/custom_widget/${id}.${encodeURIComponent(LIBRARY_CATEGORIES[category])}`);
   url.search = new URLSearchParams({
     shelf,
-    widget_id: String(hash >>> 0), num_books: '5', cover_position: 'left', cover_size: 'medium',
+    widget_id: String(hash >>> 0), num_books: '30', cover_position: 'left', cover_size: 'medium',
     show_author: '1', show_cover: '1', show_title: '1', show_rating: '1', show_review: '1',
     sort: category === 'read' ? 'date_read' : 'date_added', order: 'd',
   }).toString();

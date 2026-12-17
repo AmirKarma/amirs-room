@@ -243,7 +243,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
   const [hoveredInfo, setHoveredInfo] = useState<{ id: HotspotId | 'bookshelf'; x: number; y: number } | null>(null);
   const [focusedId, setFocusedId] = useState<HotspotId | null>(null);
   const [isReady, setIsReady] = useState(false);
-  const librarySettings = usePublicLibrary(isReady && isActive);
+  const librarySettings = usePublicLibrary(true);
   const libraryEnabled = useRef(false);
   libraryEnabled.current = librarySettings.visible;
   const [libraryVisit, setLibraryVisit] = useState<'idle' | 'approach' | 'open' | 'return'>('idle');
@@ -885,8 +885,10 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     const plants = createIndoorPlants3d();
     const lighting = createLightingFixtures3d();
 
-    addWallPart(windowGroup, 2.2, 0.97, -0.1, 2.48, 1.02, 0.08, mVelvet);
-    addWallPart(windowGroup, 2.24, 1.02, -0.08, 2.44, 1.06, 0.06, mRust);
+    const sillBooksGroup = new THREE.Group();
+    addWallPart(sillBooksGroup, 2.2, 0.97, -0.1, 2.48, 1.02, 0.08, mVelvet);
+    addWallPart(sillBooksGroup, 2.24, 1.02, -0.08, 2.44, 1.06, 0.06, mRust);
+    wallFarGroup.add(sillBooksGroup);
     plants.sillVase.position.set(rx(2.7), 0.97, rz(-0.02));
     windowGroup.add(plants.sillVase);
 
@@ -1349,9 +1351,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     wallNearGroup.add(booksGallery.bookcaseGroup);
     const libraryBounds = new THREE.Box3().setFromObject(booksGallery.bookcaseGroup);
     const libraryMeshes = new Set<THREE.Object3D>(booksGallery.bookMeshes);
-    booksGallery.bookcaseGroup.traverse(object => {
-      if ((object as THREE.Mesh).isMesh) libraryMeshes.add(object);
-    });
+    for (const shelfGroup of [booksGallery.bookcaseGroup, booksGallery.chimneyShelvesGroup, booksGallery.tvShelfGroup, sillBooksGroup]) {
+      shelfGroup.traverse(object => {
+        if ((object as THREE.Mesh).isMesh) libraryMeshes.add(object);
+      });
+    }
     interactiveMeshes.push(...libraryMeshes);
     let libraryPhase: typeof libraryVisit = 'idle';
     let librarySaved: ReturnType<typeof getCameraSnapshot> | undefined;
@@ -1870,8 +1874,14 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
     function openLibrary() {
       const current = stateRef.current;
+      if (current.zoomTarget === 'lili') {
+        savedCamRef.current = null;
+        window.dispatchEvent(new Event('amirs-room:close-lili'));
+      } else if (current.zoomTarget) {
+        return;
+      }
       if (!libraryEnabled.current || libraryPhase !== 'idle' || monitorPhase !== 'idle' || cabinetPhase !== 'closed'
-          || gallery.engaged || current.hasOverlay || current.zoomTarget
+          || gallery.engaged || current.hasOverlay
           || current.tvVisit !== 'idle' || current.notebookVisit !== 'idle') return;
       libraryFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       librarySaved = getCameraSnapshot();
@@ -2201,9 +2211,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
     };
     const requestMonitor = () => monitorControl.current?.open();
     const requestCabinet = () => cabinetControl.current?.open();
+    const requestLibrary = () => libraryControl.current?.open();
     window.addEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
     window.addEventListener('amirs-room:open-monitor', requestMonitor);
     window.addEventListener('amirs-room:open-cabinet', requestCabinet);
+    window.addEventListener('amirs-room:open-library', requestLibrary);
     window.addEventListener('keydown', galleryEscape, true);
 
     function focusTv(durationMs: number) {
@@ -3366,6 +3378,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         collectible.active ||
         Boolean(afterNotebookDraw) ||
         cabinetPhase !== 'closed' ||
+        libraryPhase !== 'idle' ||
+        monitorPhase !== 'idle' ||
+        gallery.engaged ||
         notebookOpenProgress !== notebookCover.to ||
         stateRef.current.zoomTarget === 'telescope';
 
@@ -3572,6 +3587,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       window.removeEventListener(OPEN_SPATIAL_GALLERY, requestGallery);
       window.removeEventListener('amirs-room:open-monitor', requestMonitor);
       window.removeEventListener('amirs-room:open-cabinet', requestCabinet);
+      window.removeEventListener('amirs-room:open-library', requestLibrary);
       window.removeEventListener('keydown', galleryEscape, true);
       galleryControl.current = null;
       window.removeEventListener('keydown', cabinetEscape);
@@ -3743,13 +3759,6 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       {isActive && !isReady && !graphicsError && (
         <div className="room-3d-loading mono-stamp">
           <LoadingIndicator>Warming up 3D room…</LoadingIndicator>
-        </div>
-      )}
-
-      {isActive && isReady && !hasOverlay && galleryView === null && !cabinetVisit && monitorVisit === 'idle' && libraryVisit === 'idle' && (
-        <div className="room-3d-hint mono-stamp" aria-hidden="true">
-          <span className="hud-label-full">Drag to orbit 360° · Scroll to zoom · Click any object</span>
-          <span className="hud-label-short">Drag to orbit · Pinch to zoom · Tap objects</span>
         </div>
       )}
 

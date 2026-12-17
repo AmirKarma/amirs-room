@@ -75,7 +75,7 @@ function GoodreadsWidget({ source, category, back }: { source: URL; category: Li
       if (event.data?.type !== 'room-goodreads-widget') return;
       const { status, height } = event.data;
       if (['ready', 'empty', 'error'].includes(status)) setStatus(status);
-      if (Number.isFinite(height)) setHeight(Math.max(80, Math.min(1400, Math.ceil(height))));
+      if (Number.isFinite(height)) setHeight(Math.max(80, Math.min(4800, Math.ceil(height))));
     }
     window.addEventListener('message', receive);
     return () => {
@@ -98,11 +98,18 @@ function GoodreadsWidget({ source, category, back }: { source: URL; category: Li
 export default function LibraryVisit({ settings, back }: { settings: LibrarySettings; back: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(settings.categories[0]);
+  const [loadedCategories, setLoadedCategories] = useState<LibraryCategory[]>(() =>
+    settings.categories[0] ? [settings.categories[0]] : [],
+  );
   useModalFocusTrap(panel, true, false);
-  const source = selected && widgetSource(settings, selected);
+  const selectCategory = (category: LibraryCategory) => {
+    setSelected(category);
+    setLoadedCategories((prev) => (prev.includes(category) ? prev : [...prev, category]));
+  };
+  const activeSource = selected && widgetSource(settings, selected);
   return <div ref={panel} className="library-visit" role="dialog" aria-modal="true" aria-labelledby="room-library-title">
     <StepBackButton onClick={back} />
-    <section className={source ? 'library-card has-shelves' : 'library-card'}>
+    <section className={activeSource ? 'library-card has-shelves' : 'library-card'}>
       <header className="library-masthead">
         <div className="library-heading">
           <BookOpen size={22} aria-hidden="true" />
@@ -115,14 +122,20 @@ export default function LibraryVisit({ settings, back }: { settings: LibrarySett
           <ArrowUpRight size={17} aria-hidden="true" />
         </a>
       </header>
-      {source && <>
+      {activeSource && <>
         <nav className="library-categories" aria-label="Reading categories">
           {settings.categories.map(category => <button key={category} type="button" aria-pressed={selected === category}
-            onClick={() => setSelected(category)}>{LIBRARY_CATEGORIES[category]}</button>)}
+            onClick={() => selectCategory(category)}>{LIBRARY_CATEGORIES[category]}</button>)}
         </nav>
-        <div className="library-books" key={source.href}>
-          <GoodreadsWidget source={source} category={selected} back={back} />
-        </div>
+        {loadedCategories.map((category) => {
+          const shelfSource = widgetSource(settings, category);
+          if (!shelfSource) return null;
+          return (
+            <div className="library-books" key={shelfSource.href} hidden={selected !== category}>
+              <GoodreadsWidget source={shelfSource} category={category} back={back} />
+            </div>
+          );
+        })}
       </>}
     </section>
   </div>;

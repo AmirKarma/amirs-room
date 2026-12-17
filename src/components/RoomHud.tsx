@@ -22,11 +22,12 @@ interface RoomHudProps {
   onSelectTime: (phase: TimePhase) => void;
   onToggleDecember: () => void;
   onToggleMusic: () => void;
-  onNavigateObject: (id: HotspotId | 'monitor' | 'cabinet') => void;
+  onNavigateObject: (id: HotspotId | 'monitor' | 'cabinet' | 'library') => void;
 }
 
-const INDEX_ITEMS: { id: HotspotId | 'monitor' | 'cabinet'; label: string; hint: string; side: RoomViewMode }[] = [
+const INDEX_ITEMS: { id: HotspotId | 'monitor' | 'cabinet' | 'library'; label: string; hint: string; side: RoomViewMode }[] = [
   { id: 'diary', label: 'Diary · My Thoughts', hint: 'فارسی / DE / EN notebook', side: 'sanctuary' },
+  { id: 'library', label: 'Bookshelf · My Library', hint: 'Goodreads reading shelves', side: 'cinema' },
   { id: 'photos', label: 'Photo Wall · My Memories', hint: '6 pinned prints to flip', side: 'sanctuary' },
   { id: 'monitor', label: 'Desk Monitor · Connect', hint: 'LinkedIn, Instagram & links', side: 'sanctuary' },
   { id: 'telescope', label: 'Telescope · My Curiosity', hint: 'Stars & big questions', side: 'sanctuary' },

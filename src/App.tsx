@@ -401,6 +401,12 @@ export function App() {
     setZoomTarget((prev) => (prev === 'lili' ? null : prev));
   }, []);
 
+  useEffect(() => {
+    const onCloseLili = () => closeLiliMenu();
+    window.addEventListener('amirs-room:close-lili', onCloseLili);
+    return () => window.removeEventListener('amirs-room:close-lili', onCloseLili);
+  }, [closeLiliMenu]);
+
   const stopSpidey = useCallback(() => {
     if (spideyTimerRef.current !== null) window.clearTimeout(spideyTimerRef.current);
     spideyTimerRef.current = null;
@@ -528,7 +534,7 @@ export function App() {
     }
   });
 
-  const handleNavigateFromIndex = (id: HotspotId | 'monitor' | 'cabinet') => {
+  const handleNavigateFromIndex = (id: HotspotId | 'monitor' | 'cabinet' | 'library') => {
     if (id === 'monitor') {
       closeLiliMenu();
       window.dispatchEvent(new Event('amirs-room:open-monitor'));
@@ -537,6 +543,11 @@ export function App() {
     if (id === 'cabinet') {
       closeLiliMenu();
       window.dispatchEvent(new Event('amirs-room:open-cabinet'));
+      return;
+    }
+    if (id === 'library') {
+      closeLiliMenu();
+      window.dispatchEvent(new Event('amirs-room:open-library'));
       return;
     }
     if (id === 'tv' || (effectiveRenderMode === '3d' && (id === 'diary' || id === 'telescope'))) {
