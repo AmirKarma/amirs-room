@@ -58,13 +58,13 @@ export function widgetSource(settings: LibrarySettings, category: LibraryCategor
   if (!id) return;
   const shelf = category === 'favorites' ? settings.favorites_shelf : category;
   if (!/^[a-z0-9-]{1,60}$/.test(shelf)) return;
-  // Goodreads can return a cached shelf when the same widget ID is reused.
+  // Goodreads caches widget responses strictly by widget_id; bump version whenever num_books changes.
   let hash = 2166136261;
-  for (const character of `${id}:${shelf}:v1`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  for (const character of `${id}:${shelf}:v2`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
   const url = new URL(`https://www.goodreads.com/review/custom_widget/${id}.${encodeURIComponent(LIBRARY_CATEGORIES[category])}`);
   url.search = new URLSearchParams({
     shelf,
-    widget_id: String(hash >>> 0), num_books: '30', cover_position: 'left', cover_size: 'medium',
+    widget_id: String(hash >>> 0), num_books: '50', cover_position: 'left', cover_size: 'medium',
     show_author: '1', show_cover: '1', show_title: '1', show_rating: '1', show_review: '1',
     sort: category === 'read' ? 'date_read' : 'date_added', order: 'd',
   }).toString();

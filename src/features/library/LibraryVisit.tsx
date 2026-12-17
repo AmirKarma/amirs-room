@@ -75,7 +75,7 @@ function GoodreadsWidget({ source, category, back }: { source: URL; category: Li
       if (event.data?.type !== 'room-goodreads-widget') return;
       const { status, height } = event.data;
       if (['ready', 'empty', 'error'].includes(status)) setStatus(status);
-      if (Number.isFinite(height)) setHeight(Math.max(80, Math.min(4800, Math.ceil(height))));
+      if (Number.isFinite(height)) setHeight(Math.max(80, Math.min(6400, Math.ceil(height))));
     }
     window.addEventListener('message', receive);
     return () => {
