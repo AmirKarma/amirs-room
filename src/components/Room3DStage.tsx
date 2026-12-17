@@ -30,6 +30,7 @@ import { createLightingFixtures3d } from '../lib/lightingFixtures3d';
 import { createWritingDesk3d } from '../lib/writingDesk3d';
 import { NB_PAGE_D, NB_PAGE_W, NB_SPREAD_W } from '../lib/notebook3d';
 import {
+  computePenScreenBounds,
   NOTEBOOK_APPROACH_MS,
   NOTEBOOK_CLOSE_MS,
   NOTEBOOK_OPEN_MS,
@@ -2320,8 +2321,11 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
 
       const target = writingDesk.notebook.getSpreadWorldCenter(new THREE.Vector3());
       const { forward, up, right } = writingDesk.notebook.getSpreadBasis();
-      if (singlePage) target.addScaledVector(right, NB_PAGE_W / 2 + .002);
-      else if (!isNarrow) target.addScaledVector(forward, -.012);
+      writingDesk.notebook.setPenLayout(portrait ? 'below' : 'side');
+      if (singlePage) {
+        target.addScaledVector(right, NB_PAGE_W / 2 + .002);
+        target.addScaledVector(forward, 0.014);
+      } else if (!isNarrow) target.addScaledVector(forward, -.012);
       // Keep a slight forward tilt so the page edges and cover stay visible.
       const pos = target
         .clone()
@@ -2363,19 +2367,37 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       const leftH = Math.hypot(projected[3].x - projected[0].x, projected[3].y - projected[0].y);
       const rightH = Math.hypot(projected[2].x - projected[1].x, projected[2].y - projected[1].y);
       const ribbon = writingDesk.notebook.getRibbonWorldPoint(new THREE.Vector3()).project(camera);
+      const penTail = new THREE.Vector3();
+      const penTip = new THREE.Vector3();
+      writingDesk.notebook.getPenWorldEndpoints(penTail, penTip);
+      penTail.project(camera);
+      penTip.project(camera);
+      const pen = computePenScreenBounds(
+        { x: rect.left + (.5 + penTail.x * .5) * rect.width, y: rect.top + (.5 - penTail.y * .5) * rect.height, ndcZ: penTail.z },
+        { x: rect.left + (.5 + penTip.x * .5) * rect.width, y: rect.top + (.5 - penTip.y * .5) * rect.height, ndcZ: penTip.z },
+        window.innerWidth,
+        window.innerHeight,
+      );
       return {
         quad: projected,
         ribbon: { x: rect.left + (.5 + ribbon.x * .5) * rect.width, y: rect.top + (.5 - ribbon.y * .5) * rect.height },
         pulseRibbon: writingDesk.notebook.pulseRibbon,
+        pen,
+        triggerPenClick: writingDesk.notebook.triggerPenClick,
         widthPx: (topW + botW) * 0.5,
         heightPx: (leftH + rightH) * 0.5,
       };
     }
 
     let afterNotebookDraw: (() => void) | undefined;
+    let notebookTurning = false;
     const setNotebookTurn: NotebookTurnFrame = (progress, direction, ink, grip, afterDraw) => {
+      notebookTurning = progress > 0 && progress < 1;
       writingDesk.notebook.setPageTurn(progress, direction, ink, grip);
-      afterNotebookDraw = afterDraw;
+      if (afterDraw) {
+        const prev = afterNotebookDraw;
+        afterNotebookDraw = prev ? () => { prev(); afterDraw(); } : afterDraw;
+      }
     };
 
     let notebookOpenProgress = 0;
@@ -2935,6 +2957,9 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         notebookFocusStarted = false;
         notebookReadyReported = false;
       }
+      if (st.notebookVisit === 'idle' || st.notebookVisit === 'return') {
+        writingDesk.notebook.setPenLayout('side');
+      }
       const notebookAtDestination = notebookApproaching && notebookFocusStarted && !camAnim.active;
       const notebookTarget = st.notebookVisit === 'open' || (notebookApproaching && (notebookAtDestination || notebookCover.to === 1)) ? 1 : 0;
       if (notebookCover.to !== notebookTarget) {
@@ -2958,6 +2983,7 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
       }
 
       if (st.notebookVisit !== 'idle') writingDesk.notebook.updateRibbon(nowMs);
+      if (st.notebookVisit !== 'idle' || writingDesk.notebook.isPenAnimating()) writingDesk.notebook.updatePen(nowMs);
 
       // Update lamps/candles & desk coffee steam only when visible or when time phase shifts.
       if (immediate || phaseChanged || !reduced) {
@@ -3377,11 +3403,13 @@ export const Room3DStage: React.FC<Room3DStageProps> = ({
         navigating ||
         collectible.active ||
         Boolean(afterNotebookDraw) ||
+        notebookTurning ||
         cabinetPhase !== 'closed' ||
         libraryPhase !== 'idle' ||
         monitorPhase !== 'idle' ||
         gallery.engaged ||
         notebookOpenProgress !== notebookCover.to ||
+        writingDesk.notebook.isPenAnimating() ||
         stateRef.current.zoomTarget === 'telescope';
 
       // Smart GPU governor: up to 60 fps during any interaction/motion (capped on 120Hz displays),

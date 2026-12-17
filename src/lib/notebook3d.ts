@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { createNotebookRibbon } from './notebookRibbon';
+import { createNotebookPen } from './notebookPen';
 import type { NotebookPageGrip, NotebookTurnFrame } from './notebookApproach';
 
 /**
@@ -21,11 +22,29 @@ import type { NotebookPageGrip, NotebookTurnFrame } from './notebookApproach';
 export const NB_PAGE_W = 0.168;
 export const NB_PAGE_D = 0.236;
 export const NB_SPREAD_W = NB_PAGE_W * 2;
+const READING_INSET_LEFT = 0.005;
+const READING_INSET_RIGHT = 0.002;
+const READING_INSET_TOP = 0.003;
+const READING_INSET_BOTTOM = 0.003;
+/** Normalized UV sub-rectangle of the right 3D sheet occupied by the portrait reading surface. */
+export const NB_READING_UV = {
+  u0: READING_INSET_LEFT / NB_PAGE_W,
+  u1: (NB_PAGE_W - READING_INSET_RIGHT) / NB_PAGE_W,
+  v0: READING_INSET_TOP / NB_PAGE_D,
+  v1: (NB_PAGE_D - READING_INSET_BOTTOM) / NB_PAGE_D,
+} as const;
 const BOARD_W = NB_PAGE_W + 0.018;
 const BOARD_D = NB_PAGE_D + 0.022;
 const BOARD_H = 0.008;
 const BLOCK_H = 0.015;
-const PAGE_SURFACE_Y = BOARD_H + BLOCK_H + 0.0025;
+const PAGE_SURFACE_Y = BOARD_H + BLOCK_H + 0.0005;
+const PAGE_ARCH_MID = 0.0032;
+const PAGE_ARCH_EDGE = 0.0018;
+const PAGE_TEXT_PLANE_Y = PAGE_SURFACE_Y + 0.0036;
+
+function pageArchHeight(nx: number): number {
+  return Math.sin(Math.pow(nx, 0.72) * Math.PI) * PAGE_ARCH_MID + Math.pow(nx, 0.6) * PAGE_ARCH_EDGE;
+}
 
 function makeRng(seed: number) {
   let s = seed >>> 0;
@@ -248,10 +267,10 @@ function buildCurvedHalfPageGeometry(side: 'left' | 'right'): THREE.BufferGeomet
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i) + offsetX;
     const nx = Math.abs(x) / NB_PAGE_W; // 0 at spine -> 1 at outer fore-edge
-    // Authentic spine dip + gentle organic arch
-    const arch = Math.sin(Math.pow(nx, 0.68) * Math.PI) * 0.0095 + Math.pow(nx, 0.55) * 0.0045;
+    // Gentle flat-laying hardcover spine dip + subtle arch (keeps 3D page & DOM overlay pixel-locked!)
+    const arch = pageArchHeight(nx);
     const z = pos.getZ(i);
-    const edgeRipple = Math.sin(z * 54 + nx * 9) * Math.pow(nx, 3) * .00055;
+    const edgeRipple = Math.sin(z * 54 + nx * 9) * Math.pow(nx, 3) * .00035;
     pos.setXYZ(i, x, arch + edgeRipple, z);
   }
   geo.computeVertexNormals();
@@ -283,7 +302,7 @@ function createTurningPageMesh(front: THREE.Material, back: THREE.Material) {
 
   const restHeights = Array.from({ length: segU + 1 }, (_, col) => {
     const u = col / segU;
-    return Math.sin(Math.pow(u, .68) * Math.PI) * .0095 + Math.pow(u, .55) * .0045;
+    return pageArchHeight(u);
   });
   const step = NB_PAGE_W / segU;
   const segments = restHeights.slice(1).map((height, col) => {
@@ -334,7 +353,7 @@ function createTurningPageMesh(front: THREE.Material, back: THREE.Material) {
           lift += Math.sin(tangent) * spanInPlane;
         }
         const z = v * NB_PAGE_D + col * diagonalStep;
-        positions.setXYZ(row * (segU + 1) + col, x, PAGE_SURFACE_Y + lift, z);
+        positions.setXYZ(row * (segU + 1) + col, x, PAGE_SURFACE_Y + 0.0004 + lift, z);
       }
     }
     positions.needsUpdate = true;
@@ -351,6 +370,11 @@ export interface Notebook3dHandle {
   getRibbonWorldPoint: (out: THREE.Vector3) => THREE.Vector3;
   pulseRibbon: () => void;
   updateRibbon: (now: number) => void;
+  getPenWorldEndpoints: (tailOut: THREE.Vector3, tipOut: THREE.Vector3) => void;
+  setPenLayout: (layout: 'side' | 'below') => void;
+  triggerPenClick: () => void;
+  updatePen: (now: number) => void;
+  isPenAnimating: () => boolean;
   getReadingPageWorldCorners: (out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) => void;
   getSpreadWorldCorners: (out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) => void;
   getSpreadWorldCenter: (out: THREE.Vector3) => THREE.Vector3;
@@ -454,23 +478,6 @@ export function createNotebook3d(): Notebook3dHandle {
       depthWrite: false,
     })
   );
-  const mBrass = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#CFA158',
-      roughness: 0.3,
-      metalness: 0.74,
-    })
-  );
-  const mPenGrip = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#2B2826',
-      roughness: 0.44,
-      metalness: 0.34,
-    })
-  );
-
-  const mPenLacquer = trackMat(new THREE.MeshStandardMaterial({ color: '#131b27', roughness: .34, metalness: .15 }));
-  const mPenSlit = trackMat(new THREE.MeshBasicMaterial({ color: '#28201b' }));
 
   // Root group positioned at desk local (0.37, TOP_Y, 0.13), rotation.y = -0.17
   const group = new THREE.Group();
@@ -585,40 +592,19 @@ export function createNotebook3d(): Notebook3dHandle {
   turnShadowMesh.visible = false;
   bookBody.add(turnShadowMesh);
 
-  // The barrel and section share an axis; the nib is a thin, curved metal shoulder.
-  const penGroup = new THREE.Group();
-  penGroup.name = 'FountainPen';
-  penGroup.position.set(BOARD_W + .038, .006, .016);
-  penGroup.rotation.y = .22;
-  const penAxis = (profile: [number, number][], material: THREE.Material) => {
-    const geometry = trackGeo(new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), 14));
-    geometry.rotateX(Math.PI / 2);
-    const object = castRec(new THREE.Mesh(geometry, material));
-    penGroup.add(object);
+  // --- HANDCRAFTED PHOTOREALISTIC FOUNTAIN PEN ---
+  const pen = createNotebookPen();
+  const applyPenLayout = (layout: 'side' | 'below') => {
+    if (layout === 'below') {
+      pen.group.position.set(0.078, 0, 0.164);
+      pen.group.rotation.y = Math.PI / 2 + 0.045;
+    } else {
+      pen.group.position.set(BOARD_W + 0.038, 0, 0.016);
+      pen.group.rotation.y = 0.22;
+    }
   };
-  penAxis([[0, -.074], [.003, -.073], [.005, -.069], [.006, -.057], [.0059, .02], [.0052, .043], [.0047, .049]], mPenLacquer);
-  penAxis([[.0048, .048], [.0048, .052], [.00465, .054]], mBrass);
-  penAxis([[.00465, .054], [.00365, .063], [.00355, .07], [.00385, .075]], mPenGrip);
-  const nib = trackGeo(new THREE.BufferGeometry());
-  const nibVertices: number[] = [];
-  for (const [z, width, height] of [[.073, .0033, .0031], [.080, .004, .0032], [.087, .0027, .00275], [.095, .00042, .0011]]) {
-    nibVertices.push(-width, height - .0014, z, 0, height, z, width, height - .0014, z);
-  }
-  nib.setAttribute('position', new THREE.Float32BufferAttribute(nibVertices, 3));
-  nib.setIndex([0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 3, 6, 4, 4, 6, 7, 4, 7, 5, 5, 7, 8, 6, 9, 7, 7, 9, 10, 7, 10, 8, 8, 10, 11]);
-  nib.computeVertexNormals();
-  penGroup.add(castRec(new THREE.Mesh(nib, mBrass)));
-  const slit = trackGeo(new THREE.BufferGeometry());
-  slit.setAttribute('position', new THREE.Float32BufferAttribute([
-    -.00015, .00325, .081, .00015, .00325, .081, -.00010, .00118, .095, .00010, .00118, .095,
-  ], 3));
-  slit.setIndex([0, 2, 1, 1, 2, 3]);
-  penGroup.add(new THREE.Mesh(slit, mPenSlit));
-  const penContact = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(.021, .19)), mContactShadow);
-  penContact.rotation.x = -Math.PI / 2;
-  penContact.position.y = -.0056;
-  penGroup.add(penContact);
-  group.add(penGroup);
+  applyPenLayout('side');
+  group.add(pen.group);
 
   // --- STATE UPDATE FUNCTIONS ---
   let currentOpen = 0;
@@ -663,19 +649,21 @@ export function createNotebook3d(): Notebook3dHandle {
       mLeftPage.map = leftPageTex;
     }
     if (ink) {
+      const INK_W = 1024;
+      const INK_H = 1365;
       const makePageTexture = () => {
-        const canvas = Object.assign(document.createElement('canvas'), { width: 384, height: 512 });
+        const canvas = Object.assign(document.createElement('canvas'), { width: INK_W, height: INK_H });
         const map = trackTex(new THREE.CanvasTexture(canvas));
         map.colorSpace = THREE.SRGBColorSpace;
-        map.anisotropy = 4;
+        map.anisotropy = 8;
         return map;
       };
       printedTurn ??= { front: makePageTexture(), reverse: makePageTexture(), underneath: makePageTexture() };
       for (const face of ['front', 'reverse', 'underneath'] as const) {
         const map = printedTurn[face];
         const context = (map.image as HTMLCanvasElement).getContext('2d')!;
-        context.drawImage(face === 'reverse' ? leftPageTex.image : rightPageTex.image, 0, 0);
-        context.drawImage(ink[face], 0, 0);
+        context.drawImage(face === 'reverse' ? leftPageTex.image : rightPageTex.image, 0, 0, INK_W, INK_H);
+        context.drawImage(ink[face], 0, 0, INK_W, INK_H);
         map.needsUpdate = true;
       }
       printedContents ??= trackTex(printedTurn.reverse.clone());
@@ -700,24 +688,24 @@ export function createNotebook3d(): Notebook3dHandle {
     const lift = Math.sin(progress * Math.PI);
     turnShadowMesh.position.x = sweep * NB_PAGE_W * .56;
     turnShadowMesh.scale.x = 1 - lift * .3;
-    mTurnShadow.opacity = lift * .59;
+    mTurnShadow.opacity = Math.pow(lift, 1.3) * .54;
   };
 
-  // World-space corners of the OPEN two-page spread (relative to `group` so focusNotebook
-  // always targets the exact center of the open book even when called while closed!)
+  // World-space corners of the OPEN two-page spread (matched to the gentle arched text-area height
+  // so the 3D printed page and DOM overlay sit at the exact same screen coordinates with zero jump!)
   const localCorners = [
-    new THREE.Vector3(-NB_PAGE_W, PAGE_SURFACE_Y + 0.006, -NB_PAGE_D * 0.5),
-    new THREE.Vector3(NB_PAGE_W, PAGE_SURFACE_Y + 0.006, -NB_PAGE_D * 0.5),
-    new THREE.Vector3(NB_PAGE_W, PAGE_SURFACE_Y + 0.006, NB_PAGE_D * 0.5),
-    new THREE.Vector3(-NB_PAGE_W, PAGE_SURFACE_Y + 0.006, NB_PAGE_D * 0.5),
+    new THREE.Vector3(-NB_PAGE_W, PAGE_TEXT_PLANE_Y, -NB_PAGE_D * 0.5),
+    new THREE.Vector3(NB_PAGE_W, PAGE_TEXT_PLANE_Y, -NB_PAGE_D * 0.5),
+    new THREE.Vector3(NB_PAGE_W, PAGE_TEXT_PLANE_Y, NB_PAGE_D * 0.5),
+    new THREE.Vector3(-NB_PAGE_W, PAGE_TEXT_PLANE_Y, NB_PAGE_D * 0.5),
   ];
 
-  // Project the text inside the right sheet, clear of the curved gutter and deckled edges.
+  // Project the text inside the right sheet at the arched text-area height for zero vertical jump.
   const readingCorners = [
-    new THREE.Vector3(.005, PAGE_SURFACE_Y + .002, -NB_PAGE_D / 2 + .003),
-    new THREE.Vector3(NB_PAGE_W - .002, PAGE_SURFACE_Y + .002, -NB_PAGE_D / 2 + .003),
-    new THREE.Vector3(NB_PAGE_W - .002, PAGE_SURFACE_Y + .002, NB_PAGE_D / 2 - .003),
-    new THREE.Vector3(.005, PAGE_SURFACE_Y + .002, NB_PAGE_D / 2 - .003),
+    new THREE.Vector3(READING_INSET_LEFT, PAGE_TEXT_PLANE_Y, -NB_PAGE_D / 2 + READING_INSET_TOP),
+    new THREE.Vector3(NB_PAGE_W - READING_INSET_RIGHT, PAGE_TEXT_PLANE_Y, -NB_PAGE_D / 2 + READING_INSET_TOP),
+    new THREE.Vector3(NB_PAGE_W - READING_INSET_RIGHT, PAGE_TEXT_PLANE_Y, NB_PAGE_D / 2 - READING_INSET_BOTTOM),
+    new THREE.Vector3(READING_INSET_LEFT, PAGE_TEXT_PLANE_Y, NB_PAGE_D / 2 - READING_INSET_BOTTOM),
   ];
 
   function getReadingPageWorldCorners(out: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]) {
@@ -751,6 +739,7 @@ export function createNotebook3d(): Notebook3dHandle {
 
   function dispose() {
     ribbon.dispose();
+    pen.dispose();
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
@@ -763,6 +752,11 @@ export function createNotebook3d(): Notebook3dHandle {
     getRibbonWorldPoint: ribbon.worldPoint,
     pulseRibbon: ribbon.pulse,
     updateRibbon: ribbon.update,
+    getPenWorldEndpoints: pen.getWorldEndpoints,
+    setPenLayout: applyPenLayout,
+    triggerPenClick: pen.triggerClick,
+    updatePen: pen.update,
+    isPenAnimating: pen.isAnimating,
     getReadingPageWorldCorners,
     getSpreadWorldCorners,
     getSpreadWorldCenter,

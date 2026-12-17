@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SpatialVisit } from '../src/lib/spatialVisit.ts';
-import { isPortraitNotebook } from '../src/lib/notebookApproach.ts';
+import { computePenScreenBounds, isPortraitNotebook } from '../src/lib/notebookApproach.ts';
+import { evaluatePenAnimation, PEN_REST_PITCH, PEN_REST_Y } from '../src/lib/notebookPen.ts';
+import { affineScreenTransform, screenTransform } from '../src/lib/tvApproach.ts';
 
 test('cancel before arrival and retain the original camera when reopening during return', () => {
   const visit = new SpatialVisit();
@@ -47,4 +49,72 @@ test('single-page composition is limited to portrait widths', () => {
   assert.ok(isPortraitNotebook(412, 915));
   assert.ok(!isPortraitNotebook(667, 375));
   assert.ok(!isPortraitNotebook(1280, 900));
+});
+
+test('affineScreenTransform avoids projective matrix3d while fitting inside the quad', () => {
+  const quad = [
+    { x: 275.37, y: 163.87 },
+    { x: 1004.63, y: 163.87 },
+    { x: 1034.7, y: 690.21 },
+    { x: 245.3, y: 690.21 },
+  ];
+  const bounds = { left: 0, top: 0, width: 760, height: 528 };
+  const affine = affineScreenTransform(quad, bounds);
+  assert.ok(affine.startsWith('translate('));
+  assert.ok(!affine.includes('matrix3d('));
+  // Portrait unit-scale upright quad snaps to clean integer translate with no scale or matrix3d
+  const portraitQuad = [
+    { x: 29.4, y: 173.2 },
+    { x: 361.4, y: 173.2 },
+    { x: 361.4, y: 653.2 },
+    { x: 29.4, y: 653.2 },
+  ];
+  assert.equal(affineScreenTransform(portraitQuad, { left: 0, top: 0, width: 332, height: 480 }), 'translate(29px, 173px)');
+  const projective = screenTransform(quad, bounds);
+  assert.ok(projective.startsWith('matrix3d('));
+  // Tiny float dust in horizontal perspective term should be clamped to exact 0
+  assert.equal(projective.split(',')[3], '0');
+});
+
+test('pen animation starts and settles at rest with smooth lift and coupled rolling settle', () => {
+  const start = evaluatePenAnimation(0);
+  const end = evaluatePenAnimation(1);
+  assert.deepEqual(start, { x: 0, y: PEN_REST_Y, z: 0, pitch: PEN_REST_PITCH, yaw: 0, roll: 0, lift: 0 });
+  assert.deepEqual(end, start);
+
+  let maxLift = 0;
+  let prev = start;
+  for (let i = 1; i <= 200; i++) {
+    const u = i / 200;
+    const pose = evaluatePenAnimation(u);
+    assert.ok(Number.isFinite(pose.x) && Number.isFinite(pose.y) && Number.isFinite(pose.z));
+    assert.ok(Number.isFinite(pose.pitch) && Number.isFinite(pose.yaw) && Number.isFinite(pose.roll));
+    assert.ok(pose.lift >= -1e-6, `pen should not sink below desk at u=${u}`);
+    maxLift = Math.max(maxLift, pose.lift);
+    // Verify smooth step-to-step continuity (no sudden teleports)
+    assert.ok(Math.abs(pose.y - prev.y) < 0.004, `vertical jump too large at u=${u}`);
+    assert.ok(Math.abs(pose.roll - prev.roll) < 0.12, `roll jump too large at u=${u}`);
+    prev = pose;
+  }
+  assert.ok(maxLift > 0.015, 'pen should visibly lift during click flourish');
+
+  // During landing roll settle (u = 0.84), rolling translation couples to roll angle
+  const settle = evaluatePenAnimation(0.84);
+  assert.ok(Math.abs(settle.roll) > 0.01);
+  assert.equal(Math.sign(settle.x), -Math.sign(settle.roll));
+});
+
+test('computePenScreenBounds projects visible desktop pen and hides offscreen portrait pen', () => {
+  const desktop = computePenScreenBounds({ x: 1150, y: 300, ndcZ: 0.4 }, { x: 1270, y: 660, ndcZ: 0.42 }, 1440, 900);
+  assert.equal(desktop.visible, true);
+  assert.equal(desktop.x, 1210);
+  assert.equal(desktop.y, 480);
+  assert.ok(Math.abs(desktop.lengthPx - Math.hypot(120, 360)) < 1e-6);
+  assert.ok(desktop.angleDeg > 70 && desktop.angleDeg < 75);
+
+  const offscreenPortrait = computePenScreenBounds({ x: 460, y: 240, ndcZ: 0.4 }, { x: 540, y: 600, ndcZ: 0.4 }, 390, 844);
+  assert.equal(offscreenPortrait.visible, false);
+
+  const behindCamera = computePenScreenBounds({ x: 200, y: 200, ndcZ: 1.2 }, { x: 220, y: 400, ndcZ: 0.5 }, 1440, 900);
+  assert.equal(behindCamera.visible, false);
 });

@@ -2,7 +2,8 @@ import { EmptyState, SpatialExitSurface, StepBackButton } from '../../components
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { screenTransform } from '../../lib/tvApproach';
+import { NB_READING_UV } from '../../lib/notebook3d';
+import { affineScreenTransform, isGeckoEngine, screenTransform } from '../../lib/tvApproach';
 import { isPortraitNotebook, type NotebookPageGrip, type NotebookSpreadProjection, type NotebookTurnFrame, type NotebookTurnInk, type NotebookVisit } from '../../lib/notebookApproach';
 import {
   formatEntryDateLabel,
@@ -53,6 +54,7 @@ const UI_COPY: Record<
     setDown: string;
     desktopNavHint: string;
     mobileNavHint: string;
+    penLabel: string;
   }
 > = {
   en: {
@@ -68,6 +70,7 @@ const UI_COPY: Record<
     setDown: 'Set down',
     desktopNavHint: '← / → keys to turn',
     mobileNavHint: 'Swipe left or right to turn',
+    penLabel: 'Fountain pen',
   },
   de: {
     heading: 'Seiten & Fragmente',
@@ -82,6 +85,7 @@ const UI_COPY: Record<
     setDown: 'Weglegen',
     desktopNavHint: '← / → zum Blättern',
     mobileNavHint: 'Wischen zum Blättern',
+    penLabel: 'Füllfederhalter',
   },
   fa: {
     heading: 'جهان کوچک من',
@@ -96,6 +100,7 @@ const UI_COPY: Record<
     setDown: 'بستن دفتر',
     desktopNavHint: '← / → برای ورق زدن',
     mobileNavHint: 'برای ورق زدن بکشید',
+    penLabel: 'خودنویس',
   },
 };
 
@@ -142,6 +147,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const [bookmarkNotice, setBookmarkNotice] = useState('');
   const bookmarkControl = useRef<HTMLDivElement>(null);
   const ribbonButton = useRef<HTMLButtonElement>(null);
+  const penControl = useRef<HTMLButtonElement>(null);
   const bookmarkButton = useRef<HTMLButtonElement>(null);
   const bookmarkCopy = BOOKMARK_COPY[activeLang];
   const languageControl = useRef<HTMLDivElement>(null);
@@ -255,35 +261,54 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
   const prepareTurn = useCallback((from: number, to: number, direction: 1 | -1) => {
     const spread = spreadRef.current;
     if (!spread) return undefined;
-    const makeCanvas = () => Object.assign(document.createElement('canvas'), { width: 384, height: 512 });
+    const makeCanvas = () => Object.assign(document.createElement('canvas'), { width: 1024, height: 1365 });
     const ink = inkCanvases.current ??= { front: makeCanvas(), reverse: makeCanvas(), underneath: makeCanvas() };
     flushSync(() => setInkEntries([from, to]));
     const stage = inkCopies.current;
     const contents = spread.querySelector<HTMLElement>('.nb-slot-left > .nb-page');
     const [oldPage, newPage, contentsStage] = stage?.children ?? [];
     if (!stage || !contents || !oldPage || !newPage || !contentsStage) return undefined;
-    stage.style.width = `${spread.offsetWidth / (spread.classList.contains('is-portrait-page') ? 1 : 2)}px`;
+    const isPortraitPage = spread.classList.contains('is-portrait-page');
+    stage.style.width = `${spread.offsetWidth / (isPortraitPage ? 1 : 2)}px`;
     const copy = contents.cloneNode(true) as HTMLElement;
+    // Update active TOC row on the stationary left page to match the destination entry
+    const tocButtons = copy.querySelectorAll<HTMLButtonElement>('.nb-toc-btn');
+    tocButtons.forEach((btn, idx) => {
+      btn.classList.toggle('is-active', idx === to);
+    });
     contentsStage.replaceChildren(copy);
+    // Preserve exact TOC scroll offset so the left page never jumps to top during turns
+    const copyScroll = copy.querySelector('.nb-scroll');
+    if (copyScroll) copyScroll.scrollTop = tocScrollRef.current?.scrollTop ?? 0;
     const oldScroll = oldPage.querySelector('.nb-reading-body');
     if (oldScroll) oldScroll.scrollTop = readingScrollRef.current?.scrollTop ?? 0;
-    const valid = paintTurningInk(spread, (direction === 1 ? oldPage : newPage) as HTMLElement, ink.front)
+    const readingUv = isPortraitPage ? NB_READING_UV : undefined;
+    const valid = paintTurningInk(spread, (direction === 1 ? oldPage : newPage) as HTMLElement, ink.front, readingUv)
       && paintTurningInk(spread, copy, ink.reverse)
-      && paintTurningInk(spread, (direction === 1 ? newPage : oldPage) as HTMLElement, ink.underneath);
+      && paintTurningInk(spread, (direction === 1 ? newPage : oldPage) as HTMLElement, ink.underneath, readingUv);
     return valid ? ink : undefined;
   }, []);
 
   const renderTurnFrame = useCallback<NotebookTurnFrame>((progress, direction, ink, grip) => {
     const moving = progress > 0 && progress < 1;
-    spreadRef.current?.toggleAttribute('data-turning', moving);
-    onPageTurnFrame(moving ? Math.max(.003, Math.min(.997, progress)) : progress, direction, ink, grip);
+    const clamped = moving ? Math.max(.003, Math.min(.997, progress)) : progress;
+    if (moving && ink) {
+      // Hide DOM in the exact frame WebGL draws the printed texture — zero 1-frame blank flash!
+      onPageTurnFrame(clamped, direction, ink, grip, () => {
+        if (turningRef.current) spreadRef.current?.setAttribute('data-turning', '');
+      });
+      return;
+    }
+    if (moving) spreadRef.current?.setAttribute('data-turning', '');
+    else spreadRef.current?.removeAttribute('data-turning');
+    onPageTurnFrame(clamped, direction, ink, grip);
   }, [onPageTurnFrame]);
 
   const finishPrintedTurn = useCallback((index: number | undefined, direction: 1 | -1, done: () => void) => {
     if (index !== undefined && committedEntryRef.current !== index) {
       flushSync(() => setCurrentIndex(index));
     }
-    // Remove the printed texture first. Reveal HTML in the same frame the room draws the bare sheet.
+    // Remove the printed texture and reveal HTML in the exact same WebGL draw frame — zero double-vision ghost!
     onPageTurnFrame(0, direction, undefined, undefined, () => {
       spreadRef.current?.removeAttribute('data-turning');
       done();
@@ -321,17 +346,19 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       renderTurnFrame(0, direction);
       return;
     }
-    const duration = remaining > 9 ? 245 : remaining > 2 ? 315 : 555;
+    const duration = remaining > 9 ? 245 : remaining > 2 ? 320 : 600;
     const started = performance.now();
     let queuedEntry = false;
     turningRef.current = true;
     const tick = (now: number) => {
-      const p = Math.min(1, (now - started) / duration);
-      if (p >= .78 && p < 1 && !queuedEntry) {
+      const raw = Math.min(1, (now - started) / duration);
+      // Soft cushioned paper-settle curve: responsive lift-off, feather-gentle landing
+      const p = raw < 1 ? 1 - Math.pow(1 - raw, 1.55) : 1;
+      if (raw >= .74 && raw < 1 && !queuedEntry) {
         queuedEntry = true;
         setCurrentIndex(next);
       }
-      if (p < 1) {
+      if (raw < 1) {
         renderTurnFrame(p, direction, ink);
         ink = undefined;
         turnRafRef.current = requestAnimationFrame(tick);
@@ -432,19 +459,32 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       if (!proj || proj.widthPx <= 100 || proj.heightPx <= (portrait ? 120 : 70)) {
         el.removeAttribute('data-paper-aligned');
         if (bookmarkControl.current) bookmarkControl.current.hidden = true;
+        if (penControl.current) penControl.current.hidden = true;
         raf = requestAnimationFrame(align);
         return;
       }
       const layoutW = portrait ? Math.round(proj.widthPx) : vw <= 768 ? 640 : Math.max(760, Math.min(980, Math.round(proj.widthPx)));
       const layoutH = Math.round(layoutW * proj.heightPx / proj.widthPx);
+      const useAffine = isGeckoEngine();
       el.style.width = `${layoutW}px`;
       el.style.height = `${layoutH}px`;
-      el.style.transform = screenTransform(proj.quad, new DOMRect(0, 0, layoutW, layoutH));
+      el.style.transform = (useAffine ? affineScreenTransform : screenTransform)(proj.quad, new DOMRect(0, 0, layoutW, layoutH));
       el.setAttribute('data-paper-aligned', '');
       if (bookmarkControl.current) {
         bookmarkControl.current.style.left = `${Math.max(23, Math.min(vw - 23, proj.ribbon.x))}px`;
         bookmarkControl.current.style.top = `${Math.max(23, Math.min(window.innerHeight - 23, proj.ribbon.y))}px`;
         bookmarkControl.current.hidden = false;
+      }
+      if (penControl.current) {
+        if (proj.pen.visible) {
+          penControl.current.style.left = `${proj.pen.x}px`;
+          penControl.current.style.top = `${proj.pen.y}px`;
+          penControl.current.style.width = `${Math.max(48, Math.round(proj.pen.lengthPx + 26))}px`;
+          penControl.current.style.transform = `translate(-50%, -50%) rotate(${proj.pen.angleDeg.toFixed(2)}deg)`;
+          penControl.current.hidden = false;
+        } else {
+          penControl.current.hidden = true;
+        }
       }
     };
 
@@ -459,6 +499,7 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
       cancelTurnAnimation();
       el.removeAttribute('data-paper-aligned');
       if (bookmarkControl.current) bookmarkControl.current.hidden = true;
+      if (penControl.current) penControl.current.hidden = true;
     };
     const onContextRestored = () => {
       contextAvailable = true;
@@ -864,6 +905,18 @@ export const NotebookReader: React.FC<NotebookReaderProps> = ({
             }
           }} />
       </div>
+      <button
+        ref={penControl}
+        type="button"
+        className="nb-physical-pen"
+        aria-label={ui.penLabel}
+        disabled={!isVisible}
+        hidden
+        onClick={(event) => {
+          event.stopPropagation();
+          if (!reducedMotion) projectNotebookRef.current?.()?.triggerPenClick();
+        }}
+      />
       <span className="nb-bookmark-notice" role="status" lang={activeLang} key={bookmarkNotice}>{bookmarkNotice}</span>
 
       <div

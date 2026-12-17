@@ -47,7 +47,6 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   left: 0;
   transform-origin: 0 0;
   pointer-events: auto;
-  will-change: transform;
 }
 
 /* Desktop pass-through wrappers (3D cover & ribbon render directly underneath in WebGL!) */
@@ -78,15 +77,38 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
   user-select: text;
 }
 
-/* Printed ink is on the physical leaves while a turn is in progress. */
+/* Printed ink is on the physical leaves while a turn is in progress.
+   Swaps cleanly in the exact same frame as WebGL clears the printed texture (zero double-vision). */
 .nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-header,
 .nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-body,
-.nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-footer,
-.nb-spread-anchor[data-turning] .nb-contents-bookmark,
-.nb-spread-anchor[data-turning] .nb-language-select,
-.nb-spread-anchor[data-turning] .nb-saved-control,
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-page-num,
 .nb-spread-anchor[data-turning] .nb-book-surface .nb-slot-left {
   opacity: 0;
+}
+
+/* Interactive controls hide cleanly during the turn and settle back in swiftly on landing */
+.nb-book-surface .nb-nav-btn,
+.nb-spread-anchor .nb-saved-control,
+.nb-spread-anchor .nb-corner-hit,
+.nb-spread-anchor .nb-contents-bookmark,
+.nb-spread-anchor .nb-language-select {
+  transition: opacity 110ms ease-out, color 150ms ease, background 150ms ease, border-color 150ms ease;
+}
+
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-nav-btn,
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-nav-btn:disabled,
+.nb-spread-anchor[data-turning] .nb-saved-control,
+.nb-spread-anchor[data-turning] .nb-corner-hit,
+.nb-spread-anchor[data-turning] .nb-contents-bookmark,
+.nb-spread-anchor[data-turning] .nb-language-select {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+
+/* Hide the footer border during turn (it is painted on the 3D paper) without fading the buttons harshly */
+.nb-spread-anchor[data-turning] .nb-book-surface .nb-reading-footer {
+  border-top-color: transparent;
 }
 
 .nb-ink-stage {
@@ -931,7 +953,16 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 
 @media (prefers-reduced-motion: reduce) {
   .nb-stage,
-  .nb-corner-curl {
+  .nb-corner-curl,
+  .nb-book-surface .nb-reading-header,
+  .nb-book-surface .nb-reading-body,
+  .nb-book-surface .nb-page-num,
+  .nb-book-surface .nb-slot-left,
+  .nb-book-surface .nb-nav-btn,
+  .nb-spread-anchor .nb-saved-control,
+  .nb-spread-anchor .nb-corner-hit,
+  .nb-spread-anchor .nb-contents-bookmark,
+  .nb-spread-anchor .nb-language-select {
     transition: none;
   }
 }
@@ -960,6 +991,29 @@ body:has(.overlay-stage:not(.music-only)) .hud-bottom-dock {
 .nb-saved-button:focus-visible {
   outline: 2px solid #71364b;
   outline-offset: -2px;
+}
+
+.nb-physical-pen {
+  position: fixed;
+  z-index: 51;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nb-physical-pen[hidden],
+.nb-stage.is-closing .nb-physical-pen {
+  pointer-events: none;
+}
+
+.nb-physical-pen:focus-visible {
+  outline: 2px solid #71364b;
+  outline-offset: 2px;
 }
 
 .nb-saved-control {

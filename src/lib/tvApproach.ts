@@ -22,11 +22,57 @@ export function screenTransform(quad: ScreenQuad, bounds: DOMRect): string {
   const nx = a.x - b.x + c.x - d.x, ny = a.y - b.y + c.y - d.y;
   const determinant = ux * vy - uy * vx;
   if (Math.abs(determinant) < .001 || !bounds.width || !bounds.height) return 'none';
-  const g = (nx * vy - ny * vx) / determinant;
-  const h = (ux * ny - uy * nx) / determinant;
+  const gRaw = (nx * vy - ny * vx) / determinant;
+  const hRaw = (ux * ny - uy * nx) / determinant;
+  const g = Math.abs(gRaw) < 1e-6 ? 0 : gRaw;
+  const h = Math.abs(hRaw) < 1e-6 ? 0 : hRaw;
   const w = bounds.width, height = bounds.height;
   return `matrix3d(${(b.x - a.x + g * b.x) / w},${(b.y - a.y + g * b.y) / w},0,${g / w},` +
     `${(d.x - a.x + h * d.x) / height},${(d.y - a.y + h * d.y) / height},0,${h / height},0,0,1,0,${a.x},${a.y},0,1)`;
+}
+
+/**
+ * Detects Gecko/Firefox reliably even when Firefox Responsive Design Mode
+ * spoofs `navigator.userAgent` to an iPhone/Android string, or on Firefox iOS.
+ */
+export function isGeckoEngine(): boolean {
+  if (typeof window === 'undefined') return false;
+  if ('mozInnerScreenX' in window) return true;
+  if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('-moz-orient', 'block')) {
+    return true;
+  }
+  if (typeof navigator !== 'undefined' && /Firefox\/|FxiOS\//i.test(navigator.userAgent)) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Pure 2D affine projection inside a quad (no projective matrix3d terms).
+ * Prevents Firefox WebRender's perspective-matrix3d glyph clipping bug while
+ * keeping the reading spread centered and strictly inside the 3D paper edges.
+ */
+export function affineScreenTransform(quad: ScreenQuad, bounds: DOMRect): string {
+  if (!bounds.width || !bounds.height) return 'none';
+  const [tl, tr, br, bl] = quad.map(point => ({ x: point.x - bounds.left, y: point.y - bounds.top }));
+  const topW = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+  const botW = Math.hypot(br.x - bl.x, br.y - bl.y);
+  const innerW = (topW + botW) * 0.5;
+  const topY = (tl.y + tr.y) * 0.5;
+  const botY = (bl.y + br.y) * 0.5;
+  const innerH = Math.max(1, botY - topY);
+  const cx = ((tl.x + tr.x) * 0.5 + (bl.x + br.x) * 0.5) * 0.5;
+  const left = cx - innerW * 0.5;
+  const sx = innerW / bounds.width;
+  const sy = innerH / bounds.height;
+  const angle = Math.atan2(tr.y - tl.y, tr.x - tl.x);
+  if (Math.abs(angle) > 0.002) {
+    return `translate(${left}px, ${topY}px) rotate(${angle}rad) scale(${sx}, ${sy})`;
+  }
+  if (Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) {
+    return `translate(${Math.round(left)}px, ${Math.round(topY)}px)`;
+  }
+  return `translate(${left}px, ${topY}px) scale(${sx}, ${sy})`;
 }
 
 export function measureScreenQuad(quad: ScreenQuad): {
